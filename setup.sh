@@ -123,8 +123,8 @@ newer_than_shell() {   # file(s) installed after gnome-shell started
     return 1
 }
 # Spotlight Search and the trackpad parts are their own repositories; their steps clone them into tools/ (gitignored)
-SPOT_REPO=https://github.com/AlexG-78/spotlight-search   SPOT_REV=0a6884243f103b193eb687aa6a2dff0f9677193b
-TOUCH_REPO=https://github.com/AlexG-78/maclike-trackpad  TOUCH_REV=5fe862ccd5e25a0e53185faef9f90311d0dbae9b
+SPOT_REPO=https://github.com/AlexG-78/spotlight-search   SPOT_REV=48c94a11961fd78652a5ff14ca3a56930dd312f5
+TOUCH_REPO=https://github.com/AlexG-78/maclike-trackpad  TOUCH_REV=1fa85f3a271e902c0a826f1f45a3cc27c3b407f2
 fetched() { [ -e "$KIT/tools/$1/.git" ] && [ "$(git -C "$KIT/tools/$1" rev-parse HEAD 2>/dev/null)" = "$2" ]; }   # fetched <dir> <rev>
 fetch() {   # fetch <dir> <repo> <rev>: exactly that commit into tools/<dir>, shallow
     local d=$KIT/tools/$1
