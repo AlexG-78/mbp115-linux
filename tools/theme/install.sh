@@ -8,8 +8,8 @@
 #   MacTahoe icons and cursors                 (vinceliuice, GPL-3.0) ~/.local/share/icons
 #   elementary sound theme                     (elementary, Unlicense etc.) ~/.local/share/sounds/elementary
 #   User Themes extension if missing; optional, each asked separately: Inter font, Magic Lamp, Blur my Shell
-# The light or dark variant follows the current GNOME style. Previous settings and ~/.config/gtk-4.0
-# are saved in ~/.config/mbp115/theme.backup/ on the first install.
+# The light or dark variant follows the GNOME style, also when it changes later (user service mbp115-appearance).
+# Previous settings and ~/.config/gtk-4.0 are saved in ~/.config/mbp115/theme.backup/ on the first install.
 set -uo pipefail
 GTK_REPO=https://github.com/vinceliuice/MacTahoe-gtk-theme   GTK_REV=1e45e19f510edb8cde18fa84d6cd5319f60b086b   # 2026-09-28
 ICON_REPO=https://github.com/vinceliuice/MacTahoe-icon-theme ICON_REV=839848b9a8a38a92a6936e30c4abe35cc6f2546d  # tag 2026-09-10
@@ -22,6 +22,8 @@ LAMP_PATH=/org/gnome/shell/extensions/ncom/github/hermes83/compiz-alike-magic-la
 B=$HOME/.config/mbp115/theme.backup
 IF=org.gnome.desktop.interface
 [ "$(id -u)" -ne 0 ] || { echo "Run without sudo (the theme is installed for your user)"; exit 1; }
+here=$(cd "$(dirname "$0")" && pwd)
+FOLLOW=$HOME/.local/bin/mbp115-appearance FOLLOW_UNIT=$HOME/.config/systemd/user/mbp115-appearance.service
 
 dark() { [ "$(gsettings get $IF color-scheme)" = "'prefer-dark'" ]; }
 V=$(dark && echo Dark || echo Light)
@@ -67,7 +69,8 @@ applied() {
         && [ "$(gsettings get $IF cursor-theme)" = "'MacTahoe-cursors'" ] && [ "$(ut get)" = "'MacTahoe-$V'" ] \
         && [ ! -e "$HOME/.local/share/icons/$ICONS/places/16/folder.svg" ] \
         && [ "$(gsettings get $IF accent-color)" = "'blue'" ] \
-        && [ "$(ext_get "$BLUR" org.gnome.shell.extensions.blur-my-shell.popup preserve-shell-theme || echo true)" = true ]
+        && [ "$(ext_get "$BLUR" org.gnome.shell.extensions.blur-my-shell.popup preserve-shell-theme || echo true)" = true ] \
+        && cmp -s "$here/mbp115-appearance" "$FOLLOW" && systemctl --user is-active -q mbp115-appearance
 }
 
 case ${1:-install} in
@@ -79,6 +82,7 @@ This installs a macOS look (variant: $V, follows your light/dark style) for your
    icons / cursors                    $ICONS / MacTahoe-cursors
    system sounds                      elementary
    accent colour                      blue, like macOS
+   light/dark switch                  a small user service swaps the MacTahoe variant when the style changes
    shell themes                       User Themes extension (installed from extensions.gnome.org if missing)
    Blur my Shell, if present          keeps the theme's look in menus and dialogs (popup blur stays)
    build tools via apt (sudo)         sassc libglib2.0-dev-bin libxml2-utils git, if missing
@@ -157,11 +161,16 @@ TXT
         preset "$BLUR_PATH" blur-my-shell
         ext_set "$BLUR" org.gnome.shell.extensions.blur-my-shell.popup preserve-shell-theme true
     fi
+    # Quick Settings' Dark Style only sets color-scheme; MacTahoe's GTK 3, shell and icon themes are fixed variants
+    install -Dm755 "$here/mbp115-appearance" "$FOLLOW" && install -Dm644 "$here/mbp115-appearance.service" "$FOLLOW_UNIT"
+    systemctl --user daemon-reload && systemctl --user enable -q mbp115-appearance && systemctl --user restart mbp115-appearance
     applied && echo "Done. Open apps pick up the new look after a restart; the top bar changes right away." \
         || { echo "Theme files are installed, but not all settings took effect (see above)."; exit 1; }
     ;;
   remove)
     [ -d "$B" ] || { echo "No backup ($B) - nothing to restore."; exit 0; }
+    systemctl --user disable -q --now mbp115-appearance 2>/dev/null; rm -f "$FOLLOW" "$FOLLOW_UNIT"
+    systemctl --user daemon-reload
     while read -r s k v; do gsettings set "$s" "$k" "$v"; done < "$B/settings"
     [ -s "$B/user-theme" ] && ut set "$(tr -d "'" < "$B/user-theme")"
     rm -rf "$HOME/.config/gtk-4.0/"{gtk.css,gtk-dark.css,gtk-Light.css,gtk-Dark.css,assets,windows-assets}
