@@ -1,0 +1,9 @@
+[Unit]
+Description=MBP11,5: notify when Ubuntu ships a new kernel (never builds by itself)
+After=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/mbp115-kernel check --notify
+# the notification waits for a click; give up after 12 h
+TimeoutStartSec=12h

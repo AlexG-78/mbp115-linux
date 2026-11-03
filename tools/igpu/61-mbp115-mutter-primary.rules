@@ -1,0 +1,10 @@
+# MacBookPro11,5: if the firmware booted on Intel (boot_vga=1), GNOME/Mutter should render on Intel too.
+# Otherwise Mutter renders on the Radeon and copies every frame to the Intel GPU (hot, pointless).
+SUBSYSTEM=="drm", ENV{DEVTYPE}=="drm_minor", KERNEL=="card[0-9]*", ATTRS{vendor}=="0x8086", ATTRS{boot_vga}=="1", TAG+="mutter-device-preferred-primary"
+# In Intel mode the panel is not connected to the Radeon. Its eDP connector still reports itself as
+# connected; GNOME tries to enable it after resume ("Adding stream ... failed with err 28").
+# So force the Radeon's eDP connector off - only if the firmware booted on Intel.
+SUBSYSTEM=="drm", KERNEL=="card[0-9]*-eDP-*", ATTRS{vendor}=="0x1002", ATTRS{boot_vga}=="0", ATTR{status}="off"
+# Page scrolling stutters when the Iris Pro drops to its 200 MHz floor between frames (measured in Firefox:
+# above 200 MHz in 23 % of samples, choppy; with a 650 MHz floor 63 %, smooth). Idle, it still sleeps in RC6.
+SUBSYSTEM=="drm", KERNEL=="card[0-9]", ATTRS{vendor}=="0x8086", ATTRS{boot_vga}=="1", ATTR{gt_min_freq_mhz}="650"

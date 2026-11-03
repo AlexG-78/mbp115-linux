@@ -1,0 +1,40 @@
+#!/bin/sh
+# /etc/kernel/postinst.d/zz-mbp115-kernel-check - runs after every kernel installation
+# (Ubuntu passes the kernel release as $1). Records which kernels contain the amdgpu SI fix
+# and reports when a new kernel still needs the -mbp build.
+v="${1:-}"
+[ -n "$v" ] || exit 0
+LIST=/etc/mbp115/fixed-kernels
+mkdir -p /etc/mbp115; touch "$LIST"
+case "$v" in *-mbp) exit 0;; esac
+grep -qxF "$v" "$LIST" && exit 0
+
+# Ubuntu kernel: search the package changelog
+fixed=no
+for f in /usr/share/doc/linux-*-"$v"/changelog.Debian.gz; do
+    [ -e "$f" ] && zgrep -Eqs 'amdgpu: reset SI' "$f" && fixed=yes
+done
+# A newer kernel of the same flavor as a known-fixed one is fixed as well.
+flav="${v##*-}"
+while read -r k; do
+    [ -n "$k" ] && [ "${k##*-}" = "$flav" ] || continue
+    dpkg --compare-versions "${v%-"$flav"}" gt "${k%-"$flav"}" && fixed=yes
+done < "$LIST"
+
+if [ "$fixed" = yes ]; then
+    echo "$v" >> "$LIST"
+    echo "mbp115: kernel $v contains the amdgpu suspend fix (0001)." >&2
+else
+    echo "mbp115: kernel $v does NOT have the amdgpu suspend fix: it would boot with the sleep guard (s2idle only)." >&2
+fi
+case "$v" in
+  *-generic)
+    echo "mbp115: the patched kernel stays the boot default. Build ${v%-generic}-mbp when you like: mbp115-kernel build" >&2
+    # tell the watcher of every logged-in user now (it only shows a notification)
+    for d in /run/user/[0-9]*; do
+        [ -d "$d" ] || continue
+        u=$(id -nu "${d##*/}" 2>/dev/null) || continue
+        systemctl --user --machine="$u@.host" start --no-block mbp115-kernel-watch.service >/dev/null 2>&1 || true
+    done ;;
+esac
+exit 0

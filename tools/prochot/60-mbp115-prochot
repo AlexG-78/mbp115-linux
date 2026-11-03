@@ -1,0 +1,6 @@
+#!/bin/sh
+# MacBookPro11,5: restart the PROCHOT watchdog after resume (stuck SMC throttle)
+. /etc/mbp115/mbp115.conf 2>/dev/null
+[ "${PROCHOT_MODE:-resume}" = off ] && exit 0
+[ "$1" = post ] && systemctl --no-block restart mbp115-prochot.service
+exit 0

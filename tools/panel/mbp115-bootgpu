@@ -1,0 +1,10 @@
+#!/bin/bash
+# mbp115-bootgpu igpu|dgpu - choose the GPU the firmware boots on (takes effect after a restart).
+# Started by the top-bar menu through pkexec; polkit (io.github.alexg78.mbp115.bootgpu) asks for an
+# administrator password because a wrong setting can leave the screen black until GRUB's rescue option.
+set -u
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+case ${1:-} in
+    igpu|dgpu) exec /usr/local/sbin/mbp115-gpu "$1" ;;
+    *) echo "usage: mbp115-bootgpu igpu|dgpu" >&2; exit 2 ;;
+esac

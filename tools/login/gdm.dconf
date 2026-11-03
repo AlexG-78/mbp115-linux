@@ -1,0 +1,4 @@
+# mbp115 kit (tools/login): GDM greeter settings, compiled by /usr/share/gdm/generate-config.
+# No distribution logo under the login prompt, like macOS (Ubuntu sets one in a schema override).
+[org/gnome/login-screen]
+logo=''

@@ -1,0 +1,263 @@
+#!/bin/bash
+# mbp115-kernel - tells you when Ubuntu ships a new kernel and builds the patched -mbp kernel for it
+# when you ask. It never builds, installs or reboots on its own.
+#
+#   mbp115-kernel status            running kernel, patched kernel, Ubuntu kernel (installed / in the archive)
+#   mbp115-kernel check [--notify]  one line, exit code 10 if a build is due (--notify: desktop notification)
+#   mbp115-kernel build [VERSION]   shows what it will do, asks, then builds + installs VERSION-mbp, asks to reboot
+#   mbp115-kernel skip [VERSION]    no more notifications for this version (building it still works)
+#   mbp115-kernel watch on|off      notifications on/off for your user
+#
+# The systemd user timer mbp115-kernel-watch.timer runs "check --notify" 15 min after login and once a day,
+# at most one notification per version and day. It only reads the package lists (Ubuntu's apt-daily timer
+# keeps them fresh); the notification offers "Build now…" (opens a terminal that asks first) and "Skip".
+set -uo pipefail
+export LC_ALL=C
+R=${MBP115_ROOT:-}
+self=$(readlink -f "$0")
+KIT=$(cd "$(dirname "$self")/../.." 2>/dev/null && pwd)
+[ -e "$KIT/ubuntu/build-kernel-mbp115.sh" ] || KIT=$R/usr/local/share/mbp115    # installed copy
+BUILD=$KIT/ubuntu/build-kernel-mbp115.sh
+STATEF=${XDG_STATE_HOME:-$HOME/.local/state}/mbp115/kernel-watch
+BUILDF=${XDG_STATE_HOME:-$HOME/.local/state}/mbp115/kernel-build   # progress for the top-bar menu
+OFF=${XDG_CONFIG_HOME:-$HOME/.config}/mbp115/kernel-watch.disable
+SETUP_STATE=$R/var/lib/mbp115/setup
+APP="MacBook kernel"
+mkdir -p "${STATEF%/*}" 2>/dev/null; touch "$STATEF" 2>/dev/null
+YES=no
+
+die() { [ -n "${BUILD_V:-}" ] && phase failed; echo "mbp115-kernel: $*" >&2; exit 1; }
+phase() {   # phase <name>: progress file read by the top-bar menu (version, start, pid, log, estimate)
+    local est; est=$(awk '$1=="buildmin" {m=$2} END {print m ? m : 75}' "$STATEF" 2>/dev/null)
+    printf 'phase=%s\nversion=%s\nstarted=%s\nchanged=%s\npid=%s\nlog=%s\nestimate=%s\n' \
+        "$1" "$BUILD_V" "$BUILD_T0" "$(date +%s)" "$$" "${log:-}" "$est" > "$BUILDF.tmp" && mv "$BUILDF.tmp" "$BUILDF"
+}
+ask() {   # ask "question" default(y|n) -> 0 = yes
+    [ "$YES" = yes ] && return 0
+    local a; read -r -p "$1 [$([ "$2" = y ] && echo Y/n || echo y/N)] " a; a=${a:-$2}
+    [[ $a =~ ^[YyJj] ]]
+}
+ask_reboot() {   # never automatic, not even with --yes
+    local a=n; [ "$YES" = yes ] || read -r -p "Reboot now to start $1? [y/N] " a
+    if [[ $a =~ ^[YyJj] ]]; then sudo systemctl reboot; else echo "Reboot later to start $1."; fi
+}
+abis()   { ls "$R"/boot/vmlinuz-*-"$1" 2>/dev/null | sed "s|.*/vmlinuz-||; s|-$1\$||" | sort -V; }
+newest() { abis "$1" | tail -1; }
+gt()     { [ -n "$1" ] && { [ -z "$2" ] || dpkg --compare-versions "$1" gt "$2"; }; }
+fingerprint() { cat "$KIT"/patches/*.patch 2>/dev/null | sha256sum | cut -c1-16; }
+patches_changed() {   # $1 = kernel release, e.g. 7.3.0-10-mbp
+    local f=$R/etc/mbp115/patchset-$1
+    [ -e "$f" ] && compgen -G "$KIT/patches/*.patch" >/dev/null && [ "$(cat "$f")" != "$(fingerprint)" ]
+}
+meta() {   # the installed kernel metapackage (linux-image-generic, or an HWE one on LTS)
+    local m; m=$(dpkg-query -W -f='${Package} ${db:Status-Abbrev}\n' 'linux-image-generic*' 2>/dev/null | awk '$2 ~ /^ii/ {print $1; exit}')
+    echo "${m:-linux-image-generic}"
+}
+archive() {   # -> "<ABI> <security|updates>" of the newest generic kernel in the package lists
+    local m c abi pocket=updates
+    m=$(meta); c=$(apt-cache policy "$m" 2>/dev/null | awk '/Candidate:/ {print $2}')
+    [ -n "$c" ] && [ "$c" != "(none)" ] || return 0
+    abi=$(apt-cache show "$m=$c" 2>/dev/null | sed -n 's/^Depends:.*linux-image-\([0-9][0-9.]*-[0-9][0-9]*\)-generic.*/\1/p' | head -1)
+    [ -n "$abi" ] || abi=$(sed -E 's/^([0-9.]+-[0-9]+).*/\1/' <<<"$c")
+    apt-cache policy "$m" 2>/dev/null | awk -v c="$c" '($1==c || ($1=="***" && $2==c)) {f=1; next} f && NF>=4 {print; next} f {exit}' \
+        | grep -q -- '-security' && pocket=security
+    echo "$abi $pocket"
+}
+cves() {   # $1 ABI -> "<n> since <base>" (CVE ids in the Ubuntu changelog since the kernel -mbp is based on)
+    local abi=$1 base="" txt="" f c
+    c=$(awk -v v="$abi" '$1=="cves" && $2==v {print $3" "$4" "$5; exit}' "$STATEF")
+    [ -n "$c" ] && { echo "$c"; return; }
+    [ -n "$CUR" ] && base=$(dpkg-query -W -f='${Version}' "linux-image-$CUR-generic" 2>/dev/null)
+    for f in "$R"/usr/share/doc/linux-modules-"$abi"-generic/changelog.Debian.gz "$R"/usr/share/doc/linux-image-"$abi"-generic/changelog.Debian.gz; do
+        [ -s "$f" ] && { txt=$(zcat "$f" 2>/dev/null); break; }
+    done
+    [ -n "$txt" ] || txt=$(timeout 40 apt-get changelog "linux-modules-$abi-generic" 2>/dev/null) \
+                  || txt=$(timeout 40 apt-get changelog "linux-image-$abi-generic" 2>/dev/null) || return 0
+    [ -n "$base" ] && ! grep -qF "($base)" <<<"$txt" && base=""
+    c=$(awk -v b="($base)" 'NR>1 && /^[a-z0-9][a-z0-9.+-]* \(/ { if (b == "()" || index($0, b)) exit } {print}' <<<"$txt" \
+        | grep -oE 'CVE-[0-9]{4}-[0-9]+' | sort -u | wc -l)
+    if [ -n "$base" ]; then c="$c since ${base%.*}"; else c="$c in-latest upload"; fi
+    echo "cves $abi $c" >> "$STATEF"
+    echo "$c"
+}
+cve_text() { local c; c=$(cves "$1"); [ -n "$c" ] || return 0; set -- $c; [ "$1" = 0 ] && return 0
+             [ "$2" = since ] && echo "fixes $1 CVEs since $3" || echo "fixes $1 CVEs"; }
+
+evaluate() {   # sets RUN CUR GEN ARC POCKET TARGET REASON (new|patches|"")
+    RUN=${MBP115_UNAME:-$(uname -r)}; CUR=$(newest mbp); GEN=$(newest generic)
+    read -r ARC POCKET <<<"$(archive)"
+    TARGET=$GEN; gt "$ARC" "$TARGET" && TARGET=$ARC
+    REASON=""
+    [ -n "$TARGET" ] || return 0
+    [ -e "$SETUP_STATE/kernel-stock-ok-$TARGET" ] && return 0        # Ubuntu's kernel has every fix
+    if gt "$TARGET" "$CUR"; then REASON=new
+    elif [ "$TARGET" = "$CUR" ] && patches_changed "$CUR-mbp"; then REASON=patches; fi
+}
+watch_key() { [ "$REASON" = patches ] && echo "patches-$CUR-$(fingerprint)" || echo "$TARGET"; }
+summary() {   # one line describing the situation
+    case $REASON in
+        new) if [ "$TARGET" = "$GEN" ]; then
+                 echo "Ubuntu kernel $TARGET is installed, the patched $TARGET-mbp is not built yet$(t=$(cve_text "$TARGET"); [ -n "$t" ] && echo " ($t)") - mbp115-kernel build"
+             else
+                 echo "new Ubuntu kernel $TARGET ($([ "$POCKET" = security ] && echo security || echo regular) update$(t=$(cve_text "$TARGET"); [ -n "$t" ] && echo ", $t")) - mbp115-kernel build"
+             fi ;;
+        patches) echo "the kit's patches changed since $CUR-mbp was built - mbp115-kernel build" ;;
+        *) if [ -n "$TARGET" ] && [ -e "$SETUP_STATE/kernel-stock-ok-$TARGET" ]; then
+               echo "Ubuntu kernel $TARGET-generic already contains every fix (running $RUN)"
+           elif [ -n "$CUR" ] && [ "$RUN" != "$CUR-mbp" ]; then
+               echo "$CUR-mbp is installed - reboot to use it (running $RUN)"
+           else echo "kernel up to date (running $RUN, newest Ubuntu kernel ${TARGET:-?})"; fi ;;
+    esac
+}
+
+open_terminal() {   # run a command in a new terminal window that outlives the timer job
+    local cmd="$1; echo; read -r -p 'Press Enter to close' _" t
+    for t in ptyxis gnome-terminal kgx xterm; do
+        command -v "$t" >/dev/null || continue
+        if [ "$t" = xterm ]; then set -- xterm -e bash -c "$cmd"; else set -- "$t" -- bash -c "$cmd"; fi
+        systemd-run --user --quiet --collect --unit="mbp115-kernel-build-$$" -E WAYLAND_DISPLAY -E DISPLAY "$@" >/dev/null 2>&1 \
+            || setsid -f "$@" >/dev/null 2>&1
+        return 0
+    done
+    notify-send -a "$APP" "No terminal found" "Open a terminal and run: mbp115-kernel build" 2>/dev/null
+}
+notify_choice() {   # $1 title, $2 body -> prints the chosen action (build|skip|"")
+    if notify-send --help 2>&1 | grep -q -- '--action'; then
+        notify-send -a "$APP" -i software-update-available --wait \
+            -A "default=Details" -A "build=Build now…" -A "skip=Skip this version" "$1" "$2" 2>/dev/null
+    else
+        notify-send -a "$APP" -i software-update-available "$1" "$2 Run in a terminal: mbp115-kernel build" 2>/dev/null
+    fi
+}
+
+check() {
+    local notify=no key last now body title a
+    [ "${1:-}" = --notify ] && notify=yes
+    evaluate
+    if [ $notify = no ]; then summary; [ -n "$REASON" ] && return 10 || return 0; fi
+    [ -e "$OFF" ] && return 0
+    [ -n "$REASON" ] || return 0
+    key=$(watch_key)
+    grep -qxF "skip $key" "$STATEF" && return 0
+    now=$(date +%s); last=$(awk -v k="$key" '$1=="notified" && $2==k {print $3}' "$STATEF" | tail -1)
+    [ -n "$last" ] && [ $((now - last)) -lt 72000 ] && return 0      # at most once a day per version
+    sed -i "/^notified $key /d" "$STATEF"; echo "notified $key $now" >> "$STATEF"
+    if [ "$REASON" = patches ]; then
+        title="MacBook kit: new kernel patches"
+        body="Rebuild $CUR-mbp with the updated patches. Takes about 1-1.5 h, best on AC power."
+    else
+        title="New Ubuntu kernel $TARGET"
+        body="$([ "$POCKET" = security ] && [ "$TARGET" = "$ARC" ] && echo "Security update. ")$(t=$(cve_text "$TARGET"); [ -n "$t" ] && echo "${t^}. ")Your patched kernel: ${CUR:-none}-mbp. Building the new one takes about 1-1.5 h, best on AC power. Nothing happens unless you start it."
+    fi
+    a=$(notify_choice "$title" "$body")
+    case $a in
+        build|default) open_terminal "mbp115-kernel build $([ "$REASON" = new ] && echo "$TARGET")" ;;
+        skip) echo "skip $key" >> "$STATEF" ;;
+    esac
+    return 0
+}
+
+status() {
+    evaluate
+    local pc=""
+    [ -n "$CUR" ] && { patches_changed "$CUR-mbp" && pc=" (patches changed since the build)" || pc=" (patch set current)"; }
+    printf '%-20s %s\n' "running" "$RUN"
+    printf '%-20s %s\n' "patched (-mbp)" "$(abis mbp | tr '\n' ' ')${pc}"
+    printf '%-20s %s\n' "Ubuntu installed" "$(abis generic | sed 's/$/-generic/' | tr '\n' ' ')"
+    printf '%-20s %s\n' "Ubuntu archive" "${ARC:-?}${ARC:+ ($POCKET)} $(gt "$ARC" "$GEN" && echo "- not installed yet")"
+    [ -n "$REASON" ] && [ -n "$TARGET" ] && printf '%-20s %s\n' "changes" "$(cve_text "$TARGET")"
+    printf '%-20s %s\n' "verdict" "$(summary)"
+    local nt; nt=$(systemctl --user list-timers mbp115-kernel-watch.timer --no-legend 2>/dev/null | awk '{print $1, $2, $3}' | head -1)
+    printf '%-20s %s\n' "watcher" "$([ -e "$OFF" ] && echo "notifications off (mbp115-kernel watch on)" || echo "notifications on${nt:+, next check $nt}")"
+    local sk; sk=$(awk '$1=="skip" {print $2}' "$STATEF" | tr '\n' ' ')
+    [ -n "$sk" ] && printf '%-20s %s\n' "skipped" "$sk"
+    return 0
+}
+
+build() {
+    local v="" a inst free ac log rc t
+    for a; do case $a in -y|--yes) YES=yes ;; *) v=$a ;; esac; done
+    [ "$(id -u)" -ne 0 ] || die "run as your normal user, it asks for sudo itself"
+    [ -e "$BUILD" ] || die "build script missing ($BUILD) - run setup.sh from the kit again"
+    evaluate
+    v=${v:-$TARGET}; [ -n "$v" ] || die "no Ubuntu -generic kernel found"
+    [[ $v =~ ^[0-9]+\.[0-9]+\.[0-9]+-[0-9]+$ ]] || die "version looks like 7.3.0-11, got '$v'"
+    if [ -e "$R/boot/vmlinuz-$v-mbp" ] && ! patches_changed "$v-mbp"; then
+        echo "$v-mbp is already built with the current patches."; summary; return 0
+    fi
+    inst=no; [ -e "$R/boot/vmlinuz-$v-generic" ] && inst=yes
+    free=$(df -BG --output=avail "$HOME" 2>/dev/null | tail -1 | tr -dc 0-9)
+    ac=$(cat "$R"/sys/class/power_supply/ADP1/online 2>/dev/null)
+    echo
+    printf '  %-18s %s\n' "build" "$v-mbp = Ubuntu $v + patches $(cd "$KIT/patches" && ls ./*.patch 2>/dev/null | sed 's|^\./||; s/-.*//' | tr '\n' ' ')"
+    printf '  %-18s %s\n' "now" "${CUR:-none}-mbp (running $RUN)"
+    t=$(cve_text "$v"); [ -n "$t" ] && printf '  %-18s %s\n' "changes" "$t"
+    [ $inst = no ] && printf '  %-18s %s\n' "first" "sudo apt-get install linux-image-$v-generic linux-headers-$v-generic"
+    printf '  %-18s %s\n' "time" "about 1-1.5 h at full load (fans loud, the Mac stays usable)"
+    printf '  %-18s %s\n' "disk" "${free:-?} GB free in $HOME (needs ~20 GB)"
+    printf '  %-18s %s\n' "power" "$([ "$ac" = 1 ] && echo "AC adapter connected" || echo "ON BATTERY - connect the AC adapter")"
+    printf '  %-18s %s\n' "afterwards" "install $v-mbp as the boot default, ask before reboot"
+    echo "  Sleep is blocked while building; do not close the lid."
+    echo
+    [ "${free:-0}" -ge 20 ] || die "not enough disk space - free some first: bash $KIT/tools/mbp115-cleanup.sh --apply"
+    ask "Build $v-mbp now?" n || { echo "Nothing done. Later: mbp115-kernel build $v"; return 0; }
+    sudo -v || return 1
+    ( while sleep 200; do sudo -n -v 2>/dev/null || exit; done ) >/dev/null 2>&1 & KA=$!   # keep sudo alive
+    BUILD_V=$v BUILD_T0=$(date +%s)
+    trap 'pkill -P "$KA" 2>/dev/null; kill "$KA" 2>/dev/null; grep -qE "^phase=(done|failed|stock)$" "$BUILDF" 2>/dev/null || phase failed' EXIT
+    phase prepare
+    if [ $inst = no ]; then
+        sudo apt-get install -y "linux-image-$v-generic" "linux-headers-$v-generic" || die "could not install the Ubuntu kernel $v"
+    fi
+    log=$HOME/mbp115-kernel-$v.log
+    phase build
+    local inh=(); systemd-inhibit --what=sleep:idle --who=mbp115-kernel --why=test true 2>/dev/null \
+        && inh=(systemd-inhibit --what=sleep:idle --who=mbp115-kernel --why="Building kernel $v-mbp")
+    "${inh[@]}" env KVER="$v" bash "$BUILD" build 2>&1 | tee "$log"; rc=${PIPESTATUS[0]}
+    if grep -q 'Nothing to apply' "$log"; then
+        sudo mkdir -p "$SETUP_STATE" && sudo touch "$SETUP_STATE/kernel-stock-ok-$v"
+        phase stock
+        echo; echo "Ubuntu's $v-generic already contains every fix: no patched kernel needed."
+        if ask "Boot $v-generic by default from now on?" n; then
+            sudo /usr/local/sbin/mbp115-set-default "$v-generic" && ask_reboot "$v-generic"
+        fi
+        return 0
+    fi
+    if [ "$rc" -ne 0 ]; then
+        notify-send -a "$APP" -i dialog-error "Kernel build failed" "Log: $log" 2>/dev/null
+        die "build failed - log: $log"
+    fi
+    phase install
+    sudo KVER="$v" bash "$BUILD" install || die "install failed"
+    phase "done"
+    sed -i '/^buildmin /d' "$STATEF"; echo "buildmin $(( ($(date +%s) - BUILD_T0) / 60 ))" >> "$STATEF"
+    notify-send -a "$APP" -i software-update-available "Kernel $v-mbp is ready" "Reboot to start it." 2>/dev/null
+    echo
+    ask "Delete the build tree now (frees ~10-15 GB, the .debs are kept)?" y && bash "$KIT/tools/mbp115-cleanup.sh" --apply
+    ask_reboot "$v-mbp"
+}
+
+skip() {
+    local v=${1:-}; [ -n "$v" ] || { evaluate; [ -n "$REASON" ] && v=$(watch_key); }
+    [ -n "$v" ] || die "nothing to skip"
+    grep -qxF "skip $v" "$STATEF" || echo "skip $v" >> "$STATEF"
+    echo "No more notifications for $v. Building it still works: mbp115-kernel build $v"
+}
+
+watch() {
+    case ${1:-} in
+        on)  rm -f "$OFF"; systemctl --user start mbp115-kernel-watch.timer 2>/dev/null; echo "kernel notifications on" ;;
+        off) mkdir -p "${OFF%/*}"; touch "$OFF"; echo "kernel notifications off (mbp115-kernel status still works)" ;;
+        *)   die "usage: mbp115-kernel watch on|off" ;;
+    esac
+}
+
+case ${1:-status} in
+    status) status ;;
+    check)  shift; check "$@"; exit $? ;;
+    build)  shift; build "$@" ;;
+    skip)   shift; skip "$@" ;;
+    watch)  shift; watch "$@" ;;
+    -h|--help|help) sed -n '2,14p' "$self" | sed 's/^# \{0,1\}//' ;;
+    *) die "unknown command '$1' (see --help)" ;;
+esac

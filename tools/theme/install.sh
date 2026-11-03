@@ -1,0 +1,184 @@
+#!/bin/bash
+# macOS look for GNOME 51 - run as a REGULAR user (sudo only for the build tools and the Inter font).
+#   bash tools/theme/install.sh            list the changes, ask, install
+#   bash tools/theme/install.sh remove     restore the previous look, delete what install added
+#   bash tools/theme/install.sh status     exit 0 if the theme is installed and active
+# Installs, user level, from pinned upstream commits (nothing is bundled in this kit):
+#   MacTahoe GTK 3 / libadwaita / shell theme  (vinceliuice, MIT)     ~/.themes, ~/.config/gtk-4.0
+#   MacTahoe icons and cursors                 (vinceliuice, GPL-3.0) ~/.local/share/icons
+#   elementary sound theme                     (elementary, Unlicense etc.) ~/.local/share/sounds/elementary
+#   User Themes extension if missing; optional, each asked separately: Inter font, Magic Lamp, Blur my Shell
+# The light or dark variant follows the current GNOME style. Previous settings and ~/.config/gtk-4.0
+# are saved in ~/.config/mbp115/theme.backup/ on the first install.
+set -uo pipefail
+GTK_REPO=https://github.com/vinceliuice/MacTahoe-gtk-theme   GTK_REV=1e45e19f510edb8cde18fa84d6cd5319f60b086b   # 2026-09-28
+ICON_REPO=https://github.com/vinceliuice/MacTahoe-icon-theme ICON_REV=839848b9a8a38a92a6936e30c4abe35cc6f2546d  # tag 2026-09-10
+SOUND_REPO=https://github.com/elementary/sound-theme         SOUND_REV=88cb3a325995fcd5fe123f189062e3efb69972ca  # tag 1.1.0
+UT=user-theme@gnome-shell-extensions.gcampax.github.com
+LAMP=compiz-alike-magic-lamp-effect@hermes83.github.com
+BLUR='blur-my-shell@aunetx'
+BLUR_PATH=/org/gnome/shell/extensions/blur-my-shell/
+LAMP_PATH=/org/gnome/shell/extensions/ncom/github/hermes83/compiz-alike-magic-lamp-effect/   # "ncom" is upstream's
+B=$HOME/.config/mbp115/theme.backup
+IF=org.gnome.desktop.interface
+[ "$(id -u)" -ne 0 ] || { echo "Run without sudo (the theme is installed for your user)"; exit 1; }
+
+dark() { [ "$(gsettings get $IF color-scheme)" = "'prefer-dark'" ]; }
+V=$(dark && echo Dark || echo Light)
+ICONS=$(dark && echo MacTahoe-dark || echo MacTahoe)
+targets() {   # every path install may create; remove deletes only those that did not exist before
+    compgen -G "$HOME/.themes/MacTahoe-*"; compgen -G "$HOME/.local/share/icons/MacTahoe*"
+    local p; for p in "$HOME/.local/share/sounds/elementary" "$HOME/.local/bin/gnome-theme-switcher" \
+        "$HOME/.local/share/applications/org.gnome.GTK4ThemeSwitcher.desktop"; do [ -e "$p" ] && echo "$p"; done
+}
+ut_dir() { gnome-extensions info "$UT" 2>/dev/null | sed -n 's/^ *Path: //p'; }
+ut() {   # ut get | ut set <name>: User Themes setting (its schema lives in the extension directory)
+    local d; d=$(ut_dir); [ -n "$d" ] || return 1
+    gsettings --schemadir "$d/schemas" "$1" org.gnome.shell.extensions.user-theme name ${2:+"$2"} 2>/dev/null
+}
+yes_no() { local a; read -r -p "   $1 [Y/n] " a; [[ ${a:-y} =~ ^[YyJj] ]]; }
+fetch() {   # fetch <dir> <repo> <commit>: exactly that commit, shallow
+    git init -q "$1" && git -C "$1" fetch -q --depth 1 "$2" "$3" && git -C "$1" checkout -q FETCH_HEAD
+}
+ext() {   # ext <uuid>: enable, installing from extensions.gnome.org first if needed (GNOME asks itself)
+    if gnome-extensions info "$1" >/dev/null 2>&1; then
+        gnome-extensions info "$1" | grep -qiE '(State|Zustand): *(ACTIVE|ENABLED|AKTIV)' && return 0
+        gnome-extensions enable "$1" && echo "enabled $1" >> "$B/changes"; return
+    fi
+    local r; r=$(gdbus call --session --dest org.gnome.Shell.Extensions --object-path /org/gnome/Shell/Extensions \
+        --method org.gnome.Shell.Extensions.InstallRemoteExtension "$1" 2>&1)
+    # the reply often gets lost ("Remote peer disconnected") although the install worked: check instead
+    gnome-extensions info "$1" >/dev/null 2>&1 || { echo "   $1 not installed ($r)"; return 1; }
+    echo "installed $1" >> "$B/changes"
+}
+ext_set() {   # ext_set <uuid> <schema> <key> <value>: an extension's own setting (schema in its directory)
+    local d; d=$(gnome-extensions info "$1" 2>/dev/null | sed -n 's/^ *Path: //p'); [ -n "$d" ] || return 1
+    gsettings --schemadir "$d/schemas" set "$2" "$3" "$4"
+}
+ext_get() {   # ext_get <uuid> <schema> <key>
+    local d; d=$(gnome-extensions info "$1" 2>/dev/null | sed -n 's/^ *Path: //p'); [ -n "$d" ] || return 1
+    gsettings --schemadir "$d/schemas" get "$2" "$3"
+}
+preset() {   # preset <dconf path> <backup name>: keep the user's values once, before the kit changes them
+    [ -e "$B/$2.dconf" ] || dconf dump "$1" > "$B/$2.dconf"
+}
+applied() {
+    [ "$(gsettings get $IF gtk-theme)" = "'MacTahoe-$V'" ] && [[ $(gsettings get $IF icon-theme) == "'MacTahoe"* ]] \
+        && [ "$(gsettings get $IF cursor-theme)" = "'MacTahoe-cursors'" ] && [ "$(ut get)" = "'MacTahoe-$V'" ] \
+        && [ ! -e "$HOME/.local/share/icons/$ICONS/places/16/folder.svg" ] \
+        && [ "$(gsettings get $IF accent-color)" = "'blue'" ] \
+        && [ "$(ext_get "$BLUR" org.gnome.shell.extensions.blur-my-shell.popup preserve-shell-theme || echo true)" = true ]
+}
+
+case ${1:-install} in
+  install)
+    applied && { echo "The macOS theme is already installed."; exit 0; }
+    cat <<TXT
+This installs a macOS look (variant: $V, follows your light/dark style) for your user:
+   GTK and libadwaita apps, top bar   MacTahoe-$V (also writes ~/.config/gtk-4.0)
+   icons / cursors                    $ICONS / MacTahoe-cursors
+   system sounds                      elementary
+   accent colour                      blue, like macOS
+   shell themes                       User Themes extension (installed from extensions.gnome.org if missing)
+   Blur my Shell, if present          keeps the theme's look in menus and dialogs (popup blur stays)
+   build tools via apt (sudo)         sassc libglib2.0-dev-bin libxml2-utils git, if missing
+Then three optional extras, each asked separately: Inter font, Magic Lamp, Blur my Shell.
+Your current settings are saved first. Undo: bash tools/theme/install.sh remove
+TXT
+    [ -t 0 ] || { echo "Not asking without a terminal - nothing changed."; exit 3; }
+    yes_no "Install the macOS theme?" || { echo "Nothing changed."; exit 3; }
+    inter=no lamp=no blur=no
+    yes_no "Also use the Inter font (free look-alike of SF Pro, apt package fonts-inter)?" && inter=yes
+    yes_no "Also install Magic Lamp (minimize animation like macOS)?" && lamp=yes
+    yes_no "Also install Blur my Shell (blurred top bar and overview, best seen on a bright, detailed wallpaper; costs some GPU)?" && blur=yes
+
+    pkgs=(); for p in sassc libglib2.0-dev-bin libxml2-utils git; do dpkg -s "$p" >/dev/null 2>&1 || pkgs+=("$p"); done
+    [ $inter = yes ] && ! dpkg -s fonts-inter >/dev/null 2>&1 && pkgs+=(fonts-inter)
+    # installed up front: MacTahoe's own dependency fallback may run apt clean or set the clock with sudo
+    [ ${#pkgs[@]} -eq 0 ] || sudo apt-get install -y -qq "${pkgs[@]}" >/dev/null || exit 1
+
+    if [ ! -d "$B" ]; then    # only the first install saves: later runs must not overwrite the original look
+        mkdir -p "$B"
+        for k in "$IF gtk-theme" "$IF icon-theme" "$IF cursor-theme" "$IF font-name" "$IF document-font-name" \
+                 "org.gnome.desktop.sound theme-name"; do echo "$k $(gsettings get $k)"; done > "$B/settings"
+        ut get > "$B/user-theme" || true
+        [ -d "$HOME/.config/gtk-4.0" ] && tar -C "$HOME/.config" -cf "$B/gtk-4.0.tar" gtk-4.0
+        targets > "$B/existing"
+        : > "$B/changes"
+    fi
+    # also for backups made before the kit set the accent colour
+    grep -q ' accent-color ' "$B/settings" || echo "$IF accent-color $(gsettings get $IF accent-color)" >> "$B/settings"
+
+    tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+    echo "== Downloading MacTahoe and the elementary sounds (pinned commits)"
+    fetch "$tmp/gtk" "$GTK_REPO" "$GTK_REV" && fetch "$tmp/icons" "$ICON_REPO" "$ICON_REV" \
+        && fetch "$tmp/sound" "$SOUND_REPO" "$SOUND_REV" || { echo "Download failed - nothing installed."; exit 1; }
+    first=${V,,}; other=$([ "$first" = dark ] && echo light || echo dark)   # libadwaita (-l) takes the first color
+    echo "== Installing (takes a few minutes)"
+    (cd "$tmp/gtk" && ./install.sh -c "$first" -c "$other" -l) >/dev/null || { echo "MacTahoe GTK install failed"; exit 1; }
+    # upstream bug: cursors/install.sh wipes the theme dir for every cursor, so only the last SVG survives;
+    # drop that line and clear the old themes once here instead
+    sed -i '/\[\[ -d "\$THEME_DIR" \]\] && rm -rf "\$THEME_DIR"/d' "$tmp/icons/cursors/install.sh"
+    rm -rf "$HOME/.local/share/icons/MacTahoe-cursors" "$HOME/.local/share/icons/MacTahoe-dark-cursors"
+    (cd "$tmp/icons" && ./install.sh) >/dev/null && (cd "$tmp/icons/cursors" && ./install.sh) >/dev/null \
+        || { echo "MacTahoe icon/cursor install failed"; exit 1; }
+    # Finder lists folders in colour; MacTahoe draws them as outlines below 32 px. Without those GTK scales
+    # the colour folder down (sidebars keep their symbolic icons)
+    for t in "$HOME"/.local/share/icons/MacTahoe{,-dark,-light}; do
+        for s in 16 22 24; do rm -f "$t/places/$s/"{folder,user-}*.svg; find "$t/places/$s" -xtype l -delete; done
+        gtk-update-icon-cache -f -q "$t"
+    done
+    mkdir -p "$HOME/.local/share/sounds" && rm -rf "$HOME/.local/share/sounds/elementary" \
+        && cp -r "$tmp/sound/elementary" "$HOME/.local/share/sounds/"
+
+    gsettings set $IF gtk-theme "MacTahoe-$V"
+    gsettings set $IF icon-theme "$ICONS"
+    gsettings set $IF cursor-theme MacTahoe-cursors
+    gsettings set org.gnome.desktop.sound theme-name elementary
+    gsettings set $IF accent-color blue
+    [ $inter = yes ] && { gsettings set $IF font-name 'Inter 11'; gsettings set $IF document-font-name 'Inter 11'; }
+    ext "$UT" && ut set MacTahoe-$V
+    if [ $lamp = yes ] && ext "$LAMP"; then   # finer mesh: a smoother genie curve, the GPU cost is negligible
+        preset "$LAMP_PATH" magic-lamp
+        L=org.gnome.shell.extensions.com.github.hermes83.compiz-alike-magic-lamp-effect
+        ext_set "$LAMP" $L x-tiles 30; ext_set "$LAMP" $L y-tiles 40
+    fi
+    if [ $blur = yes ] && ext "$BLUR"; then   # macOS 26: clear menu bar, glass dock, no blur behind app windows
+        preset "$BLUR_PATH" blur-my-shell
+        S=org.gnome.shell.extensions.blur-my-shell
+        ext_set "$BLUR" $S.panel blur false
+        ext_set "$BLUR" $S.dash-to-dock blur true; ext_set "$BLUR" $S.dash-to-dock static-blur true
+        ext_set "$BLUR" $S.dash-to-dock pipeline pipeline_liquid_glass
+        ext_set "$BLUR" $S.applications blur false
+    fi
+    # Blur my Shell's popup blur (on by default) restyles quick settings, menus and dialogs GNOME-style
+    # in the accent colour over the shell theme; this keeps only the blur behind them
+    if gnome-extensions info "$BLUR" >/dev/null 2>&1; then
+        preset "$BLUR_PATH" blur-my-shell
+        ext_set "$BLUR" org.gnome.shell.extensions.blur-my-shell.popup preserve-shell-theme true
+    fi
+    applied && echo "Done. Open apps pick up the new look after a restart; the top bar changes right away." \
+        || { echo "Theme files are installed, but not all settings took effect (see above)."; exit 1; }
+    ;;
+  remove)
+    [ -d "$B" ] || { echo "No backup ($B) - nothing to restore."; exit 0; }
+    while read -r s k v; do gsettings set "$s" "$k" "$v"; done < "$B/settings"
+    [ -s "$B/user-theme" ] && ut set "$(tr -d "'" < "$B/user-theme")"
+    rm -rf "$HOME/.config/gtk-4.0/"{gtk.css,gtk-dark.css,gtk-Light.css,gtk-Dark.css,assets,windows-assets}
+    [ -e "$B/gtk-4.0.tar" ] && tar -C "$HOME/.config" -xf "$B/gtk-4.0.tar"
+    for p in "$BLUR_PATH blur-my-shell" "$LAMP_PATH magic-lamp"; do
+        [ -e "$B/${p#* }.dconf" ] && dconf reset -f "${p% *}" && dconf load "${p% *}" < "$B/${p#* }.dconf"
+    done
+    while read -r what uuid; do
+        case $what in installed) gnome-extensions uninstall "$uuid" ;; enabled) gnome-extensions disable "$uuid" ;; esac
+    done < "$B/changes"
+    targets | grep -vxF -f "$B/existing" | while read -r p; do
+        case ${p#"$HOME"/} in .themes/MacTahoe-*|.local/share/icons/MacTahoe*|.local/share/sounds/elementary|.local/bin/gnome-theme-switcher|.local/share/applications/org.gnome.GTK4ThemeSwitcher.desktop)
+            echo "   removing $p"; rm -rf "$p" ;; esac
+    done
+    rm -rf "$B"
+    echo "Previous look restored (the Inter font package stays installed)."
+    ;;
+  status) applied ;;
+  *) echo "Usage: $0 [install|remove|status]"; exit 2 ;;
+esac

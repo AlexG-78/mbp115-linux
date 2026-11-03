@@ -1,0 +1,2 @@
+# Re-run the guard whenever amdgpu is loaded (covers a module load after multi-user.target)
+ACTION=="add", SUBSYSTEM=="module", KERNEL=="amdgpu", RUN+="/bin/systemctl --no-block start mbp115-sleep-guard.service"

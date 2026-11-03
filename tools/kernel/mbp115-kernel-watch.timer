@@ -1,0 +1,11 @@
+[Unit]
+Description=MBP11,5: check for a new Ubuntu kernel after login and once a day
+
+[Timer]
+OnStartupSec=15min
+OnCalendar=*-*-* 11:00
+RandomizedDelaySec=30min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

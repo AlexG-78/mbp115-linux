@@ -1,0 +1,11 @@
+[Unit]
+Description=MacBookPro11,5: work around a stuck SMC throttle (PROCHOT)
+After=systemd-modules-load.service
+
+[Service]
+Type=simple
+ExecStart=/usr/local/sbin/mbp115-prochot watch
+ExecStopPost=/usr/local/sbin/mbp115-prochot on
+
+[Install]
+WantedBy=multi-user.target

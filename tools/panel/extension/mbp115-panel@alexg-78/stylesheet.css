@@ -1,0 +1,50 @@
+/* MacBook Pro 11,5 top-bar menu. Colors that must work in the light and the dark shell theme are
+   left to the theme; dim text is done with actor opacity in extension.js. */
+
+
+/* header */
+.mbp115-header { spacing: 12px; padding: 10px 12px 8px 12px; }
+.mbp115-title { font-weight: bold; font-size: 1.05em; }
+.mbp115-subtitle { font-size: 0.86em; }
+.mbp115-pill {
+  font-size: 0.8em;
+  font-weight: bold;
+  padding: 3px 10px;
+  border-radius: 99px;
+}
+.mbp115-pill-ok { background-color: #26a269; color: #ffffff; }
+.mbp115-pill-warn { background-color: #e5a50a; color: #241f31; }
+.mbp115-pill-info { background-color: #3584e4; color: #ffffff; }
+.mbp115-pill-bad { background-color: #c01c28; color: #ffffff; }
+
+/* kernel update line */
+.mbp115-update { font-weight: bold; }
+.mbp115-update .popup-menu-icon { color: #f6d32d; }
+
+/* dim caption below a control */
+.mbp115-caption-item { padding-top: 0; padding-bottom: 6px; }
+.mbp115-caption { font-size: 0.86em; max-width: 22em; }
+
+/* key/value rows in the kernel submenu */
+.mbp115-info-item { spacing: 12px; padding-top: 4px; padding-bottom: 4px; }
+.mbp115-info-key { min-width: 6em; font-size: 0.9em; }
+.mbp115-info-value { font-size: 0.9em; max-width: 22em; }
+
+/* sensor tiles */
+.mbp115-stats-item { padding: 4px 8px; }
+.mbp115-stats { spacing: 6px; }
+.mbp115-stat {
+  padding: 8px 4px;
+  border-radius: 12px;
+  background-color: rgba(127, 127, 127, 0.12);
+  min-width: 5.2em;
+}
+.mbp115-stat-value { font-weight: bold; font-size: 1.05em; font-feature-settings: "tnum"; }
+.mbp115-stat-caption { font-size: 0.75em; padding-top: 2px; }
+
+/* trackpad scroll speed */
+.mbp115-slider-item { spacing: 12px; }
+.mbp115-slider-label { min-width: 6.5em; }
+.mbp115-slider-value { min-width: 3.2em; font-feature-settings: "tnum"; }
+
+.mbp115-sub-status { font-size: 0.9em; padding-right: 4px; }

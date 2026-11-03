@@ -1,0 +1,240 @@
+#!/bin/bash
+# mbp115-gpu - select the MacBookPro11,5 GPU: Intel Iris Pro (desktop, cool, like macOS) or Radeon.
+# How: firmware variable gpu-power-prefs (5th byte: 1 = Intel, 0 = Radeon). At the next boot the Mac
+#   firmware itself switches the gmux to Intel, brings up the panel via the Intel GOP (incl. 4 DP lanes)
+#   and Linux takes it over with i915. Documented in drivers/platform/x86/apple-gmux.c, tested on 11,5
+#   by gpu-switch (0xbb). Linux >= 6.11 identifies itself to the firmware as macOS (apple_set_os);
+#   otherwise the firmware powers off the Intel GPU -> black screen. That is why "igpu" checks all kernels.
+# Live switching at runtime does not work on Retina Macs (eDP AUX cannot be switched separately):
+#   always switch via reboot. Games still run on the Radeon: DRI_PRIME=1 or
+#   GNOME "Launch using Discrete Graphics Card".
+# Commands:
+#   mbp115-gpu [status]     show state
+#   mbp115-gpu igpu         Intel from the next boot on (Radeon stays on for games/external monitors)
+#   mbp115-gpu dgpu         Radeon again from the next boot on
+#   mbp115-gpu off          power off the Radeon in Intel mode (until the next reboot)
+#   mbp115-gpu auto-off on|off      power off the Radeon at every boot in Intel mode (service mbp115-dgpu-off)
+#   mbp115-gpu reboot-with-radeon   reboot once WITH the Radeon (games, external monitor); auto-off stays enabled
+#   mbp115-gpu on           power the Radeon back on - only with an -mbp kernel incl. patch 0004
+#   Suspend/hibernate: the sleep hook 61-mbp115-dgpu briefly powers a powered-off Radeon on before
+#   and off again afterwards (otherwise its HDMI audio function is broken after resume).
+# Without patch 0004, "on" hangs the amdgpu driver: vga_switcheroo calls the driver before the PCIe link
+#   is up after the gmux powered the GPU on -> PCI state is written into the void (memory space disabled).
+# Emergency on a black screen: in the GRUB menu press "e", append "mbp115.gpu=dgpu" to the linux line, F10.
+#   The Mac switches back to Radeon and reboots. Last resort: NVRAM reset (Cmd+Opt+P+R).
+set -uo pipefail
+R=${MBP115_ROOT:-}                        # tests only
+EFIVARS=$R/sys/firmware/efi/efivars
+VAR=$EFIVARS/gpu-power-prefs-fa4ce28d-b62f-4c99-9cc3-6815686e30f9
+SW=$R/sys/kernel/debug/vgaswitcheroo/switch
+DRM=$R/sys/class/drm
+
+need_root() { [ "$(id -u)" -eq 0 ] || [ -n "$R" ] || { echo "Run with sudo" >&2; exit 1; }; }
+need_model() {
+    local m; m=$(cat "$R/sys/class/dmi/id/product_name" 2>/dev/null)
+    [ "$m" = MacBookPro11,5 ] || { echo "MacBookPro11,5 only (found: ${m:-?})" >&2; exit 1; }
+}
+debugfs() { [ -e "$SW" ] || mountpoint -q "$R/sys/kernel/debug" || mount -t debugfs none "$R/sys/kernel/debug" 2>/dev/null; }
+
+pref_byte() { cat "$VAR" 2>/dev/null | od -An -tx1 -j4 -N1 2>/dev/null | tr -d ' \n'; }   # pipe: efivarfs sometimes reports size 0
+pref_get() {
+    [ -e "$VAR" ] || { echo "invisible to Linux (Mac firmware refuses reads) - authoritative: \"Booted on\""; return; }
+    case $(pref_byte) in
+        01) echo "Intel" ;; 00) echo "Radeon" ;;
+        "") echo "not readable (Mac firmware refuses reads; writing works)" ;;
+        *)  echo "unknown ($(pref_byte))" ;;
+    esac
+}
+boot_gpu() {                              # which GPU did the firmware use at boot?
+    local d
+    for d in "$R"/sys/bus/pci/devices/*; do
+        [ "$(cat "$d/boot_vga" 2>/dev/null)" = 1 ] || continue
+        case $(cat "$d/vendor" 2>/dev/null) in 0x8086) echo "Intel";; 0x1002) echo "Radeon";; *) echo "?";; esac
+        return
+    done
+    echo "?"
+}
+pref_set() {                              # $1: 1 = Intel, 0 = Radeon
+    mountpoint -q "$EFIVARS" || [ -n "$R" ] || mount -t efivarfs none "$EFIVARS" || return 1
+    chattr -i "$VAR" 2>/dev/null
+    python3 -I - "$VAR" "$1" <<'PY' || return 1
+import os, sys
+fd = os.open(sys.argv[1], os.O_WRONLY | os.O_CREAT, 0o644)
+os.write(fd, bytes([7, 0, 0, 0, int(sys.argv[2]), 0, 0, 0]))   # attributes NV|BS|RT + value
+os.close(fd)
+PY
+    case $(pref_byte) in
+        "0$1") return 0 ;;
+        "")    echo "   (Read-back not possible: the Mac firmware rejects GetVariable. The write succeeded.)"; return 0 ;;
+        *)     return 1 ;;
+    esac
+}
+
+drv_of() { basename "$(readlink -f "$1/device/device/driver" 2>/dev/null)"; }   # $1: connector path
+panel() {                                 # which driver drives the built-in panel?
+    local c
+    for c in "$DRM"/card*-eDP-*; do
+        [ -e "$c" ] || continue
+        [ "$(cat "$c/enabled" 2>/dev/null)" = enabled ] && { echo "$(drv_of "$c") (${c##*/})"; return; }
+    done
+    echo "?"
+}
+ext_on_amd() {                            # external monitors on the Radeon?
+    local c
+    for c in "$DRM"/card*-DP-* "$DRM"/card*-HDMI-*; do
+        [ -e "$c" ] || continue
+        [ "$(drv_of "$c")" = amdgpu ] && [ "$(cat "$c/status" 2>/dev/null)" = connected ] && { echo "${c##*/}"; return 0; }
+    done
+    return 1
+}
+dgpu_state() {
+    debugfs
+    [ -r "$SW" ] || { echo "no vgaswitcheroo (amdgpu not loaded?)"; return; }
+    case $(grep ':DIS:' "$SW") in
+        *:Off:*) echo "off" ;; *:Pwr:*) echo "on" ;; *) echo "?" ;;
+    esac
+}
+
+gnome_gpu() {                            # Mutter logs the selected primary GPU
+    local l
+    l=$(journalctl -b -o cat _COMM=gnome-shell 2>/dev/null | grep -iE 'selected (as )?primary|primary gpu' | tail -1)
+    echo "${l:-? (not in journal)}"
+}
+amd_edp() {                              # $1: empty = show state, off = disable
+    local c out=""
+    for c in "$DRM"/card*-eDP-*; do
+        [ -e "$c" ] && [ "$(drv_of "$c")" = amdgpu ] || continue
+        if [ "${1:-}" = off ]; then echo off > "$c/status" 2>/dev/null || return 1; fi
+        out="$out${c##*/}: $(cat "$c/status" 2>/dev/null) "
+    done
+    echo "${out:-none}"
+}
+PCI=$R/sys/bus/pci/devices
+dgpu_addr() { sed -n 's/^[0-9]*:DIS:[^:]*:[^:]*:\(.*\)$/\1/p' "$SW" 2>/dev/null | head -1; }
+audio_addr() { local g; g=$(dgpu_addr); [ -n "$g" ] && echo "${g%.*}.1"; }
+# The Radeon's HDMI audio function (01:00.1) is taken off the PCI bus while the Radeon is unpowered.
+# Otherwise (measured 2026-11-01): the HDA driver floods the log ("Failed to send cmd ... hda control
+# stopped", ~300 lines), and over a suspend the PCI core saves 0xFFFF as its state, which breaks it
+# after power-up ("CORB reset timeout"). On power-up the bridge is rescanned and the function returns.
+audio_remove() { local a; a=$(audio_addr); [ -n "$a" ] && [ -e "$PCI/$a/remove" ] && echo 1 > "$PCI/$a/remove"; return 0; }
+audio_rescan() {   # $1: Radeon PCI address (read before switching, vgaswitcheroo output changes)
+    local g=${1:-} a br; [ -n "$g" ] || return 0; a="${g%.*}.1"
+    [ -e "$PCI/$a" ] && return 0
+    br=$(basename "$(dirname "$(readlink -f "$PCI/$g")")")
+    echo 1 > "$PCI/$br/bus_rescan" 2>/dev/null || echo 1 > "$R/sys/bus/pci/rescan"
+}
+status() {
+    debugfs
+    printf 'Firmware setting : %s\n' "$(pref_get)"
+    printf 'Booted on        : %s (boot_vga)\n' "$(boot_gpu)"
+    printf 'Panel driven by  : %s\n' "$(panel)"
+    printf 'GNOME renders on : %s\n' "$(gnome_gpu)"
+    printf 'Radeon           : %s (power off at boot: %s)\n' "$(dgpu_state)" "$(systemctl is-enabled mbp115-dgpu-off.service 2>/dev/null | head -1)"
+    printf 'Radeon eDP       : %s\n' "$(amd_edp)"
+    a=$(audio_addr)
+    if [ -n "$a" ]; then
+        if [ -e "$PCI/$a" ]; then au="present ($a)"
+        elif [ "$(dgpu_state)" = off ]; then au="taken off the bus while the Radeon is off"
+        else au="missing although the Radeon is on - run: sudo mbp115-gpu off && sudo mbp115-gpu on"; fi
+        printf 'Radeon HDMI audio: %s\n' "$au"
+    fi
+    local e; e=$(ext_on_amd) && printf 'External monitor : %s (on the Radeon)\n' "$e"
+    [ -r "$SW" ] && sed 's/^/  vgaswitcheroo  : /' "$SW"
+    if [ ! -r "$R/boot/efi/EFI" ]; then
+        echo "Rescue boot      : (check requires sudo)"
+    elif find "$R/boot/efi/EFI" -maxdepth 2 -ipath '*/boot/bootx64.efi' 2>/dev/null | grep -q .; then
+        echo "Rescue boot      : EFI/BOOT/BOOTX64.EFI present (holding Option at boot finds Ubuntu)"
+    else
+        echo "Rescue boot      : EFI/BOOT/BOOTX64.EFI missing - after an NVRAM reset Ubuntu may be missing from the boot menu"
+        echo "                   (create: sudo grub-install --target=x86_64-efi --efi-directory=/boot/efi --force-extra-removable)"
+    fi
+}
+
+precheck() {                              # before switching to Intel
+    local bad=0 k v
+    for k in "$R"/boot/vmlinuz-*; do
+        [ -e "$k" ] || continue; v=${k##*/vmlinuz-}
+        if [ "$(printf '%s\n6.11\n' "${v%%-*}" | sort -V | head -1)" != 6.11 ]; then
+            echo "  ✗ Kernel $v is older than 6.11: the firmware powers off the Intel GPU there (black screen)"; bad=1
+        fi
+    done
+    modinfo i915 >/dev/null 2>&1 || [ -n "$R" ] || { echo "  ✗ i915 module missing"; bad=1; }
+    if grep -rqsE '^\s*blacklist\s+i915' "$R"/etc/modprobe.d/ || grep -qsE 'nomodeset|i915\.modeset=0' "$R/proc/cmdline"; then
+        echo "  ✗ i915 is blocked (modprobe.d or nomodeset)"; bad=1
+    fi
+    ls "$R"/usr/lib/x86_64-linux-gnu/dri/crocus_dri.so >/dev/null 2>&1 \
+        || echo "  ! Mesa driver crocus (Haswell) not found: 3D may fall back to software rendering"
+    [ "$bad" = 0 ]
+}
+
+case ${1:-status} in
+    status) status ;;
+    amd-edp-off)                          # Intel mode only: disable the Radeon's eDP connector (udev does this at boot)
+        need_root
+        [ "$(boot_gpu)" = Intel ] || { echo "Firmware did not boot on Intel: nothing to do"; exit 0; }
+        echo "Radeon eDP: $(amd_edp off)"
+        ;;
+    igpu)
+        need_root; need_model
+        echo "Checks:"; precheck || { echo "Aborted: fix the marked items first."; exit 1; }
+        pref_set 1 || { echo "Writing the firmware variable failed"; exit 1; }
+        echo "Firmware setting: Intel. Takes effect after the next reboot."
+        echo "Emergency: GRUB menu -> e -> append mbp115.gpu=dgpu to the linux line -> F10"
+        ;;
+    dgpu)
+        need_root
+        pref_set 0 || { echo "Writing the firmware variable failed"; exit 1; }
+        echo "Firmware setting: Radeon. Takes effect after the next reboot."
+        ;;
+    off)
+        need_root; debugfs
+        if [ "${2:-}" = --wait ]; then            # at boot: wait for amdgpu/vgaswitcheroo
+            if [ -e "$R/etc/mbp115/dgpu-keep-once" ]; then
+                rm -f "$R/etc/mbp115/dgpu-keep-once"; echo "Booted once with the Radeon: it stays on"; exit 0
+            fi
+            for _ in $(seq 60); do grep -q ':DIS:' "$SW" 2>/dev/null && break; sleep 1; done
+            [ "$(boot_gpu)" = Intel ] || { echo "Firmware did not boot on Intel: Radeon stays on"; exit 0; }
+        fi
+        [ -w "$SW" ] || { echo "vgaswitcheroo not available"; exit 1; }
+        grep -q ':DIS:.*:Off:' "$SW" && { audio_remove; echo "Radeon is already off"; exit 0; }   # also cleans up after older versions
+        grep -q '^[0-9]*:IGD:+' "$SW" || { echo "Panel is not driven by Intel: Radeon stays on"; exit 1; }
+        e=$(ext_on_amd) && { echo "External monitor $e is connected to the Radeon: Radeon stays on"; exit 1; }
+        audio_remove
+        echo OFF > "$SW" && echo "Radeon off"; grep ':DIS:' "$SW"
+        ;;
+    on)
+        need_root; debugfs
+        grep -q ':DIS:.*:Off:' "$SW" 2>/dev/null || { echo "Radeon is on"; exit 0; }
+        if ! grep -qs '^0004-vga_switcheroo' "$R/etc/mbp115/patches-$(uname -r)"; then
+            echo "This kernel ($(uname -r)) lacks patch 0004: powering the Radeon back on would hang amdgpu."
+            echo "Instead: sudo mbp115-gpu reboot-with-radeon   (or build an -mbp kernel with patch 0004)"
+            exit 1
+        fi
+        mark="mbp115-gpu: on $(date +%s%N)"
+        [ -n "$R" ] || echo "<6>$mark" > /dev/kmsg
+        g=$(dgpu_addr)
+        echo ON > "$SW"; grep ':DIS:' "$SW"
+        audio_rescan "$g"
+        [ "${2:-}" = --quiet ] && exit 0            # sleep hook: no readiness check
+        [ -n "$R" ] && { echo "Radeon on and ready"; exit 0; }
+        sleep 3                                     # amdgpu runs its IB tests ~2 s after power-up
+        errs=$(dmesg | sed -n "/$mark/,\$p" | grep -E 'test failed|asic init failed|not accessible|CORB|timeout|GPU reset|atombios stuck' | tail -5)
+        if [ -z "$errs" ]; then echo "Radeon on and ready"
+        else echo "Radeon on, but with errors:"; echo "$errs" | sed 's/^/  /'; exit 1; fi
+        ;;
+    reboot-with-radeon)
+        need_root
+        mkdir -p "$R/etc/mbp115" && touch "$R/etc/mbp115/dgpu-keep-once"
+        echo "Next boot uses the Radeon once. Rebooting in 5 s (cancel: Ctrl+C)."
+        sleep 5; systemctl reboot
+        ;;
+    auto-off)
+        need_root
+        case ${2:-} in
+            on)  systemctl enable mbp115-dgpu-off.service && echo "From now on the Radeon is powered off at every boot in Intel mode" ;;
+            off) systemctl disable mbp115-dgpu-off.service && echo "Radeon stays on at boot" ;;
+            *) echo "Usage: $0 auto-off on|off"; exit 2 ;;
+        esac
+        ;;
+    *) echo "Usage: $0 [status|igpu|dgpu|off|on|auto-off|reboot-with-radeon|amd-edp-off]"; exit 2 ;;
+esac

@@ -1,0 +1,59 @@
+[Plymouth Theme]
+Name=MacBook Pro
+Description=Logo and a thin progress bar on black, like a Mac starting up (mbp115 kit)
+ModuleName=two-step
+
+# Plymouth's own two-step plugin: no script. tools/login/install.sh puts the logo in watermark.png and copies
+# the password dialog images from the spinner theme into ImageDir
+[two-step]
+Font=Ubuntu 12
+TitleFont=Ubuntu Light 30
+ImageDir=/usr/share/plymouth/themes/mbp115
+WatermarkHorizontalAlignment=.5
+WatermarkVerticalAlignment=.42
+ProgressBarHorizontalAlignment=.5
+ProgressBarVerticalAlignment=.58
+ProgressBarWidth=200
+ProgressBarHeight=6
+ProgressBarBackgroundColor=0x404040
+ProgressBarForegroundColor=0xffffff
+DialogHorizontalAlignment=.5
+DialogVerticalAlignment=.7
+TitleHorizontalAlignment=.5
+TitleVerticalAlignment=.7
+HorizontalAlignment=.5
+VerticalAlignment=.7
+MessageBelowAnimation=true
+Transition=none
+TransitionDuration=0.0
+BackgroundStartColor=0x000000
+BackgroundEndColor=0x000000
+
+[boot-up]
+UseProgressBar=true
+UseAnimation=false
+UseEndAnimation=false
+
+[shutdown]
+UseAnimation=false
+UseEndAnimation=false
+
+[reboot]
+UseAnimation=false
+UseEndAnimation=false
+
+[updates]
+UseAnimation=false
+SuppressMessages=true
+ProgressBarShowPercentComplete=true
+UseProgressBar=true
+Title=Installing Updates...
+SubTitle=Do not turn off your computer
+
+[system-upgrade]
+UseAnimation=false
+SuppressMessages=true
+ProgressBarShowPercentComplete=true
+UseProgressBar=true
+Title=Upgrading System...
+SubTitle=Do not turn off your computer

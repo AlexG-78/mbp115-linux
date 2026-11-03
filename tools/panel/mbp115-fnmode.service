@@ -1,0 +1,11 @@
+[Unit]
+Description=MBP11,5: apply the saved Fn key mode (hid_apple fnmode)
+After=systemd-modules-load.service
+ConditionPathExists=/etc/mbp115/mbp115.conf
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/libexec/mbp115/mbp115-ctl apply-boot
+
+[Install]
+WantedBy=multi-user.target

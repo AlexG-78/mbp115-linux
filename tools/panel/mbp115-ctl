@@ -1,0 +1,63 @@
+#!/bin/bash
+# mbp115-ctl - the few privileged actions of the MacBook top-bar menu, started through pkexec.
+# Only these fixed commands are accepted. polkit (io.github.alexg78.mbp115.ctl) allows them without a
+# password for the user sitting at the machine (active local session), everyone else needs admin rights.
+#   mbp115-ctl gpu on|off            power the Radeon on/off (mbp115-gpu)
+#   mbp115-ctl auto-off on|off       Radeon off at every boot
+#   mbp115-ctl fnmode 1|2|3          Fn keys: 1 media keys first, 2 F1-F12 first, 3 automatic (kept across reboots)
+#   mbp115-ctl fan quiet|normal|cool|max   mbpfan temperature thresholds (/etc/mbpfan.conf), restarts mbpfan
+#   mbp115-ctl apply-boot            (mbp115-fnmode.service) apply the saved Fn key mode at boot
+set -u
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+CONF=/etc/mbp115/mbp115.conf
+GPU=/usr/local/sbin/mbp115-gpu
+FN=/sys/module/hid_apple/parameters/fnmode
+MBPFAN=/etc/mbpfan.conf
+
+conf_set() {   # KEY VALUE in /etc/mbp115/mbp115.conf (shell syntax, read by other tools too)
+    mkdir -p "${CONF%/*}"; touch "$CONF"
+    if grep -q "^$1=" "$CONF"; then sed -i "s/^$1=.*/$1=$2/" "$CONF"; else echo "$1=$2" >> "$CONF"; fi
+}
+fan_key() {   # KEY VALUE in /etc/mbpfan.conf (also uncomments a commented default)
+    if grep -qE "^[#;[:space:]]*$1[[:space:]]*=" "$MBPFAN"; then
+        sed -i -E "s|^[#;[:space:]]*$1[[:space:]]*=.*|$1 = $2|" "$MBPFAN"
+    else
+        printf '%s = %s\n' "$1" "$2" >> "$MBPFAN"
+    fi
+}
+set_fan() {   # low_temp high_temp max_temp in degrees C: fans ramp up between low and high, full at max
+    local t
+    case $1 in
+        quiet)  t="68 75 90" ;;
+        normal) t="63 66 86" ;;        # mbpfan defaults
+        cool)   t="55 60 80" ;;
+        max)    t="45 50 60" ;;
+    esac
+    [ -e "$MBPFAN" ] || { echo "$MBPFAN missing (mbpfan not installed)"; exit 1; }
+    [ -e "$MBPFAN.mbp115-orig" ] || cp "$MBPFAN" "$MBPFAN.mbp115-orig"
+    set -- "$1" $t
+    fan_key low_temp "$2"; fan_key high_temp "$3"; fan_key max_temp "$4"
+    conf_set FAN_PROFILE "$1"
+    systemctl restart mbpfan.service && echo "fan profile $1 (low $2, high $3, max $4 °C)"
+}
+set_fn() { modprobe hid_apple 2>/dev/null; [ -w "$FN" ] && echo "$1" > "$FN"; }
+
+case "${1:-} ${2:-}" in
+    "gpu on"|"gpu off")             [ -x "$GPU" ] || { echo "mbp115-gpu is not installed"; exit 1; }
+                                    exec "$GPU" "$2" ;;
+    "auto-off on"|"auto-off off")   exec "$GPU" auto-off "$2" ;;
+    "fnmode 1"|"fnmode 2"|"fnmode 3")
+        set_fn "$2" || { echo "hid_apple not loaded"; exit 1; }
+        conf_set FNMODE "$2"
+        systemctl enable mbp115-fnmode.service >/dev/null 2>&1
+        echo "Fn key mode $2" ;;
+    "fan quiet"|"fan normal"|"fan cool"|"fan max")
+        set_fan "$2" ;;
+    "apply-boot ")
+        FNMODE=""
+        # shellcheck disable=SC1090
+        [ -r "$CONF" ] && . "$CONF"
+        [ -n "$FNMODE" ] && set_fn "$FNMODE"
+        exit 0 ;;
+    *) sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2 ;;
+esac

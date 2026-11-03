@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>mbp115-linux</vendor>
+  <vendor_url>https://github.com/AlexG-78/mbp115-linux</vendor_url>
+  <action id="io.github.alexg78.mbp115.ctl">
+    <description>Change MacBook hardware settings (Radeon power, Fn keys, fan profile)</description>
+    <message>Authentication is required to change MacBook hardware settings</message>
+    <icon_name>computer-symbolic</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/local/libexec/mbp115/mbp115-ctl</annotate>
+  </action>
+  <action id="io.github.alexg78.mbp115.bootgpu">
+    <description>Choose the GPU the MacBook firmware boots on</description>
+    <message>Authentication is required to change the boot GPU of this MacBook</message>
+    <icon_name>computer-symbolic</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/local/libexec/mbp115/mbp115-bootgpu</annotate>
+  </action>
+</policyconfig>

@@ -1,0 +1,16 @@
+#!/bin/sh
+# MacBookPro11,5: briefly power a powered-off Radeon on before suspend, and off again afterwards.
+# Reason (measured 2026-11-01): if the Radeon (vga_switcheroo OFF) is unpowered during suspend, the PCI
+#   core saves the state 0xFFFF for its HDMI audio function 01:00.1. After power-on the audio function
+#   gets these values restored ("CORB reset timeout, CORBRP = 65535") and the system hangs.
+#   With the Radeon powered on, suspend and hibernate are tested.
+# Requires patch 0004 (otherwise "mbp115-gpu on" refuses and the old behavior remains).
+M=/run/mbp115-dgpu-was-off
+SW=/sys/kernel/debug/vgaswitcheroo/switch
+case "$1" in
+  pre)  if grep -q ':DIS:.*:Off:' "$SW" 2>/dev/null; then
+            /usr/local/sbin/mbp115-gpu on --quiet >/dev/null 2>&1 && touch "$M"
+        fi ;;
+  post) if [ -e "$M" ]; then rm -f "$M"; /usr/local/sbin/mbp115-gpu off >/dev/null 2>&1; fi ;;
+esac
+exit 0

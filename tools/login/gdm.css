@@ -1,0 +1,134 @@
+/* mbp115 kit (tools/login): appended to the GDM greeter's style sheet (gdm.css) of Yaru, so it looks like the
+   macOS login window: a sharp picture, a smaller avatar and name, a slim see-through password field, no accent
+   rings. install.sh puts the picture's resource URL into the url() below */
+#lockDialogGroup {
+  background-color: #000000;
+  background-image: url("@PICTURE@");
+  background-size: cover; }
+
+/* sizes (Yaru: 160 px avatar, 30em wide prompt). The password field is exactly as big as a user row, 248 x 40 px
+   (measured in a headless GDM shell): a row is 264 - 2 x 8 px wide and 4 + 32 (avatar) + 4 px tall. The 40 px back
+   button sits left of the field; GNOME adds an empty actor as wide on the right, which keeps the field centred */
+.login-dialog-user-list-view { width: 264px; }
+.login-dialog .login-dialog-prompt-layout { width: 328px; }
+.login-dialog .login-dialog-prompt-layout .login-dialog-button-box { height: 40px; }
+.login-dialog .login-dialog-prompt-entry-area { margin: 0; }
+.login-dialog-button.cancel-button { padding: 12px; margin: 0; }
+.login-dialog-button.cancel-button StIcon { icon-size: 16px; }
+.login-dialog .user-widget.vertical { spacing: 12px; }
+.login-dialog .user-widget.vertical .user-icon { icon-size: 96px; }
+.login-dialog .user-widget.vertical .user-icon StIcon { padding: 18px; }
+.login-dialog .user-widget.vertical .user-widget-label { font-size: 1.3em; font-weight: 500; margin-bottom: .25em; }
+.login-dialog .user-widget.horizontal { spacing: 10px; }
+.login-dialog .user-widget.horizontal .user-icon { icon-size: 32px; }
+.login-dialog .user-widget.horizontal .user-icon StIcon { padding: 6px; }
+.login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item { padding: 4px 12px; border-radius: 99px; }
+.login-dialog .user-widget.horizontal .user-widget-label { font-size: 1.1em; font-weight: 500; }
+
+/* see-through instead of solid grey */
+.login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item,
+.login-dialog-not-listed-button {
+  background-color: transparent; }
+
+.login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item:hover,
+.login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item:focus,
+.login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item:selected,
+.login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item:focus:hover,
+.login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item:selected:hover,
+.login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item:active,
+.login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item:active:hover,
+.login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item:active:focus,
+.login-dialog-not-listed-button:hover,
+.login-dialog-not-listed-button:focus {
+  background-color: rgba(255, 255, 255, 0.15); }
+
+.login-dialog .login-dialog-prompt-entry,   /* same look as a focused user row */
+.login-dialog .login-dialog-prompt-entry:hover,
+.login-dialog .login-dialog-prompt-entry:focus {
+  padding: 0 14px;
+  border-radius: 99px;
+  background-color: rgba(255, 255, 255, 0.15);
+  color: #ffffff; }
+
+/* round buttons: back (left of the field), accessibility and session (bottom right) */
+.login-dialog-button.cancel-button,
+.login-dialog-button.a11y-button,
+.login-dialog-button.login-dialog-session-list-button,
+.login-dialog-button.login-dialog-auth-menu-button,
+.login-dialog-button.switch-user-button,
+.login-dialog-button.cancel-button:insensitive,
+.login-dialog-button.a11y-button:insensitive,
+.login-dialog-button.login-dialog-session-list-button:insensitive,
+.login-dialog-button.login-dialog-auth-menu-button:insensitive,
+.login-dialog-button.switch-user-button:insensitive {
+  background-color: rgba(255, 255, 255, 0.2);
+  color: #ffffff; }
+
+.login-dialog-button.cancel-button:hover,
+.login-dialog-button.a11y-button:hover,
+.login-dialog-button.login-dialog-session-list-button:hover,
+.login-dialog-button.login-dialog-auth-menu-button:hover,
+.login-dialog-button.switch-user-button:hover,
+.login-dialog-button.cancel-button:focus,
+.login-dialog-button.a11y-button:focus,
+.login-dialog-button.login-dialog-session-list-button:focus,
+.login-dialog-button.login-dialog-auth-menu-button:focus,
+.login-dialog-button.switch-user-button:focus,
+.login-dialog-button.cancel-button:focus:hover,
+.login-dialog-button.a11y-button:focus:hover,
+.login-dialog-button.login-dialog-session-list-button:focus:hover,
+.login-dialog-button.login-dialog-auth-menu-button:focus:hover,
+.login-dialog-button.switch-user-button:focus:hover,
+.login-dialog-button.cancel-button:active,
+.login-dialog-button.a11y-button:active,
+.login-dialog-button.login-dialog-session-list-button:active,
+.login-dialog-button.login-dialog-auth-menu-button:active,
+.login-dialog-button.switch-user-button:active,
+.login-dialog-button.cancel-button:active:hover,
+.login-dialog-button.a11y-button:active:hover,
+.login-dialog-button.login-dialog-session-list-button:active:hover,
+.login-dialog-button.login-dialog-auth-menu-button:active:hover,
+.login-dialog-button.switch-user-button:active:hover,
+.login-dialog-button.cancel-button:active:focus,
+.login-dialog-button.a11y-button:active:focus,
+.login-dialog-button.login-dialog-session-list-button:active:focus,
+.login-dialog-button.login-dialog-auth-menu-button:active:focus,
+.login-dialog-button.switch-user-button:active:focus,
+.login-dialog-button.cancel-button:checked,
+.login-dialog-button.a11y-button:checked,
+.login-dialog-button.login-dialog-session-list-button:checked,
+.login-dialog-button.login-dialog-auth-menu-button:checked,
+.login-dialog-button.switch-user-button:checked,
+.login-dialog-button.cancel-button:checked:hover,
+.login-dialog-button.a11y-button:checked:hover,
+.login-dialog-button.login-dialog-session-list-button:checked:hover,
+.login-dialog-button.login-dialog-auth-menu-button:checked:hover,
+.login-dialog-button.switch-user-button:checked:hover {
+  background-color: rgba(255, 255, 255, 0.28);
+  color: #ffffff; }
+
+.login-dialog .login-dialog-prompt-entry:insensitive {   /* while the password is checked */
+  background-color: rgba(255, 255, 255, 0.15);
+  color: rgba(255, 255, 255, 0.6); }
+
+/* no accent rings (Ubuntu's is orange): Yaru sets them with !important */
+.login-dialog .login-dialog-prompt-entry:focus,
+.login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item:focus,
+.login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item:selected,
+.login-dialog-not-listed-button:focus,
+.login-dialog-button.cancel-button:focus,
+.login-dialog-button.a11y-button:focus,
+.login-dialog-button.login-dialog-session-list-button:focus,
+.login-dialog-button.login-dialog-auth-menu-button:focus,
+.login-dialog-button.switch-user-button:focus {
+  box-shadow: none !important; }
+
+.login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item:logged-in .user-icon {
+  border-color: transparent; }
+
+.login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item:logged-in .user-icon StIcon {
+  background-color: transparent; }
+
+/* the busy spinner after Enter: white instead of the accent colour; GNOME draws its shape itself */
+.login-dialog .login-dialog-default-button-well {
+  color: rgba(255, 255, 255, 0.8); }

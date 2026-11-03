@@ -1,0 +1,507 @@
+#!/bin/bash
+# mbp115-check - full system check for a MacBookPro11,5 (Mid 2015, Radeon R9 M370X) on Ubuntu 26.10.
+#
+#   mbp115-check                 check all components + analyze all logs of the current boot
+#   mbp115-check --sleep         additionally: suspend for 30 s (RTC wake-up) and re-check afterwards
+#   mbp115-check --hibernate     additionally: hibernate (power button to resume) and re-check afterwards
+#   mbp115-check --interactive   additionally: play a test sound, capture a camera frame, ask for feedback
+#   mbp115-check --logs [-b N]   only the log analysis (N = 0 current boot, -1 previous boot, ...)
+#   mbp115-check --no-logs       components only, no log analysis (setup.sh uses this)
+#
+# Run as your normal user (it asks for sudo once). Writes a report to ~/mbp115-check-<date>.txt.
+# Exit code: number of failed checks (0 = everything OK).
+set -uo pipefail
+[ "$(id -u)" -ne 0 ] || { echo "Run as your normal user, not with sudo (the session checks need your desktop)"; exit 1; }
+
+SLEEP=no HIBERNATE=no INTERACTIVE=no LOGS_ONLY=no NO_LOGS=no BOOT=0
+while [ $# -gt 0 ]; do
+    case $1 in
+        --sleep) SLEEP=yes ;;
+        --hibernate) HIBERNATE=yes ;;
+        --interactive) INTERACTIVE=yes ;;
+        --logs) LOGS_ONLY=yes ;;
+        --no-logs) NO_LOGS=yes ;;
+        -b) BOOT=${2:?}; shift ;;
+        -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
+        *) echo "Unknown option: $1"; exit 2 ;;
+    esac
+    shift
+done
+
+sudo -v || exit 1
+( while kill -0 $$ 2>/dev/null; do sudo -n true; sleep 50; done ) 2>/dev/null &   # keep sudo alive
+REPORT=$HOME/mbp115-check-$(date +%Y%m%d-%H%M).txt
+exec > >(tee "$REPORT") 2>&1
+
+FAIL=0 WARN=0 FAILS=()
+ok()   { printf '  \342\234\205 %s\n' "$*"; }
+bad()  { printf '  \342\235\214 %s\n' "$*"; FAIL=$((FAIL+1)); FAILS+=("$*"); }
+warn() { printf '  \342\232\240\357\270\217  %s\n' "$*"; WARN=$((WARN+1)); }
+info() { printf '  \342\204\271  %s\n' "$*"; }
+section() { printf '\n== %s\n' "$*"; }
+have() { command -v "$1" >/dev/null 2>&1; }
+J() { sudo journalctl -b "$BOOT" -o cat "$@" 2>/dev/null | grep -v '^-- No entries --$'; }
+mod() { grep -q "^$1 " /proc/modules; }
+k=$(uname -r)
+SW=/sys/kernel/debug/vgaswitcheroo/switch
+
+# ---------------------------------------------------------------------------------------------------
+# Log patterns. CRIT = something is broken. KNOWN = harmless on this machine (reason in the comment).
+CRIT='CORB reset timeout|asic init failed|ring [a-z0-9_.]+ test failed|GPU reset|GPU Recovery|not accessible 2 s|atombios stuck|blocked for more than|BUG:|Oops|kernel panic|WARNING: .* at |GPU HANG|i915.*(\bhang\b|GPU reset|reset failed)|AER: .*(error|Error)|PCIe Bus Error|nvme.*(timeout|reset controller)|brcmf.*(-110|timeout|bus is down|firmware has halted)|I/O error|EXT4-fs error|BTRFS (error|critical)|Out of memory|amdgpu.*failed|facetimehd.*(fail|error|timeout)'
+KNOWN=(
+  'fail to get arp ip table err:-52'           # brcmfmac: firmware lacks the ARP offload table
+  'no (clm|txcap)_blob'                        # brcmfmac: no regulatory blob for BCM43602, uses defaults
+  'Write to unrecognized MSR 0x1fc'            # PROCHOT watcher writes MSR 0x1FC (by design)
+  'tainting CPU_OUT_OF_SPEC'                   # same
+  'tip/tip.git/about'                          # same
+  'No EDID (found|read)'                       # Radeon eDP while the panel is muxed to Intel
+  'EDID err: 2, on connector: eDP'             # same
+  'Adding stream .* failed with err 28'        # same (before udev forces the connector off)
+  'Cannot find any crtc or sizes'              # same
+  'Cannot lock devices'                        # snd_hda_intel while vga_switcheroo powers the Radeon off
+  'hogged CPU for'                             # workqueue hint, informational
+  'unexpected MTRR settings on resume'         # Apple firmware; handled by patch 0003
+  'bogus Namespace Identifiers'                # NVMe SSD quirk, informational
+  'overlay not supported'                      # evm/overlayfs, informational
+  'supply vcc not found'                       # spi-nor dummy regulator
+  'uses wireless extensions'                   # gnome-shell uses old WEXT API, informational
+  'Skipping amdgpu DM backlight'               # backlight is handled by gmux
+  'runtime pm is manually disabled|Runtime PM not available'   # Radeon power is handled by gmux
+  'PCI CONFIG reset'                           # patch 0001 resets the Radeon at boot (VRAM at 0)
+  'corrupted or uncleanly shut down'           # journal after a hard power-off
+  'SystemIO range .* conflicts with OpRegion'  # Apple ACPI tables, common on Macs
+  'Resource conflict.* affecting gpio_ich'     # same ACPI overlap, GPIO driver not needed
+  'TDX not supported'                          # Intel TDX is a server feature
+  'port power management may be unreliable'    # USB core hint on Apple firmware
+  'device link creation from .* failed'        # thunderbolt: missing ACPI device link, works anyway
+  'missing or invalid SUBNQN'                  # NVMe SSD firmware quirk
+  'kauditd_printk_skb: .* callbacks suppressed' # audit rate limiting
+  'brcmf_(run_escan|cfg80211_scan): .*error \(-52\)'  # Wi-Fi scan refused while busy, retried
+  'brcmf_fw_alloc_request: using|brcmf_c_preinit_dcmds: Firmware' # brcmfmac info at warning level
+  'out-of-tree module taints kernel'           # facetimehd (DKMS)
+  'bpf-restrict-fs: Failed to load BPF object' # systemd feature that needs the BPF LSM
+  'hda control stopped'                        # Radeon HDMI audio while unpowered (older mbp115-gpu)
+  'GPU sound probed, but not operational'      # Radeon HDMI audio probed while the Radeon powers up; reprobed later
+  'filter_write: .* callbacks suppressed'      # rate limit of the MSR write warning (PROCHOT watcher)
+  'disabled ip block: .*(uvd|vce)'             # UVD/VCE disabled on purpose (amdgpu.ip_block_mask=0x7f)
+  'MDS CPU bug present|VMSCAPE: SMT on'        # Haswell CPU vulnerability notices (mitigated)
+  'Failed to setup LSM BPF'                    # systemd feature that needs the BPF LSM
+  'ENERGY_PERF_BIAS: Set to'                   # kernel sets the CPU energy bias, informational
+  '^on [0-9]{12,}$'                            # mbp115-gpu "Radeon on" marker (older versions logged it as a warning)
+)
+# harmless service messages on Ubuntu 26.10 (packaging issues, not hardware)
+KNOWN_SVC='Failed to start fwupd-refresh.service|Failed to start xdg-desktop-portal-gtk.service|snap.x2duserd.x2dautostart|85-brltty.rules:.*Invalid key/value pair|Invalid user name .malcontent-|gkr-pam: unable to locate daemon control file|ubuntu.x2dreport.x2don.x2dupgrade|bpf-restrict-fs'
+
+KNOWN_RE=$(IFS='|'; echo "${KNOWN[*]}")
+norm() { sed -E 's/^\[ *[0-9.]+\] //; s/0x[0-9a-fA-F]+/0x…/g; s/\b[0-9a-f]{8,}\b/…/g; s/[0-9]{4,}/N/g'; }
+
+logs() {
+    section "Logs (boot $BOOT)"
+    local c w f
+    c=$(J -k | grep -E "$CRIT" | grep -vE "$KNOWN_RE")
+    if [ -n "$c" ]; then bad "critical kernel messages:"; echo "$c" | norm | sort | uniq -c | sort -rn | head -25 | sed 's/^/      /'
+    else ok "no critical kernel messages"; fi
+    # the kernel only logs app crashes ("zsh[123]: segfault at ..."): name the programs, it is no kernel fault
+    c=$(J -k | sed -nE 's/^(.* )?([^ ]+)\[[0-9]+\]: segfault at .*/\2/p' | sort | uniq -c | awk '{print $2 " (" $1 "x)"}' | paste -sd, | sed 's/,/, /g')
+    [ -n "$c" ] && warn "programs crashed (not a kernel fault): $c - reports in /var/crash"
+    w=$(J -k -p warning | grep -vE "$KNOWN_RE" | grep -vE "$CRIT")
+    if [ -n "$w" ]; then warn "other kernel warnings ($(echo "$w" | wc -l) lines, grouped):"; echo "$w" | norm | sort | uniq -c | sort -rn | head -20 | sed 's/^/      /'
+    else ok "no other kernel warnings"; fi
+    w=$(J -k | grep -oE "$KNOWN_RE" | sed -E 's/\b[0-9a-f]{8,}\b/…/g; s/\b[0-9]+\b/N/g' | sort | uniq -c | sort -rn | head -20)
+    [ -n "$w" ] && { info "known harmless (counted):"; echo "$w" | sed 's/^/      /'; }
+    w=$(sudo journalctl -b "$BOOT" -p err -o short --no-hostname 2>/dev/null | grep -v ' kernel: ' | grep -v '^-- No entries --$' | grep -vE "$KNOWN_RE|$KNOWN_SVC" | sed -E 's/^[A-Za-z]{3} [0-9 ]+ [0-9:]+ //')
+    if [ -n "$w" ]; then warn "system services with errors (grouped):"; echo "$w" | norm | sed -E 's/\[[0-9N]+\]//' | sort | uniq -c | sort -rn | head -20 | sed 's/^/      /'
+    else ok "no system service errors"; fi
+    w=$(journalctl --user -b "$BOOT" -p err -o short --no-hostname 2>/dev/null | grep -v '\[mbp115-input\]' | grep -v '^-- No entries --$' | grep -vE "$KNOWN_RE|$KNOWN_SVC" | sed -E 's/^[A-Za-z]{3} [0-9 ]+ [0-9:]+ //')
+    if [ -n "$w" ]; then warn "desktop session errors (gnome-shell, extensions, apps; grouped):"; echo "$w" | norm | sed -E 's/\[[0-9N]+\]//' | sort | uniq -c | sort -rn | head -20 | sed 's/^/      /'
+    else ok "no desktop session errors"; fi
+    if [ "$BOOT" = 0 ]; then
+        f=$(systemctl --failed --no-legend --plain 2>/dev/null; systemctl --user --failed --no-legend --plain 2>/dev/null)
+        f2=$(grep -vE '^(fwupd-refresh|upki-fetch)\.service' <<<"$f")   # Ubuntu services known to fail on their own
+        if [ -z "$f2" ] && [ -n "$f" ]; then
+            f=$(echo "$f" | awk '{print $1}' | tr '\n' ' ')
+            warn "failed Ubuntu service, not the kit: $f- sudo systemctl reset-failed $f"
+        elif [ -n "$f" ]; then
+            bad "failed units: $(echo "$f" | awk '{print $1}' | tr '\n' ' ')"
+            grep -q livepatch <<<"$f" && info "  livepatch: not available for interim releases or self-built kernels - sudo snap remove canonical-livepatch"
+            grep -q fwupd-refresh <<<"$f" && info "  fwupd-refresh: firmware metadata download failed (often no network yet) - retry: sudo systemctl start fwupd-refresh"
+        else ok "no failed systemd units"; fi
+    fi
+    if have coredumpctl; then
+        f=$(coredumpctl list --no-legend --no-pager -q --since "$(uptime -s)" 2>/dev/null \
+            | awk '{for(i=1;i<=NF;i++) if ($i ~ /^\//) {print $i; break}}' | sort | uniq -c)
+        [ -n "$f" ] && warn "crashed programs since boot: $(echo "$f" | tr -s ' ' | tr '\n' ';')" || ok "no crashed programs since boot"
+    fi
+    if compgen -G '/var/crash/*.crash' >/dev/null; then
+        info "crash reports in /var/crash (old ones can be deleted: sudo rm /var/crash/*.crash):"
+        for c in /var/crash/*.crash; do   # apport header: when and which signal (readable for your own crashes)
+            d=$(sed -n 's/^Date: //p' "$c" 2>/dev/null | head -1); sig=$(sed -n 's/^Signal: //p' "$c" 2>/dev/null | head -1)
+            printf '      %s  %s%s\n' "${d:-?}" "${c##*/}" "${sig:+  (signal $sig)}"
+        done
+        if compgen -G '/var/crash/_usr_bin_gnome-shell.*.crash' >/dev/null; then
+            l=$(journalctl --user -b "$BOOT" -o cat 2>/dev/null | grep -E 'mbp115|JS ERROR' | grep -v 'mbp115-input\] (active|settings)' | tail -3)
+            [ -n "$l" ] && { info "  last mbp115/JS messages of gnome-shell:"; echo "$l" | sed 's/^/        /'; }
+        fi
+    fi
+    J -k | grep -q 'uncleanly shut down' && info "previous shutdown was unclean (hard power-off or hang)"
+    for u in $(J -k | sed -n 's/.*usb \([0-9-]*\): Failed to suspend device.*/\1/p' | sort -u); do
+        id="$(cat "/sys/bus/usb/devices/$u/idVendor" 2>/dev/null):$(cat "/sys/bus/usb/devices/$u/idProduct" 2>/dev/null)"
+        warn "USB device $u fails to suspend: $(cat "/sys/bus/usb/devices/$u/manufacturer" 2>/dev/null) $(cat "/sys/bus/usb/devices/$u/product" 2>/dev/null) ($id)"
+        [ "$id" = 05ac:8290 ] && info "  Bluetooth controller: harmless if Bluetooth works after resume (test: connect a device, suspend, resume)"
+    done
+}
+
+if [ "$LOGS_ONLY" = yes ]; then
+    echo "mbp115-check --logs  $(date '+%F %T')  kernel $k"; logs; echo; echo "Report: $REPORT"; exit "$FAIL"
+fi
+
+echo "mbp115-check  $(date '+%F %T')  $(cat /sys/class/dmi/id/product_name 2>/dev/null)  firmware $(cat /sys/class/dmi/id/bios_version 2>/dev/null)"
+
+# ---------------------------------------------------------------------------------------------------
+section "System"
+# shellcheck disable=SC1091
+. /etc/os-release
+[ "$(cat /sys/class/dmi/id/product_name 2>/dev/null)" = MacBookPro11,5 ] && ok "MacBookPro11,5" || warn "model $(cat /sys/class/dmi/id/product_name 2>/dev/null) - this kit targets MacBookPro11,5"
+[ "$VERSION_ID" = 26.10 ] && ok "Ubuntu $VERSION_ID" || warn "Ubuntu $VERSION_ID (kit targets 26.10)"
+case $k in
+    *-mbp) ok "kernel $k (patched)"; info "patches: $(tr '\n' ' ' < "/etc/mbp115/patches-$k" 2>/dev/null || echo unknown)" ;;
+    *) if grep -qxF "$k" /etc/mbp115/fixed-kernels 2>/dev/null; then ok "kernel $k (contains the amdgpu fix)"
+       else bad "kernel $k without the amdgpu suspend fix - pick the -mbp kernel in GRUB"; fi ;;
+esac
+newest=$(ls /boot/vmlinuz-*-generic 2>/dev/null | sed 's|/boot/vmlinuz-||; s|-generic$||' | sort -V | tail -1)
+case $k in *-mbp) [ -n "$newest" ] && [ "${k%-mbp}" != "$newest" ] && \
+    warn "newer Ubuntu kernel $newest installed - rebuild: KVER=$newest bash ubuntu/build-kernel-mbp115.sh build" ;; esac
+info "GRUB default: $(sudo grub-editenv list 2>/dev/null | sed -n 's/^saved_entry=//p' | sed 's/.*>//')"
+cmd=$(cat /proc/cmdline)
+for p in intel_iommu=off amdgpu.ip_block_mask=0x7f mem_sleep_default=deep; do
+    grep -qw -- "$p" <<<"$cmd" && ok "boot parameter $p" || bad "boot parameter $p missing"
+done
+if compgen -G '/sys/class/nvme/nvme*' >/dev/null; then
+    grep -qw nvme_core.default_ps_max_latency_us=0 <<<"$cmd" && ok "boot parameter nvme_core.default_ps_max_latency_us=0 (NVMe SSD)" \
+        || warn "NVMe SSD without nvme_core.default_ps_max_latency_us=0 (can hang after resume)"
+fi
+[ -d /sys/kernel/iommu_groups/0 ] && bad "IOMMU active (black screen risk with amdgpu)" || ok "IOMMU off"
+t=$(cat /proc/sys/kernel/tainted); tl=""; i=0
+for c in P F S R M B U D A W C I O E L K X T N; do [ $(( (t >> i) & 1 )) = 1 ] && tl="$tl$c"; i=$((i+1)); done
+info "kernel taint flags: ${tl:-none} (expected: O E = facetimehd DKMS, S = PROCHOT watcher MSR writes, U = user)"
+grep -q '[DW]' <<<"$tl" && warn "kernel taint D/W: a kernel oops or warning happened this boot (see Logs)"
+sudo dpkg --audit 2>/dev/null | grep -q . && bad "dpkg reports broken packages (sudo dpkg --audit)" || ok "package database consistent"
+h=$(apt-mark showhold 2>/dev/null | tr '\n' ' '); [ -n "$h" ] && info "held packages: $h"
+for m in / /boot; do
+    a=$(df -BM --output=avail "$m" 2>/dev/null | tail -1 | tr -dc 0-9)
+    [ "${a:-0}" -ge 1024 ] && ok "free space $m: ${a} MB" || warn "free space $m: ${a} MB (kernel updates need ~1 GB)"
+done
+if have mbp115-kernel; then
+    l=$(mbp115-kernel check 2>/dev/null); rc=$?
+    [ $rc -eq 10 ] && warn "$l" || ok "$l"
+    if [ -e "$HOME/.config/mbp115/kernel-watch.disable" ]; then info "kernel update notifications off (mbp115-kernel watch on)"
+    elif systemctl --user is-active -q mbp115-kernel-watch.timer 2>/dev/null; then ok "kernel update watcher active (notifies, never builds by itself)"
+    else warn "kernel update watcher not running: systemctl --user start mbp115-kernel-watch.timer"; fi
+else info "kernel update watcher not installed (./setup.sh installs it)"; fi
+/usr/local/sbin/mbp115-sleep-guard --status 2>/dev/null | sed 's/^/  /'
+
+# ---------------------------------------------------------------------------------------------------
+section "Graphics"
+sw=$(sudo cat "$SW" 2>/dev/null)
+igd=no; dis_off=no
+grep -q 'IGD:+' <<<"$sw" && igd=yes
+grep -q 'DIS:.*:Off:' <<<"$sw" && dis_off=yes
+[ -d /sys/module/i915 ] && ok "i915 loaded" || bad "i915 not loaded"
+[ -d /sys/module/amdgpu ] && ok "amdgpu loaded" || bad "amdgpu not loaded"
+if [ "$igd" = yes ]; then
+    ok "panel on Intel (iGPU mode); Radeon $([ "$dis_off" = yes ] && echo off || echo on)"
+    l=$(journalctl --user -b -o cat _COMM=gnome-shell 2>/dev/null | grep -iE 'selected (as )?primary|primary gpu' | tail -1)
+    n=$(grep -o 'card[0-9]*' <<<"$l" | head -1)
+    if [ -n "$n" ] && [ "$(basename "$(readlink -f "/sys/class/drm/$n/device/driver")")" = i915 ]; then ok "GNOME renders on Intel ($n)"
+    else warn "GNOME primary GPU: ${l:-unknown} (expected the i915 card)"; fi
+elif grep -q 'DIS:+' <<<"$sw"; then ok "panel on Radeon (dGPU mode)"
+else info "vgaswitcheroo: $(tr '\n' ' ' <<<"$sw")"; fi
+if have glxinfo; then
+    r=$(glxinfo -B 2>/dev/null | sed -n 's/^OpenGL renderer string: //p')
+    case $r in
+        *llvmpipe*|"") bad "OpenGL renderer: ${r:-none} (software rendering)" ;;
+        *M370X*) [ "$igd" = yes ] && warn "OpenGL on the Radeon although the panel is on Intel (GNOME primary GPU wrong?)" || ok "OpenGL: $r" ;;
+        *) ok "OpenGL: $r" ;;
+    esac
+    if [ "$igd" = yes ] && [ "$dis_off" = no ]; then
+        r=$(DRI_PRIME=1 glxinfo -B 2>/dev/null | sed -n 's/^OpenGL renderer string: //p')
+        grep -q M370X <<<"$r" && ok "offload (DRI_PRIME=1): $r" || bad "offload renderer: ${r:-none} (expected R9 M370X)"
+    fi
+else info "glxinfo missing (sudo apt install mesa-utils)"; fi
+if have vulkaninfo; then
+    v=$(vulkaninfo --summary 2>/dev/null | sed -n 's/^ *deviceName *= *//p' | tr '\n' ';')
+    if [ -n "$v" ]; then ok "Vulkan devices: $v"
+    elif [ "$dis_off" = yes ]; then info "no Vulkan device while the Radeon is off (Ubuntu's Mesa has no Vulkan driver for Haswell; games use the Radeon)"
+    else warn "no Vulkan device (ICDs: $(ls /usr/share/vulkan/icd.d/ 2>/dev/null | tr '\n' ' '))"; fi
+fi
+[ "${XDG_SESSION_TYPE:-}" = wayland ] && ok "session: Wayland" || info "session: ${XDG_SESSION_TYPE:-unknown}"
+# current scale from Mutter (monitors.xml can also hold old layouts, e.g. from Radeon mode)
+s=$(gdbus call --session --dest org.gnome.Mutter.DisplayConfig --object-path /org/gnome/Mutter/DisplayConfig \
+    --method org.gnome.Mutter.DisplayConfig.GetCurrentState 2>/dev/null | grep -oE '\(-?[0-9]+, -?[0-9]+, [0-9.]+, uint32' | head -1 | awk -F', ' '{print $3}')
+t=$(gsettings get org.gnome.desktop.interface text-scaling-factor 2>/dev/null)
+[ -n "$s" ] && info "display scale: $(awk -v s="$s" 'BEGIN{printf "%d %%", s*100+0.5}')${t:+, text scaling $t}"
+if [ -e /sys/class/backlight/gmux_backlight ] || [ -e /sys/class/backlight/intel_backlight ]; then
+    b=$(ls /sys/class/backlight | tr '\n' ' '); ok "brightness control: $b"
+else bad "no backlight device"; fi
+for d in /sys/class/drm/card*/device/vendor; do
+    [ -e "$d" ] && [ "$(cat "$d")" = 0x8086 ] && { f=${d%/device/vendor}/gt_cur_freq_mhz; [ -r "$f" ] && info "Intel GPU clock: $(cat "$f") MHz (max $(cat "${f%cur_freq_mhz}max_freq_mhz") MHz)"; }
+done
+
+# ---------------------------------------------------------------------------------------------------
+section "Radeon power control"
+if [ "$igd" = yes ]; then
+    grep -qs '^0004-vga_switcheroo' "/etc/mbp115/patches-$k" && ok "kernel has patch 0004 (Radeon can be powered back on at runtime)" \
+        || info "kernel without patch 0004: Radeon only comes back after a reboot"
+    info "power off at boot: $(systemctl is-enabled mbp115-dgpu-off.service 2>/dev/null | head -1)"
+    [ -x /usr/lib/systemd/system-sleep/61-mbp115-dgpu ] && ok "sleep hook 61-mbp115-dgpu (powers the Radeon on around suspend)" \
+        || bad "sleep hook 61-mbp115-dgpu missing (tools/igpu/install.sh)"
+    for c in /sys/class/drm/card*-eDP-*; do
+        [ "$(basename "$(readlink -f "$c/device/device/driver")")" = amdgpu ] && info "Radeon eDP connector ${c##*/}: $(cat "$c/status")"
+    done
+else info "panel on the Radeon: power control not used"; fi
+
+# ---------------------------------------------------------------------------------------------------
+section "Power and thermal"
+B=/sys/class/power_supply/BAT0
+if [ -d "$B" ]; then
+    full=$(cat "$B/energy_full" 2>/dev/null || cat "$B/charge_full" 2>/dev/null); des=$(cat "$B/energy_full_design" 2>/dev/null || cat "$B/charge_full_design" 2>/dev/null)
+    hp=$(( ${full:-0} * 100 / ${des:-1} ))
+    [ "$hp" -ge 70 ] && ok "battery health $hp % ($(cat "$B/cycle_count" 2>/dev/null) cycles), $(cat "$B/capacity") % charged, $(cat "$B/status")" \
+        || warn "battery health $hp % ($(cat "$B/cycle_count" 2>/dev/null) cycles) - replacement recommended below 70 %"
+    bt=$(awk '{print $1/10}' "$B/temp" 2>/dev/null); [ -n "$bt" ] && info "battery temperature $bt °C"
+else bad "no battery found"; fi
+info "AC adapter: $([ "$(cat /sys/class/power_supply/ADP1/online 2>/dev/null)" = 1 ] && echo connected || echo not connected)"
+have powerprofilesctl && ok "power profile: $(powerprofilesctl get)" || warn "power-profiles-daemon missing"
+info "CPU: $(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_driver 2>/dev/null) / $(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor 2>/dev/null), now $(awk '/MHz/{printf "%d ",$4}' /proc/cpuinfo)MHz"
+# ondemand reacts to bursts like page scrolling too late (measured: choppy; schedutil, the kernel default: ok)
+case $(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor 2>/dev/null) in ondemand|conservative|powersave)
+    warn "CPU governor is not schedutil (scrolling stutters): echo schedutil | sudo tee /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor" ;; esac
+for c in /sys/class/drm/card[0-9]; do
+    [ "$(cat "$c/device/vendor" 2>/dev/null)" = 0x8086 ] && [ "$(cat "$c/device/boot_vga" 2>/dev/null)" = 1 ] || continue
+    [ "$(cat "$c/gt_min_freq_mhz")" -ge 650 ] && ok "Intel GPU floor $(cat "$c/gt_min_freq_mhz") MHz (smooth scrolling)" \
+        || warn "Intel GPU floor $(cat "$c/gt_min_freq_mhz") MHz, scrolling stutters (udev rule from the igpu step, active after reboot)"
+done
+if systemctl is-active -q mbp115-prochot; then
+    ok "PROCHOT watcher active ($(grep -E '^(PROCHOT_MODE|HOT_CPU|PL1_W)=' /etc/mbp115/mbp115.conf 2>/dev/null | tr '\n' ' '))"
+    grep -qE '^HOT_CPU=(1[1-9][0-9])$' /etc/mbp115/mbp115.conf 2>/dev/null || warn "HOT_CPU below 110: clock oscillates 800/3200 MHz under sustained load (use 120)"
+    info "watcher interventions since boot: $(sudo journalctl -b -u mbp115-prochot -o cat 2>/dev/null | grep -c 'ignor')"
+    sudo /usr/local/sbin/mbp115-prochot status 2>/dev/null | sed 's/^/      /'
+else bad "PROCHOT watcher not running: the SMC can pin the CPU to 800 MHz (sudo MODE=always bash tools/prochot/install.sh)"; fi
+pkg=$(sensors 2>/dev/null | awk '/^Package id 0/{gsub(/[+°C]/,"",$4); print int($4)}')
+[ -n "$pkg" ] && { [ "$pkg" -lt 85 ] && ok "CPU package $pkg °C" || warn "CPU package $pkg °C (high for idle - check load, dust, thermal paste)"; }
+fans=""; for f in /sys/devices/platform/applesmc.768/hwmon/hwmon*/fan*_input /sys/devices/platform/applesmc.768/fan*_input; do [ -e "$f" ] && fans="$fans$(cat "$f") "; done
+[ -n "$fans" ] && ok "fans: ${fans}rpm" || bad "no fan readings (applesmc)"
+systemctl is-active -q mbpfan && ok "mbpfan active" || info "mbpfan not active (the SMC controls the fans)"
+
+# ---------------------------------------------------------------------------------------------------
+section "Suspend and hibernate"
+grep -qs '\[deep\]' /sys/power/mem_sleep && ok "sleep mode deep (S3)" || bad "sleep mode: $(cat /sys/power/mem_sleep 2>/dev/null)"
+for h in 50-mbp115 60-mbp115-prochot 61-mbp115-dgpu; do
+    [ -x "/usr/lib/systemd/system-sleep/$h" ] && ok "sleep hook $h" || warn "sleep hook $h missing"
+done
+grep -E '^XHC1' /proc/acpi/wakeup | grep -q disabled && ok "XHC1 does not wake the machine" || bad "XHC1 is still a wake source (spurious wake-ups)"
+info "wake sources enabled: $(awk '/\*enabled/{print $1}' /proc/acpi/wakeup | tr '\n' ' ')"
+info "suspends this boot: $(J -k | grep -c 'PM: suspend entry') entered / $(J -k | grep -c 'PM: suspend exit') resumed"
+sw_dev=$(swapon --show=NAME,TYPE --noheadings | awk '$1 !~ /zram/ {print $1; exit}')     # zram cannot hold a hibernate image
+sw_type=$(swapon --show=NAME,TYPE --noheadings | awk -v d="$sw_dev" '$1==d {print $2}')
+ram=$(awk '/MemTotal/{print int($2/1024)}' /proc/meminfo)
+if [ -n "$sw_dev" ]; then
+    swm=$(swapon --show=NAME,SIZE --bytes --noheadings | awk -v d="$sw_dev" '$1==d {print int($2/1048576)}')
+    [ "$swm" -ge "$ram" ] && ok "swap $sw_dev ${swm} MB >= RAM ${ram} MB" || warn "swap ${swm} MB < RAM ${ram} MB: hibernate may fail"
+    if grep -q 'resume=' <<<"$cmd"; then
+        if [ "$sw_type" = file ]; then
+            want=$(sudo filefrag -v "$sw_dev" 2>/dev/null | awk '$1=="0:"{gsub(/\.\./,"",$4); print $4; exit}')
+            have_off=$(grep -o 'resume_offset=[0-9]*' <<<"$cmd" | cut -d= -f2)
+            [ -n "$want" ] && [ "$want" = "$have_off" ] && ok "hibernate: resume_offset=$have_off matches $sw_dev" \
+                || bad "hibernate: resume_offset=${have_off:-missing} but $sw_dev starts at ${want:-?} - fix GRUB_CMDLINE_LINUX_DEFAULT"
+        else ok "hibernate: resume= set (swap partition)"; fi
+    else info "no resume= parameter: hibernate not configured"; fi
+else info "no swap: hibernate not possible"; fi
+
+# ---------------------------------------------------------------------------------------------------
+section "Wi-Fi and Bluetooth"
+dif=""; for n in /sys/class/net/wl*; do [ -e "$n" ] && { dif=${n##*/}; break; }; done
+if [ -n "$dif" ]; then
+    ok "Wi-Fi $dif ($(basename "$(readlink -f "/sys/class/net/$dif/device/driver")"), firmware $(J -k | grep -o 'version 7[0-9.]*' | tail -1 | cut -d' ' -f2))"
+    ps=$(iw dev "$dif" get power_save 2>/dev/null | awk '{print $3}')
+    [ "$ps" = off ] && ok "Wi-Fi power save off" || bad "Wi-Fi power save: ${ps:-unknown} (brcmfmac hangs after resume)"
+    if have nmcli; then
+        c=$(nmcli -t -f ACTIVE,SSID,SIGNAL,FREQ dev wifi 2>/dev/null | awk -F: '$1=="yes"{print $2" ("$3" %, "$4")"}')
+        [ -n "$c" ] && ok "connected: $c" || warn "Wi-Fi not connected"
+    fi
+    if getent hosts ubuntu.com >/dev/null && ping -c1 -W3 1.1.1.1 >/dev/null 2>&1; then ok "internet and DNS reachable"
+    else warn "internet or DNS not reachable"; fi
+else bad "no Wi-Fi interface"; fi
+if have bluetoothctl; then
+    bluetoothctl show 2>/dev/null | grep -q 'Powered: yes' && ok "Bluetooth controller on ($(bluetoothctl show | sed -n 's/^Controller //p' | cut -d' ' -f1))" \
+        || warn "Bluetooth controller off or missing"
+fi
+rfkill list 2>/dev/null | grep -q 'blocked: yes' && warn "rfkill: something is blocked ($(rfkill list | grep -B2 'blocked: yes' | sed -n 's/^[0-9]*: //p' | tr '\n' ' '))" || ok "nothing blocked by rfkill"
+
+# ---------------------------------------------------------------------------------------------------
+section "Audio"
+if have wpctl; then
+    st=$(wpctl status 2>/dev/null)
+    aud=$(sed -n '/^Audio/,/^Video/p' <<<"$st")
+    sinks=$(sed -n '/Sinks:/,/Sources:/p' <<<"$aud" | grep -E '[0-9]+\.' | sed -E 's/^[^0-9]*[0-9]+\. //; s/ *\[vol.*//' | tr '\n' ';')
+    srcs=$(sed -n '/Sources:/,/(Filters|Streams):/p' <<<"$aud" | grep -E '[0-9]+\.' | sed -E 's/^[^0-9]*[0-9]+\. //; s/ *\[vol.*//' | tr '\n' ';')
+    [ -n "$sinks" ] && ok "outputs: $sinks" || bad "no audio outputs (PipeWire)"
+    [ -n "$srcs" ] && ok "inputs: $srcs" || warn "no audio inputs (microphone)"
+    grep -qiE 'speaker|analog|built-in' <<<"$sinks" || warn "no internal speaker output found"
+else warn "wpctl missing (PipeWire?)"; fi
+mod snd_hda_codec_cs420x && ok "Cirrus CS4208 codec driver loaded" || warn "snd_hda_codec_cs420x not loaded"
+
+# ---------------------------------------------------------------------------------------------------
+section "Camera"
+mod facetimehd && ok "facetimehd loaded" || bad "facetimehd not loaded"
+dkms status -m facetimehd 2>/dev/null | grep -q "$k" && ok "facetimehd built for $k" || bad "facetimehd not built for $k (sudo dkms autoinstall)"
+[ -s /lib/firmware/facetimehd/firmware.bin ] && ok "camera firmware present" || bad "camera firmware missing (/lib/firmware/facetimehd/firmware.bin)"
+ls /lib/firmware/facetimehd/*.dat >/dev/null 2>&1 && ok "camera calibration files present" || warn "camera calibration files missing (colors off)"
+v=$(ls /dev/video* 2>/dev/null | head -1); [ -n "$v" ] && ok "camera device $v" || bad "no /dev/video*"
+
+# ---------------------------------------------------------------------------------------------------
+section "Keyboard, touchpad, sensors"
+[ -e /sys/class/leds/smc::kbd_backlight ] && ok "keyboard backlight (max $(cat /sys/class/leds/smc::kbd_backlight/max_brightness))" || bad "keyboard backlight missing (applesmc)"
+if grep -qs '^0d$' /sys/bus/hid/devices/*:05AC:*/country; then
+    [ "$(cat /sys/module/hid_apple/parameters/iso_layout 2>/dev/null)" = 1 ] && ok "ISO keyboard: ^ and < in the right place" \
+        || warn "ISO keyboard but hid_apple iso_layout is not 1: ^ and < are swapped (./setup.sh --only base)"
+fi
+if [ -e /etc/keyd/mbp115.conf ]; then
+    systemctl is-active -q keyd && ok "Mac keyboard (keyd) active" || bad "keyd not running: no Mac keyboard (sudo journalctl -u keyd)"
+fi
+info "Fn keys: hid_apple fnmode=$(cat /sys/module/hid_apple/parameters/fnmode 2>/dev/null) (1 = media keys first, 2 = F1-F12 first)"
+if [ -e /sys/devices/platform/applesmc.768/light ]; then ok "ambient light sensor: $(cat /sys/devices/platform/applesmc.768/light)"
+elif ls /sys/bus/iio/devices/*/in_illuminance* >/dev/null 2>&1; then ok "ambient light sensor (IIO)"
+else info "ambient light sensor not exposed"; fi
+mod bcm5974 && ok "touchpad driver bcm5974 loaded" || bad "bcm5974 not loaded"
+if have mbp115-touchpad; then
+    pid=$(pgrep -xu "$USER" gnome-shell | head -1)
+    [ -n "$pid" ] && grep -q mbp115-input "/proc/$pid/maps" 2>/dev/null && ok "touchpad library loaded in gnome-shell" || bad "touchpad library not loaded (log out and back in)"
+    info "pointer profile $(gsettings get org.gnome.desktop.peripherals.touchpad accel-profile), $(tr '\n' ' ' < ~/.config/mbp115/input.conf 2>/dev/null)"
+fi
+if [ -d "$HOME/.local/share/gnome-shell/extensions/mbp115-panel@alexg-78" ] || [ -d /usr/share/gnome-shell/extensions/mbp115-panel@alexg-78 ]; then
+    st=$(gnome-extensions info mbp115-panel@alexg-78 2>/dev/null | sed -n 's/^ *State: //p;s/^ *Zustand: //p' | head -1)
+    case $st in ACTIVE|ENABLED|AKTIV*) ok "top-bar menu active" ;;
+        *) warn "top-bar menu not active (state: ${st:-unknown}) - log out and back in, or: gnome-extensions enable mbp115-panel@alexg-78" ;; esac
+    [ -e /usr/share/polkit-1/actions/io.github.alexg78.mbp115.policy ] || warn "top-bar menu: polkit policy missing (bash tools/panel/install.sh)"
+fi
+s=$(for f in /sys/devices/platform/applesmc.768/hwmon/hwmon*/temp*_input; do v=$(cat "$f" 2>/dev/null) || continue; [ "$((v/1000))" -le -100 ] && cat "${f%_input}_label"; done 2>/dev/null | tr '\n' ' ')
+[ -n "$s" ] && info "SMC sensors reading -127 °C (not fitted, e.g. 3rd-party SSD): $s"
+
+# ---------------------------------------------------------------------------------------------------
+section "Ports and storage"
+if compgen -G '/sys/bus/thunderbolt/devices/domain*' >/dev/null; then ok "Thunderbolt controller present"
+else info "no Thunderbolt controller visible (Apple firmware powers it down until a device is plugged in)"; fi
+if lsusb 2>/dev/null | grep -qiE '05ac:8406|card reader'; then ok "SD card reader present"
+else info "SD card reader not visible - on this Mac it usually appears on USB only while a card is inserted; insert one and run: lsusb | grep 05ac:8406 (still nothing: reboot with the card inserted)"; fi
+if compgen -G '/sys/class/nvme/nvme*' >/dev/null; then
+    ok "NVMe SSD: $(cat /sys/class/nvme/nvme0/model | xargs)"
+    if have nvme; then
+        cw=$(sudo nvme smart-log /dev/nvme0 2>/dev/null | awk -F: '/critical_warning/{gsub(/ /,"",$2); print $2}')
+        pu=$(sudo nvme smart-log /dev/nvme0 2>/dev/null | awk -F: '/percentage_used/{gsub(/[ %]/,"",$2); print $2}')
+        [ "${cw:-0}" = 0 ] && ok "SSD health: no critical warning, ${pu:-?} % worn" || bad "SSD critical warning $cw"
+    else info "nvme-cli missing (sudo apt install nvme-cli) - no SSD health check"; fi
+else
+    d=$(lsblk -dno NAME,TYPE,MODEL | awk '$2=="disk" && $1 !~ /^(zram|loop)/ {$2=""; print; exit}'); info "SSD: $d"
+    have smartctl && { sudo smartctl -H "/dev/${d%% *}" 2>/dev/null | grep -q PASSED && ok "SSD SMART: PASSED" || warn "SSD SMART not passed/unknown"; }
+fi
+
+# ---------------------------------------------------------------------------------------------------
+[ "$NO_LOGS" = yes ] || logs
+
+# ---------------------------------------------------------------------------------------------------
+jk() { journalctl -k -b -o cat 2>/dev/null || sudo -n journalctl -k -b -o cat 2>/dev/null; }   # adm group needs no sudo
+# seconds spent suspended since boot (CLOCK_BOOTTIME counts sleep, CLOCK_MONOTONIC does not)
+asleep() { python3 -c 'import time; print(int(time.clock_gettime(time.CLOCK_BOOTTIME) - time.clock_gettime(time.CLOCK_MONOTONIC)))' 2>/dev/null || echo 0; }
+wait_for() {   # wait_for "<kernel message>" <count before> <seconds>
+    local _; for _ in $(seq "$3"); do [ "$(jk | grep -c "$1")" -gt "$2" ] && return 0; sleep 1; done; return 1
+}
+after_wake() {   # $1: start time (epoch), $2: asleep() before, $3: suspend|hibernate
+    local t0=$1 l r o irq
+    if [ "$3" = suspend ]; then
+        irq=$(cat /sys/power/pm_wakeup_irq 2>/dev/null)
+        [ -n "$irq" ] && irq="IRQ $irq ($(awk -v i="$irq:" '$1==i {print $NF}' /proc/interrupts))"
+        info "asleep $(( $(asleep) - $2 )) s, back $(( $(date +%s) - t0 )) s after the start; woken by ${irq:-unknown (no wake IRQ recorded)}"
+    else info "powered off $(( $(asleep) - $2 )) s, back $(( $(date +%s) - t0 )) s after the start"; fi
+    l=$(sudo journalctl -k --since "@$t0" -o cat 2>/dev/null | grep -E "$CRIT" | grep -vE "$KNOWN_RE")
+    [ -z "$l" ] && ok "no critical kernel messages after resume" || { bad "critical messages after resume:"; echo "$l" | norm | sort -u | head -10 | sed 's/^/      /'; }
+    have nm-online && { nm-online -q -t 30 && ok "network back after resume" || bad "network not back within 30 s"; }
+    [ -z "$vid_before" ] || { [ -e "$vid_before" ] && ok "camera back after resume" || bad "camera gone after resume"; }
+    if have bluetoothctl; then bluetoothctl show 2>/dev/null | grep -q 'Powered: yes' && ok "Bluetooth back after resume" || warn "Bluetooth not powered after resume"; fi
+    if [ "$igd" = yes ] && [ "$dis_off" = yes ]; then
+        sudo grep -q ':DIS:.*:Off:' "$SW" && ok "Radeon off again after resume" || bad "Radeon not off again after resume"
+        if grep -qs '^0004-vga_switcheroo' "/etc/mbp115/patches-$k"; then
+            r=$(sudo /usr/local/sbin/mbp115-gpu on 2>&1)
+            if grep -q 'ready' <<<"$r"; then
+                o=$(DRI_PRIME=1 glxinfo -B 2>/dev/null | sed -n 's/^OpenGL renderer string: //p')
+                grep -q M370X <<<"$o" && ok "Radeon powered on after resume, offload works ($o)" || bad "Radeon on after resume, but offload renderer: ${o:-none}"
+            else bad "Radeon not ready after resume:"; echo "$r" | tail -6 | sed 's/^/      /'
+                 sudo dmesg 2>/dev/null | tail -20 | sed 's/^/      /'; fi
+            sudo /usr/local/sbin/mbp115-gpu off >/dev/null 2>&1
+        fi
+    fi
+}
+
+if [ "$SLEEP" = yes ]; then
+    section "Suspend test"
+    cat <<'TXT'
+  The MacBook will now go to sleep for about 30 seconds and wake up by itself.
+    - Do not close the lid or press keys while it sleeps.
+    - After it wakes up, unlock the screen with your password - the test continues in this terminal.
+    - If it does not come back within 2 minutes: press a key; if that fails, hold the power button
+      for 5 s and afterwards run: mbp115-check --logs -b -1
+TXT
+    read -r -p "  Start the suspend test now? [Y/n] " a
+    if [[ ${a:-y} =~ ^[Yy]$ ]]; then
+        n0=$(jk | grep -c 'PM: suspend exit'); t0=$(date +%s); a0=$(asleep); vid_before=$(ls /dev/video* 2>/dev/null | head -1)
+        echo "  Going to sleep in 5 s ..."; sleep 5
+        # through systemd so all sleep hooks run (rtcwake -m mem would bypass them)
+        sudo rtcwake -m no -s 30 >/dev/null && sudo systemctl suspend -i
+        if wait_for 'PM: suspend exit' "$n0" 180; then
+            sleep 8; ok "suspend + resume"; after_wake "$t0" "$a0" suspend
+        else bad "no 'PM: suspend exit' within 3 minutes"; jk | tail -15 | sed 's/^/      /'; fi
+    else info "suspend test skipped"; fi
+fi
+
+if [ "$HIBERNATE" = yes ]; then
+    section "Hibernate test"
+    cat <<'TXT'
+  The MacBook will now hibernate: it writes memory to the swap file and switches OFF completely.
+    - Wait until the screen and the keyboard light are off (up to a minute), then press the power button.
+    - It boots and restores this session (20-60 s). Unlock with your password - the test continues here.
+    - If you get a fresh login instead, hibernate failed: log in and run: mbp115-check --logs -b -1
+TXT
+    read -r -p "  Start the hibernate test now? [y/N] " a
+    if [[ ${a:-n} =~ ^[Yy]$ ]]; then
+        n0=$(jk | grep -c 'hibernation exit'); t0=$(date +%s); a0=$(asleep); vid_before=$(ls /dev/video* 2>/dev/null | head -1)
+        echo "  Hibernating in 5 s ..."; sleep 5
+        sudo systemctl hibernate -i
+        if wait_for 'hibernation exit' "$n0" 900; then
+            sleep 10; ok "hibernate + resume"; after_wake "$t0" "$a0" hibernate
+        else bad "no 'hibernation exit' within 15 minutes"; jk | tail -15 | sed 's/^/      /'; fi
+    else info "hibernate test skipped"; fi
+fi
+
+# ---------------------------------------------------------------------------------------------------
+if [ "$INTERACTIVE" = yes ]; then
+    section "Interactive tests"
+    snd=/usr/share/sounds/freedesktop/stereo/bell.oga
+    if have pw-play && [ -e "$snd" ]; then
+        pw-play "$snd"; read -r -p "  Did you hear a bell from the speakers? [y/N] " a
+        [ "$a" = y ] && ok "speakers" || bad "speakers: no sound"
+    fi
+    if have ffmpeg && [ -n "$(ls /dev/video* 2>/dev/null)" ]; then
+        f=$HOME/mbp115-camera-test.jpg
+        ffmpeg -loglevel error -y -f v4l2 -video_size 1280x720 -i /dev/video0 -frames:v 1 "$f" 2>/dev/null \
+            && ok "camera frame captured: $f" || bad "camera capture failed"
+    else info "ffmpeg missing: camera capture skipped (sudo apt install ffmpeg)"; fi
+    read -r -p "  Keyboard backlight and screen brightness keys work? [y/N] " a; [ "$a" = y ] && ok "brightness keys" || bad "brightness keys"
+    read -r -p "  Volume keys and headphone jack work? [y/N] " a; [ "$a" = y ] && ok "volume keys / headphones" || bad "volume keys / headphones"
+fi
+
+# ---------------------------------------------------------------------------------------------------
+echo
+if [ "$FAIL" -eq 0 ]; then echo "All checks passed ($WARN warnings)."
+else echo "$FAIL check(s) failed, $WARN warning(s):"; printf '  - %s\n' "${FAILS[@]}"; fi
+echo "Report: $REPORT"
+exit "$FAIL"

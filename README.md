@@ -1,0 +1,153 @@
+# mbp115-linux
+
+Setup kit for **Ubuntu 26.10** (GNOME 51, Wayland) on the **MacBook Pro Retina 15" Mid 2015 (MacBookPro11,5)**:
+hardware fixes, a patched kernel and an optional macOS-style desktop.
+
+![Ubuntu 26.10](https://img.shields.io/badge/Ubuntu-26.10-E95420?logo=ubuntu&logoColor=white)
+![GNOME 51](https://img.shields.io/badge/GNOME-51%20Wayland-4A86CF?logo=gnome&logoColor=white)
+![MacBookPro11,5](https://img.shields.io/badge/MacBookPro-11%2C5%20only-555555)
+![License: MIT](https://img.shields.io/badge/license-MIT%20%2B%20GPL%20parts-blue)
+
+## Contents
+
+| Area | Content |
+|---|---|
+| Kernel | Ubuntu kernel plus 4 patches: Radeon resume from sleep, faster wake-up, Radeon power-on, cursor |
+| Graphics | desktop on the Intel Iris Pro, Radeon R9 M370X on demand, boot GPU switch |
+| Power and thermal | sleep (S3), hibernate, SMC CPU-brake fix, fan control for Linux ≥ 7.3 |
+| Devices | Wi-Fi after sleep, FaceTime HD camera, ISO keyboard layout, light sensor |
+| Trackpad | macOS pointer curve, scroll acceleration, three-finger drag |
+| Top-bar menu | **MacBook Pro Control**: GPU, sensors, fans, trackpad, brightness, kernel updates, diagnostics |
+| Desktop *(optional)* | Mac keyboard (⌘ for app shortcuts, ⌃ as Control, via keyd), MacTahoe theme with blue accent, icons, cursors and sounds, boot logo and login screen, Spotlight Search |
+| Tools | `mbp115-check` system check, kernel update watcher |
+
+<p align="center">
+  <img src="docs/screenshots/menu.png" alt="MacBook Pro Control menu" width="320">
+  <img src="docs/screenshots/spotlight.webp" alt="Spotlight Search, Apps view" width="520">
+</p>
+
+## Hardware status
+
+| Component | Status |
+|---|---|
+| Intel GPU, Wayland | ✅ |
+| Radeon R9 M370X | ✅ on demand |
+| Sleep (S3) | ✅ |
+| Hibernate | ✅ Radeon on · 🔍 Radeon off |
+| CPU clock, fans | ✅ |
+| Wi-Fi, audio, camera | ✅ |
+| Keyboard light, brightness, light sensor | ✅ |
+| Bluetooth | ✅ · 🔍 after sleep |
+| SD reader, Thunderbolt, external displays | 🔍 |
+
+✅ tested · 🔍 not tested yet
+
+## Limitations
+
+- MacBookPro11,5 with Ubuntu 26.10 only.
+- No live GPU switching; the GPU is chosen at boot.
+- Not supported: charge limit, Force Touch, smart zoom, edge swipes.
+- No Apple artwork in the repo. Themes, icons and sounds are downloaded from their authors at install time.
+
+## Requirements
+
+- MacBookPro11,5 with Ubuntu 26.10 (from 24.04 or 26.04: upgrade scripts in `upgrade/`; `tools/mbp115-sources.py` re-enables third-party apt sources afterwards)
+- 20 GB free disk space, internet, sudo rights
+- 1–1.5 h for the kernel build
+
+## Install
+
+```bash
+git clone https://github.com/AlexG-78/mbp115-linux.git && cd mbp115-linux
+./setup.sh
+```
+
+Each step asks before it runs. `--status` and `--dry-run` change nothing; more options: `--only a,b`, `--skip a,b`, `--yes`.
+
+| Step | Content | Then |
+|---|---|---|
+| `base` | boot parameters, Wi-Fi/USB/sleep fixes, camera, ISO keyboard, sleep guard, kernel update watcher | – |
+| `kernel` | patched Ubuntu kernel (`…-mbp`) | reboot |
+| `mbpfan` | fan control | – |
+| `prochot` | SMC CPU-brake watcher | – |
+| `touchpad` | trackpad library, three-finger drag | log out |
+| `panel` | top-bar menu | log out |
+| `keys` ° | Mac keyboard via keyd, GNOME shortcuts | – |
+| `theme` ° | MacTahoe theme, icons, cursors, sounds, blue accent | – |
+| `login` ° | boot logo with progress bar (Plymouth), login screen with your desktop picture (GDM) | reboot |
+| `spotlight` ° | Spotlight Search (⌘Space, F4) | log out |
+| `igpu` ° | boot on the Intel GPU | reboot |
+| `dgpu-off` ° | Radeon off at boot | – |
+| `lookfeel` ° | saved look & feel profile (skipped until `tools/lookfeel/profile/` exists) | log out |
+| `check` | system check | – |
+
+° optional
+
+## Commands
+
+| Command | Purpose |
+|---|---|
+| `mbp115-check` | system check |
+| `sudo mbp115-gpu status\|on\|off` | Radeon power |
+| `sudo mbp115-gpu igpu\|dgpu` | boot GPU (next reboot) |
+| `mbp115-touchpad` | trackpad settings |
+| `mbp115-kernel status\|build` | kernel updates |
+| `bash tools/login/install.sh preview` | show the boot logo for a few seconds |
+| `sudo mbp115-prochot status` | SMC CPU-brake state |
+| `bash tools/mbp115-cleanup.sh` | list (`--apply`: delete) old kernel build trees |
+
+## Uninstall
+
+```bash
+bash tools/<module>/install.sh remove            # spotlight, theme, login, keys (incl. keyd), panel, input
+sudo bash tools/<module>/install.sh remove       # igpu, prochot, mbpfan-hwmon, kernel
+sudo bash guard/install.sh remove                # sleep guard, ISO keyboard fix
+sudo bash ubuntu/build-kernel-mbp115.sh remove   # patched kernel (boot the -generic kernel first)
+```
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| Black screen after switching to Intel | GRUB → `e` → append `mbp115.gpu=dgpu` to the `linux` line → F10 |
+| GRUB is black too | NVRAM reset: Cmd+Option+P+R at power-on, then Option → "EFI Boot" |
+| Login hangs after the trackpad step | Ctrl+Alt+F3, `touch ~/.config/mbp115/input.disable`, Ctrl+Alt+F1 |
+| Patched kernel misbehaves | GRUB → Advanced options → `-generic` kernel |
+| Other | issue with the report of `mbp115-check` (check it for private data first) |
+
+## Credits and licenses
+
+| Project | Used for | License |
+|---|---|---|
+| [mkucharek/mbp-2015-linux](https://github.com/mkucharek/mbp-2015-linux) | basis of the kernel build script and the sleep guard | MIT |
+| Kernel patches | 0001 Maciej Kucharek, 0002 Alex Deucher (AMD), 0003 Chris Paulson-Ellis, 0004 this repo | GPL-2.0 |
+| [patjak/facetimehd](https://github.com/patjak/facetimehd), [facetimehd-firmware](https://github.com/patjak/facetimehd-firmware) | camera driver; firmware extracted from Apple's driver download at install time | GPL-2.0 |
+| [linux-on-mac/mbpfan](https://github.com/linux-on-mac/mbpfan) | fan daemon, patched for Linux ≥ 7.3 | GPL-3.0 |
+| [rawneo/3-finger-drag](https://github.com/rawneo/3-finger-drag) | idea for the three-finger drag | MIT |
+| [0xbb/gpu-switch](https://github.com/0xbb/gpu-switch) | firmware GPU switch | MIT |
+| [rvaiya/keyd](https://github.com/rvaiya/keyd) (Ubuntu `keyd`) | key remapper for the Mac keyboard; config idea from its macOS example | MIT |
+| [itsnin/spotlight](https://github.com/itsnin/spotlight) | basis of Spotlight Search (modified, in spotlight-search) | GPL-3.0-or-later |
+| [vinceliuice/MacTahoe-gtk-theme](https://github.com/vinceliuice/MacTahoe-gtk-theme) | GTK and shell theme (downloaded) | MIT |
+| [vinceliuice/MacTahoe-icon-theme](https://github.com/vinceliuice/MacTahoe-icon-theme) | icons and cursors (downloaded) | GPL-3.0 |
+| [elementary/sound-theme](https://github.com/elementary/sound-theme) | system sounds (downloaded) | Unlicense, some sounds CC-BY |
+| [rsms/inter](https://github.com/rsms/inter) (`fonts-inter`) | optional font | OFL-1.1 |
+| [Plymouth](https://gitlab.freedesktop.org/plymouth/plymouth) `two-step`, Ubuntu `plymouth-theme-spinner` | boot splash; the kit ships only the theme file and its own neutral logo, dialog images are copied at install time | GPL-2.0-or-later |
+| [Yaru](https://github.com/ubuntu/yaru) GDM theme | login screen, rebuilt locally with a small kit stylesheet | CC-BY-SA-4.0 / GPL-3.0 |
+| [Compiz alike magic lamp](https://github.com/hermes83/compiz-alike-magic-lamp-effect), [Blur my Shell](https://github.com/aunetx/blur-my-shell), [User Themes](https://gitlab.gnome.org/GNOME/gnome-shell-extensions) | GNOME extensions from extensions.gnome.org | GPL-3.0 / GPL-3.0 / GPL-2.0 |
+
+**Own repositories:** Spotlight Search ([AlexG-78/spotlight-search](https://github.com/AlexG-78/spotlight-search)) and the trackpad
+parts ([AlexG-78/maclike-trackpad](https://github.com/AlexG-78/maclike-trackpad)) are separate repositories. The `spotlight` and
+`touchpad` steps clone them at pinned commits into `tools/spotlight/` and `tools/input/`, so these steps need network access.
+
+**License:** MIT ([LICENSE](LICENSE)). Exceptions: `patches/` GPL-2.0, the mbpfan patch GPL-3.0.
+
+**Screenshots** (`docs/screenshots/`): CC BY-SA 4.0. They show the Ubuntu wallpaper "Luce e Ombra" by jacop02169
+(CC BY-SA 4.0) and MacTahoe icons (GPL-3.0); an Apple logo on one icon was painted out.
+
+**Trademarks:** Apple, Mac, MacBook, macOS, Finder, Spotlight, Launchpad and Mission Control are trademarks of Apple Inc.,
+used here only to name the hardware and the behavior imitated. Not affiliated with or endorsed by Apple. No Apple
+software, logos, fonts, wallpapers or sounds are included.
+
+**Changes:** [CHANGELOG.md](CHANGELOG.md) lists what the kit changes and why.
+
+Tested on a MacBookPro11,5 (i7-4870HQ, 16 GB, firmware 476.0.0.0.0), Ubuntu 26.10, GNOME 51, kernel 7.3.0-10-mbp.

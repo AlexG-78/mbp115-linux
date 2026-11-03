@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <path fill="#2e3436" d="M3.5 2A1.5 1.5 0 0 0 2 3.5V10h1.5V3.5H9V2zM12.5 7v3H14V7z"/>
+  <path fill="#2e3436" d="M0 11h6.25a.75.75 0 0 0 .75.5h2a.75.75 0 0 0 .75-.5H16v.5A1.5 1.5 0 0 1 14.5 13h-13A1.5 1.5 0 0 1 0 11.5z"/>
+  <circle class="warning" fill="#f57900" cx="13" cy="3" r="2.5"/>
+</svg>

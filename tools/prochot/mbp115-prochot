@@ -1,0 +1,148 @@
+#!/bin/bash
+# mbp115-prochot - detect and work around a stuck SMC throttle (PROCHOT) on the MacBookPro11,5.
+# Problem: after resume from S3 the SMC sometimes keeps PROCHOT asserted permanently. The CPU then sticks
+#   at 800 MHz although CPU and battery are cool (same symptom: kernel.org bug 204367, MacBookPro12,1).
+# Commands:
+#   mbp115-prochot [status]   show state
+#   mbp115-prochot watch      watchdog (runs as mbp115-prochot.service)
+#   mbp115-prochot off | on   ignore the SMC throttle now | honor it again
+# Safety:
+#   - Ignores PROCHOT only while CPU < HOT_CPU-10 °C and battery < HOT_BAT-5 °C.
+#   - If it gets warmer (CPU >= HOT_CPU or battery >= HOT_BAT), it honors the throttle again immediately.
+#   - While ignoring: PL1/PL2 set to PL1_W/PL2_W (Intel values for the i7-4870HQ: 47/58 W). HOT_BAT 55 °C. HOT_CPU 120 = disabled: the CPU throttles itself smoothly at 100 °C (TjMax); abruptly handing control back to the SMC made the clock oscillate between 800 and 3200 MHz under sustained load.
+#   - The CPU's own thermal throttling (100 °C) and emergency shutdown always stay active.
+# Settings: /etc/mbp115/mbp115.conf (PROCHOT_MODE=resume|always|off, PL1_W, PL2_W, HOT_CPU, HOT_BAT)
+set -uo pipefail
+R=${MBP115_ROOT:-}                       # tests only
+CONF=$R/etc/mbp115/mbp115.conf
+PROCHOT_MODE=resume PL1_W=47 PL2_W=58 HOT_CPU=120 HOT_BAT=55 INTERVAL=10 SETTLE=5
+# shellcheck disable=SC1090
+[ -r "$CONF" ] && . "$CONF"
+RAPL=$R/sys/class/powercap/intel-rapl:0
+SAVE=$R/run/mbp115-prochot.pl
+STATE=$R/run/mbp115-prochot.state       # read by the top-bar menu: smc=0|1 ignoring=0|1 cpu=°C bat=°C
+
+need_msr() {
+    modprobe msr 2>/dev/null
+    command -v rdmsr >/dev/null || { echo "msr-tools missing: sudo apt install msr-tools" >&2; exit 1; }
+    if grep -qE '\[(integrity|confidentiality)\]' "$R/sys/kernel/security/lockdown" 2>/dev/null; then
+        echo "Kernel lockdown active: MSR writes blocked" >&2; exit 1
+    fi
+}
+signal()  { rdmsr -p0 -f 2:2 0x1b1; }    # 1 = SMC is currently asserting PROCHOT
+honored() { rdmsr -p0 -f 0:0 0x1fc; }    # 1 = CPU honors PROCHOT (BD PROCHOT)
+set_bd() {                               # $1: 1 honor, 0 ignore - on all CPUs
+    local c v
+    for c in "$R"/dev/cpu/[0-9]*; do
+        [ -e "$c" ] || continue
+        c=${c##*/}; v=$(rdmsr -p"$c" -u 0x1fc) || return 1
+        if [ "$1" = 1 ]; then v=$((v | 1)); else v=$((v & ~1)); fi
+        wrmsr -p"$c" 0x1fc "$v" || return 1
+    done
+}
+cpu_temp() {                             # package temperature (coretemp temp1)
+    local h
+    for h in "$R"/sys/class/hwmon/hwmon*; do
+        [ "$(cat "$h/name" 2>/dev/null)" = coretemp ] && { echo $(( $(cat "$h/temp1_input") / 1000 )); return; }
+    done
+    echo 0
+}
+bat_temp() {                             # battery: power_supply, otherwise the hottest SMC sensor TB?T
+    local t f m=0
+    if t=$(cat "$R/sys/class/power_supply/BAT0/temp" 2>/dev/null) && [ -n "$t" ]; then echo $((t / 10)); return; fi
+    for f in "$R"/sys/devices/platform/applesmc.768/hwmon/hwmon*/temp*_label "$R"/sys/devices/platform/applesmc.768/temp*_label; do
+        [ -e "$f" ] || continue
+        case $(cat "$f" 2>/dev/null) in
+            TB?T) t=$(cat "${f%_label}_input" 2>/dev/null) || continue; [ $((t / 1000)) -gt "$m" ] && m=$((t / 1000)) ;;
+        esac
+    done
+    echo "$m"
+}
+hwtemp() {                               # $1: hwmon name (e.g. amdgpu), temp1 in °C
+    local h
+    for h in "$R"/sys/class/hwmon/hwmon*; do
+        [ "$(cat "$h/name" 2>/dev/null)" = "$1" ] && { echo $(( $(cat "$h/temp1_input" 2>/dev/null || echo 0) / 1000 )); return; }
+    done
+    echo "?"
+}
+smc_info() {                             # hottest SMC sensors + fans, for root-cause analysis in the journal
+    local f v d fans=""
+    for d in "$R"/sys/devices/platform/applesmc.768/hwmon/hwmon* "$R"/sys/devices/platform/applesmc.768; do
+        for f in "$d"/fan*_input; do [ -e "$f" ] && fans="$fans$(cat "$f" 2>/dev/null)/"; done
+        [ -n "$fans" ] && break
+    done
+    for f in "$R"/sys/devices/platform/applesmc.768/hwmon/hwmon*/temp*_input "$R"/sys/devices/platform/applesmc.768/temp*_input; do
+        [ -e "$f" ] || continue; v=$(cat "$f" 2>/dev/null) || continue; [ -n "$v" ] || continue
+        echo "$((v / 1000)) $(cat "${f%_input}_label" 2>/dev/null || basename "${f%_input}")"
+    done | sort -rn | head -4 | awk -v g="$(hwtemp amdgpu)" -v l="${fans%/}" \
+        '{s = s $2 " " $1 "°C, "} END {sub(/, $/, "", s); printf "GPU %s°C | SMC: %s | fans %s RPM", g, s, l}'
+}
+pl_limit() {
+    [ -w "$RAPL/constraint_0_power_limit_uw" ] || { echo "   power limits not available (intel_rapl missing)"; return 0; }
+    [ -e "$SAVE" ] || cat "$RAPL/constraint_0_power_limit_uw" "$RAPL/constraint_1_power_limit_uw" > "$SAVE" 2>/dev/null
+    echo $((PL1_W * 1000000)) > "$RAPL/constraint_0_power_limit_uw" 2>/dev/null || echo "   PL1 locked"
+    echo $((PL2_W * 1000000)) > "$RAPL/constraint_1_power_limit_uw" 2>/dev/null || echo "   PL2 locked"
+    return 0
+}
+pl_restore() {
+    [ -r "$SAVE" ] || return 0
+    local a b; { read -r a; read -r b; } < "$SAVE"
+    echo "$a" > "$RAPL/constraint_0_power_limit_uw" 2>/dev/null
+    echo "$b" > "$RAPL/constraint_1_power_limit_uw" 2>/dev/null
+    rm -f "$SAVE"
+}
+watts() { local v; v=$(cat "$RAPL/constraint_$1_power_limit_uw" 2>/dev/null) && echo $((v / 1000000)) || echo "?"; }
+
+# Journal lines containing "ignor" are counted as interventions by the check scripts.
+watch() {
+    need_msr
+    [ "$PROCHOT_MODE" = off ] && { echo "PROCHOT_MODE=off: watchdog exiting"; exit 0; }
+    local state=on blind=0 s t b
+    trap 'set_bd 1; pl_restore; rm -f "$STATE"; exit 0' TERM INT
+    sleep "$SETTLE"
+    echo "Watchdog running (CPU < $((HOT_CPU - 10)) °C and battery < $((HOT_BAT - 5)) °C: a stuck throttle is ignored)"
+    while :; do
+        s=$(signal); t=$(cpu_temp); b=$(bat_temp)
+        if [ "$state" = on ]; then
+            if [ "$s" = 1 ] && [ "$t" -lt $((HOT_CPU - 10)) ] && [ "$b" -lt $((HOT_BAT - 5)) ]; then
+                set_bd 0 && pl_limit && state=off \
+                    && echo "SMC throttling for no reason (CPU $t °C, battery $b °C): ignoring PROCHOT, PL1 $PL1_W W / PL2 $PL2_W W | $(smc_info)"
+            fi
+        elif [ "$t" -ge "$HOT_CPU" ] || [ "$b" -ge "$HOT_BAT" ]; then
+            set_bd 1; state=on
+            echo "Too hot (CPU $t °C, battery $b °C): SMC throttle active again | $(smc_info)"
+        elif [ "$s" = 0 ] && [ "$blind" = 0 ]; then
+            set_bd 1; sleep 2
+            if [ "$(signal)" = 1 ]; then
+                set_bd 0; blind=1
+                echo "SMC signal not readable while the throttle is ignored: temperature watchdog only from now on"
+            else
+                pl_restore; state=on
+                echo "SMC released the throttle: normal operation"
+            fi
+        fi
+        printf 'smc=%s ignoring=%s cpu=%s bat=%s\n' "$(signal)" "$([ "$state" = off ] && echo 1 || echo 0)" "$t" "$b" > "$STATE.tmp" \
+            && mv "$STATE.tmp" "$STATE"
+        sleep "$INTERVAL" & wait $!
+    done
+}
+
+yn() { if [ "$1" = 1 ]; then echo "$2"; else echo "$3"; fi; }
+status() {
+    need_msr
+    printf 'SMC asserts PROCHOT: %s\n' "$(yn "$(signal)" 'yes' 'no')"
+    printf 'CPU honors it      : %s\n' "$(yn "$(honored)" 'yes' 'no (ignored)')"
+    printf 'CPU / battery      : %s °C / %s °C\n' "$(cpu_temp)" "$(bat_temp)"
+    printf 'Thermals           : %s\n' "$(smc_info)"
+    printf 'PL1 / PL2          : %s W / %s W\n' "$(watts 0)" "$(watts 1)"
+    printf 'Clock (MHz)        : %s\n' "$(awk '/MHz/{printf "%d ",$4}' "$R/proc/cpuinfo")"
+    printf 'Watchdog           : %s (mode %s)\n' "$(systemctl is-active mbp115-prochot.service 2>/dev/null)" "$PROCHOT_MODE"
+}
+
+case ${1:-status} in
+    status) status ;;
+    watch)  watch ;;
+    off)    need_msr; set_bd 0 && pl_limit && echo "Ignoring PROCHOT (until reboot or 'on')" ;;
+    on)     need_msr; set_bd 1; pl_restore; echo "Honoring PROCHOT again" ;;
+    *)      echo "Usage: $0 [status|watch|off|on]"; exit 2 ;;
+esac

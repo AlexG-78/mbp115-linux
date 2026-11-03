@@ -1,0 +1,10 @@
+[Unit]
+Description=MacBookPro11,5: power off the Radeon in Intel mode (less heat, longer battery life)
+After=graphical.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/mbp115-gpu off --wait
+
+[Install]
+WantedBy=graphical.target

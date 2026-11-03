@@ -1,0 +1,78 @@
+From: AlexG-78 <AlexG-78@users.noreply.github.com>
+Subject: [PATCH] vga_switcheroo: wait for the GPU to reappear after power-up
+Date: 2026-10-31
+License: GPL-2.0 (Linux kernel code). Not upstream. patch(1) and git apply skip this header.
+
+On a MacBookPro11,5 (apple-gmux, Radeon R9 M370X, amdgpu) the discrete GPU
+cannot be powered back up after "echo OFF > /sys/kernel/debug/vgaswitcheroo/switch":
+
+  amdgpu: switched on
+  amdgpu 0000:01:00.0: Unable to change power state from D3hot to D0, device inaccessible
+  [drm] *ERROR* atombios stuck in loop for more than 20secs aborting
+  amdgpu 0000:01:00.0: amdgpu asic init failed
+  amdgpu 0000:01:00.0: Wait for MC idle timedout !
+  amdgpu 0000:01:00.0: [drm] *ERROR* ring gfx test failed (-110)
+
+gmux has switched the power rails on, but the PCIe link is still training
+(config reads return 0xffff). vga_switchon() calls the driver right away, so
+pci_set_power_state() fails and pci_restore_state() writes into the void: the
+GPU comes back with PCI_COMMAND = 0x0004 (memory decoding off) and MSI
+disabled, and every MMIO access of the following asic init fails.
+
+Poll pci_device_is_present() for up to 2 s after the handler restored power
+and before calling the driver's set_gpu_state(). Clients with
+driver_power_control (runtime PM) are not affected.
+
+diff --git a/drivers/gpu/vga/vga_switcheroo.c b/drivers/gpu/vga/vga_switcheroo.c
+index 22cf52b78..b38c64f8f 100644
+--- a/drivers/gpu/vga/vga_switcheroo.c
++++ b/drivers/gpu/vga/vga_switcheroo.c
+@@ -32,6 +32,7 @@
+ 
+ #include <linux/apple-gmux.h>
+ #include <linux/debugfs.h>
++#include <linux/delay.h>
+ #include <linux/fb.h>
+ #include <linux/fs.h>
+ #include <linux/module.h>
+@@ -667,12 +668,39 @@ static int vga_switcheroo_debugfs_open(struct inode *inode, struct file *file)
+ 	return single_open(file, vga_switcheroo_show, NULL);
+ }
+ 
++/*
++ * After the handler has restored power, the PCIe link to the GPU has to train
++ * before its config space is accessible again. Calling into the driver earlier
++ * makes pci_set_power_state() fail ("device inaccessible") and lets
++ * pci_restore_state() write into the void: the GPU comes back with memory
++ * decoding and MSI disabled, and the driver hangs while posting the card.
++ * Seen on a MacBookPro11,5 (apple-gmux, Radeon R9 M370X / amdgpu).
++ */
++static void vga_switcheroo_wait_for_device(struct pci_dev *pdev)
++{
++	unsigned long start = jiffies;
++	unsigned long timeout = start + msecs_to_jiffies(2000);
++
++	while (!pci_device_is_present(pdev)) {
++		if (time_after(jiffies, timeout)) {
++			pci_warn(pdev, "not accessible 2 s after power-up\n");
++			return;
++		}
++		msleep(20);
++	}
++	if (jiffies != start)
++		pci_info(pdev, "accessible %u ms after power-up\n",
++			 jiffies_to_msecs(jiffies - start));
++}
++
+ static int vga_switchon(struct vga_switcheroo_client *client)
+ {
+ 	if (client->driver_power_control)
+ 		return 0;
+-	if (vgasr_priv.handler->power_state)
++	if (vgasr_priv.handler->power_state) {
+ 		vgasr_priv.handler->power_state(client->id, VGA_SWITCHEROO_ON);
++		vga_switcheroo_wait_for_device(client->pdev);
++	}
+ 	/* call the driver callback to turn on device */
+ 	client->ops->set_gpu_state(client->pdev, VGA_SWITCHEROO_ON);
+ 	client->pwr_state = VGA_SWITCHEROO_ON;

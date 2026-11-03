@@ -1,0 +1,31 @@
+#!/bin/bash
+# mbp115-set-default - pin the GRUB default to one kernel (persists across kernel updates).
+#   sudo mbp115-set-default 7.3.0-9-mbp
+#   sudo mbp115-set-default --running     # the currently running kernel
+#   mbp115-set-default --show
+# Sets GRUB_DEFAULT=saved and writes the entry to /boot/grub/grubenv via grub-set-default.
+set -euo pipefail
+CFG=/boot/grub/grub.cfg
+
+if [ "${1:-}" = --show ]; then
+    grep -E '^GRUB_DEFAULT=' /etc/default/grub
+    grub-editenv list 2>/dev/null | grep saved_entry || echo "saved_entry: (none)"
+    exit 0
+fi
+[ "$(id -u)" -eq 0 ] || { echo "Run with sudo"; exit 1; }
+r=${1:?specify a kernel release, e.g. 7.3.0-9-mbp}
+[ "$r" = --running ] && r=$(uname -r)
+[ -e "/boot/vmlinuz-$r" ] || { echo "Kernel $r is not installed"; exit 1; }
+
+if ! grep -q '^GRUB_DEFAULT=saved' /etc/default/grub; then
+    sed -i 's/^GRUB_DEFAULT=.*/GRUB_DEFAULT=saved/' /etc/default/grub
+    grep -q '^GRUB_DEFAULT=' /etc/default/grub || echo 'GRUB_DEFAULT=saved' >> /etc/default/grub
+fi
+update-grub >/dev/null 2>&1
+
+re=${r//./\\.}
+sub=$(sed -n "s/^submenu '[^']*' \$menuentry_id_option '\(gnulinux-advanced-[^']*\)'.*/\1/p" "$CFG" | head -1)
+ent=$(sed -n "s/.*\$menuentry_id_option '\(gnulinux-$re-advanced-[^']*\)'.*/\1/p" "$CFG" | head -1)
+[ -n "$sub" ] && [ -n "$ent" ] || { echo "No entry for $r found in $CFG"; exit 1; }
+grub-set-default "$sub>$ent"
+echo "GRUB default: $r"

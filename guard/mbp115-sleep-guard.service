@@ -1,0 +1,10 @@
+[Unit]
+Description=MBP11,5: s2idle fallback when amdgpu runs without the SI reset fix
+After=systemd-logind.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/mbp115-sleep-guard
+
+[Install]
+WantedBy=multi-user.target

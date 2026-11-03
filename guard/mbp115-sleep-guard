@@ -1,0 +1,56 @@
+#!/bin/sh
+# mbp115-sleep-guard - protects a MacBookPro11,5 from the amdgpu S3 resume hang.
+#
+# Stock amdgpu without "drm/amdgpu: reset SI ASIC on MacBookPros with VRAM at 0" hangs on
+# resume from deep sleep (S3) and hibernate. This guard runs when amdgpu loads. If the running
+# kernel does not have the fix, it switches THIS boot to s2idle, plain suspend on lid close and
+# no hibernate. Everything goes to /run, so the next boot starts clean.
+# Debian/Ubuntu port of amdgpu-override-check from github.com/mkucharek/mbp-2015-linux (MIT).
+#
+# A kernel counts as fixed if
+#   - its release ends in -mbp (built with this kit), or
+#   - a patched amdgpu.ko in /lib/modules/<ver>/updates/ is the one loaded, or
+#   - it is listed in /etc/mbp115/fixed-kernels (written by the kernel postinst hook), or
+#   - its package changelog mentions the fix (Ubuntu/Debian list upstream stable patches there).
+#
+#   mbp115-sleep-guard            run the check (udev/systemd call this)
+#   mbp115-sleep-guard --status   show the verdict for the running kernel
+#   mbp115-sleep-guard --force    apply the fallback anyway (test; a reboot undoes it)
+LIST=/etc/mbp115/fixed-kernels
+kver=$(uname -r)
+
+is_fixed() {
+    case "$1" in *-mbp) return 0;; esac
+    # patched amdgpu.ko override (module-only route, mkucharek amdgpu-module/install.sh) is loaded
+    o=/lib/modules/$1/updates/amdgpu.ko.zst
+    if [ "$1" = "$kver" ] && [ -e "$o" ] &&
+       [ "$(modinfo -F srcversion "$o" 2>/dev/null)" = "$(cat /sys/module/amdgpu/srcversion 2>/dev/null)" ]; then
+        return 0
+    fi
+    grep -qxF "$1" "$LIST" 2>/dev/null && return 0
+    for f in /usr/share/doc/linux-*-"$1"/changelog.Debian.gz; do
+        [ -e "$f" ] && zgrep -Eqs 'amdgpu: reset SI ASIC' "$f" && return 0
+    done
+    return 1
+}
+
+if [ "${1:-}" = --status ]; then
+    if [ ! -d /sys/module/amdgpu ]; then echo "$kver: amdgpu not loaded (radeon or iGPU boot) - nothing to guard"
+    elif is_fixed "$kver"; then echo "$kver: amdgpu with SI reset fix - deep sleep + hibernate OK"
+    else echo "$kver: amdgpu WITHOUT fix - guard active (s2idle only)"; fi
+    echo "mem_sleep: $(cat /sys/power/mem_sleep)"
+    exit 0
+fi
+
+[ -d /sys/module/amdgpu ] || exit 0
+[ "${1:-}" != --force ] && is_fixed "$kver" && exit 0
+
+echo s2idle > /sys/power/mem_sleep
+mkdir -p /run/systemd/logind.conf.d
+printf '[Login]\nHandleLidSwitch=suspend\nHandleLidSwitchExternalPower=suspend\n' \
+    > /run/systemd/logind.conf.d/99-mbp115-guard.conf
+systemctl kill -s HUP systemd-logind 2>/dev/null || true
+systemctl mask --runtime --quiet hibernate.target suspend-then-hibernate.target hybrid-sleep.target
+msg="mbp115: $kver runs amdgpu without the SI reset fix -> s2idle only, hibernate off for this boot. Boot a -mbp kernel or rebuild."
+echo "$msg" | systemd-cat -t mbp115 -p warning
+echo "$msg"

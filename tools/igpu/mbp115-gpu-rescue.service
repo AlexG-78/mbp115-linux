@@ -1,0 +1,14 @@
+[Unit]
+Description=MacBookPro11,5: emergency - switch firmware back to Radeon (kernel parameter mbp115.gpu=dgpu)
+ConditionKernelCommandLine=mbp115.gpu=dgpu
+DefaultDependencies=no
+After=sys-firmware-efi-efivars.mount local-fs.target
+Before=sysinit.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/mbp115-gpu dgpu
+ExecStart=/bin/systemctl --no-block reboot
+
+[Install]
+WantedBy=sysinit.target
