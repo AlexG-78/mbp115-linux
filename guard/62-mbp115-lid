@@ -1,0 +1,25 @@
+#!/bin/sh
+# MacBookPro11,5: sleep with the lid open (idle suspend, systemctl suspend).
+# Measured 2026-11-03: with the lid open, the lid wake source LID0 (GPE 0x23) wakes the Mac ~3 s after it fell
+#   asleep, and GNOME puts it back to sleep after the idle time: a loop. With LID0 off it stays asleep, and with
+#   the USB controller XHC1 on, a key press or a trackpad click wakes it (5-7 s); it did not wake on its own.
+# Lid closed: nothing changes (opening the lid wakes it; XHC1 stays off because of spurious wake-ups).
+# Bluetooth hangs off XHC1 as well; its devices must not wake the Mac.
+M=/run/mbp115-lid-open
+XHC=/sys/bus/pci/devices/0000:00:14.0/power/wakeup
+BT=$(readlink -f /sys/class/bluetooth/hci0/device/.. 2>/dev/null)/power/wakeup
+[ "$2" = hibernate ] && exit 0
+case "$1" in
+  pre)  grep -qs open /proc/acpi/button/lid/LID0/state || exit 0
+        lid=$(grep -c '^LID0.*\*enabled' /proc/acpi/wakeup)
+        echo "$lid $(cat $XHC) $(cat "$BT" 2>/dev/null)" > $M
+        [ "$lid" = 1 ] && echo LID0 > /proc/acpi/wakeup
+        [ -e "$BT" ] && echo disabled > "$BT"
+        echo enabled > $XHC ;;
+  post) [ -e $M ] || exit 0
+        read -r lid xhc bt < $M; rm -f $M
+        [ "$lid" = 1 ] && echo LID0 > /proc/acpi/wakeup
+        echo "$xhc" > $XHC
+        [ -n "$bt" ] && echo "$bt" > "$BT" ;;
+esac
+exit 0

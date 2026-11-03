@@ -298,7 +298,7 @@ systemctl is-active -q mbpfan && ok "mbpfan active" || info "mbpfan not active (
 # ---------------------------------------------------------------------------------------------------
 section "Suspend and hibernate"
 grep -qs '\[deep\]' /sys/power/mem_sleep && ok "sleep mode deep (S3)" || bad "sleep mode: $(cat /sys/power/mem_sleep 2>/dev/null)"
-for h in 50-mbp115 60-mbp115-prochot 61-mbp115-dgpu; do
+for h in 50-mbp115 60-mbp115-prochot 61-mbp115-dgpu 62-mbp115-lid; do
     [ -x "/usr/lib/systemd/system-sleep/$h" ] && ok "sleep hook $h" || warn "sleep hook $h missing"
 done
 grep -E '^XHC1' /proc/acpi/wakeup | grep -q disabled && ok "XHC1 does not wake the machine" || bad "XHC1 is still a wake source (spurious wake-ups)"
@@ -419,11 +419,14 @@ wait_for() {   # wait_for "<kernel message>" <count before> <seconds>
     local _; for _ in $(seq "$3"); do [ "$(jk | grep -c "$1")" -gt "$2" ] && return 0; sleep 1; done; return 1
 }
 after_wake() {   # $1: start time (epoch), $2: asleep() before, $3: suspend|hibernate
-    local t0=$1 l r o irq
+    local t0=$1 l r o irq s
     if [ "$3" = suspend ]; then
         irq=$(cat /sys/power/pm_wakeup_irq 2>/dev/null)
         [ -n "$irq" ] && irq="IRQ $irq ($(awk -v i="$irq:" '$1==i {print $NF}' /proc/interrupts))"
-        info "asleep $(( $(asleep) - $2 )) s, back $(( $(date +%s) - t0 )) s after the start; woken by ${irq:-unknown (no wake IRQ recorded)}"
+        s=$(( $(asleep) - $2 ))
+        info "asleep $s s, back $(( $(date +%s) - t0 )) s after the start; woken by ${irq:-unknown (no wake IRQ recorded)}"
+        # the alarm is 30 s away; much less means a wake source fired by itself (lid open without 62-mbp115-lid: ~3 s)
+        [ "$s" -ge 15 ] || bad "woke up after $s s instead of ~25 s: a wake source fires right away (wake sources: $(awk '/\*enabled/{print $1}' /proc/acpi/wakeup | tr '\n' ' '))"
     else info "powered off $(( $(asleep) - $2 )) s, back $(( $(date +%s) - t0 )) s after the start"; fi
     l=$(sudo journalctl -k --since "@$t0" -o cat 2>/dev/null | grep -E "$CRIT" | grep -vE "$KNOWN_RE")
     [ -z "$l" ] && ok "no critical kernel messages after resume" || { bad "critical messages after resume:"; echo "$l" | norm | sort -u | head -10 | sed 's/^/      /'; }
