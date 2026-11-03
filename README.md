@@ -12,9 +12,9 @@ hardware fixes, a patched kernel and an optional macOS-style desktop.
 
 | Area | Content |
 |---|---|
-| Kernel | Ubuntu kernel plus 4 patches: Radeon resume from sleep, faster wake-up, Radeon power-on, cursor |
+| Kernel | Ubuntu kernel plus 5 patches: Radeon resume from sleep, faster wake-up, Radeon power-on, cursor, battery charge limit |
 | Graphics | desktop on the Intel Iris Pro, Radeon R9 M370X on demand, boot GPU switch |
-| Power and thermal | sleep (S3) with the lid closed or open, hibernate, SMC CPU-brake fix, fan control for Linux ≥ 7.3, lower idle power |
+| Power and thermal | sleep (S3) with the lid closed or open, hibernate, SMC CPU-brake fix, fan control for Linux ≥ 7.3, lower idle power, charge limit (GNOME's battery health option) |
 | Devices | Wi-Fi after sleep, FaceTime HD camera, ISO keyboard layout, light sensor |
 | Trackpad | macOS pointer curve, scroll acceleration, three-finger drag |
 | Top-bar menu | **MacBook Pro Control**: sensors, fans, Radeon and automatic brightness at a glance; a settings window for startup GPU, trackpad, keys, kernel updates and diagnostics |
@@ -34,6 +34,7 @@ hardware fixes, a patched kernel and an optional macOS-style desktop.
 | Radeon R9 M370X | ✅ on demand |
 | Sleep (S3) | ✅ |
 | Hibernate | ✅ Radeon on · 🔍 Radeon off |
+| Charge limit | ✅ |
 | CPU clock, fans | ✅ |
 | Wi-Fi, audio, camera | ✅ |
 | Keyboard light, brightness, light sensor | ✅ |
@@ -47,7 +48,7 @@ hardware fixes, a patched kernel and an optional macOS-style desktop.
 
 - MacBookPro11,5 with Ubuntu 26.10 only.
 - No live GPU switching; the GPU is chosen at boot.
-- Not supported: charge limit, Force Touch, smart zoom, edge swipes.
+- Not supported: Force Touch, smart zoom, edge swipes.
 - No Apple artwork in the repo. Themes, icons and sounds are downloaded from their authors at install time.
 
 ## Requirements
@@ -123,7 +124,7 @@ sudo bash ubuntu/build-kernel-mbp115.sh remove   # patched kernel (boot the -gen
 | Project | Used for | License |
 |---|---|---|
 | [mkucharek/mbp-2015-linux](https://github.com/mkucharek/mbp-2015-linux) | basis of the kernel build script and the sleep guard | MIT |
-| Kernel patches | 0001 Maciej Kucharek, 0002 Alex Deucher (AMD), 0003 Chris Paulson-Ellis, 0004 this repo | GPL-2.0 |
+| Kernel patches | 0001 Maciej Kucharek, 0002 Alex Deucher (AMD), 0003 Chris Paulson-Ellis, 0004 this repo, 0005 based on [c---/applesmc-next](https://github.com/c---/applesmc-next) (Chris Osgood) | GPL-2.0 |
 | [patjak/facetimehd](https://github.com/patjak/facetimehd), [facetimehd-firmware](https://github.com/patjak/facetimehd-firmware) | camera driver; firmware extracted from Apple's driver download at install time | GPL-2.0 |
 | [linux-on-mac/mbpfan](https://github.com/linux-on-mac/mbpfan) | fan daemon, patched for Linux ≥ 7.3 | GPL-3.0 |
 | [rawneo/3-finger-drag](https://github.com/rawneo/3-finger-drag) | idea for the three-finger drag | MIT |

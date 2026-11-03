@@ -166,9 +166,8 @@ kernel_state() {
     [ -n "$v" ] || { echo "n/a no -generic kernel installed"; return; }
     if marked "kernel-stock-ok-$v"; then echo "done (stock $v already has all fixes)"; return; fi
     [ -e "/boot/vmlinuz-$krel" ] || { echo "todo (build $krel from $v)"; return; }
-    if [ ! -e "/etc/mbp115/patchset-$krel" ]; then     # built before fingerprints existed
-        grep -qs '^0004-' "/etc/mbp115/patches-$krel" || { echo "todo (rebuild $krel: patch 0004 missing)"; return; }
-    elif [ "$(cat "/etc/mbp115/patchset-$krel")" != "$(patchset)" ]; then
+    # no fingerprint: built before fingerprints existed, so it also lacks patch 0005
+    if [ "$(cat "/etc/mbp115/patchset-$krel" 2>/dev/null)" != "$(patchset)" ]; then
         echo "todo (rebuild $krel: patches/ changed)"; return
     fi
     [ "$k" = "$krel" ] && echo "done" || echo "pending-reboot (installed $krel, running $k)"
@@ -307,7 +306,7 @@ state_of() { local f=${1//-/_}_state; "$f" 2>/dev/null; }
 describe() {
     case $1 in
         base) echo "boot parameters, Wi-Fi/USB/sleep fixes, camera, sleep guard, kernel update watcher" ;;
-        kernel) echo "patched kernel (amdgpu suspend, cursor, fast resume, Radeon power-up)" ;;
+        kernel) echo "patched kernel (amdgpu suspend, cursor, fast resume, Radeon power-up, charge limit)" ;;
         mbpfan) echo "fan control for the Linux >= 7.3 applesmc interface" ;;
         prochot) echo "stop the SMC from pinning the CPU to 800 MHz" ;;
         touchpad) echo "macOS-like pointer curve, scroll factor, 3-finger drag" ;;
