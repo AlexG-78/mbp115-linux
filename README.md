@@ -67,7 +67,7 @@ Each step asks before it runs. `--status` and `--dry-run` change nothing; more o
 
 | Step | Content | Then |
 |---|---|---|
-| `base` | boot parameters, Wi-Fi/USB/sleep fixes, camera, ISO keyboard, sleep guard, kernel update watcher | – |
+| `base` | boot parameters, Wi-Fi/USB/sleep fixes, camera, ISO keyboard, NMI watchdog off (saves battery), sleep guard, kernel update watcher | – |
 | `kernel` | patched Ubuntu kernel (`…-mbp`) | reboot |
 | `mbpfan` | fan control | – |
 | `prochot` | SMC CPU-brake watcher | – |
