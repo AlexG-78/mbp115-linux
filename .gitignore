@@ -1,3 +1,5 @@
 # cloned by setup.sh at the commits pinned there (spotlight-search, maclike-trackpad)
 tools/spotlight/
 tools/input/
+# screenshots of tools/panel/test/run.sh
+tools/panel/test/out/

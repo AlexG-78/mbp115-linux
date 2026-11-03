@@ -1,0 +1,6 @@
+{
+  "uuid": "mbp115-panel-test@alexg-78",
+  "name": "MacBook Pro Control headless test",
+  "description": "Opens the menu in a headless shell, checks its width in every state and takes screenshots. Test use only.",
+  "shell-version": ["51"]
+}

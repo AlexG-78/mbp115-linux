@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-02 09:04+0100\n"
+"POT-Creation-Date: 2026-11-03 08:26+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,434 +17,409 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:130
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:539
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:139
+msgid "Settings…"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:155
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:546
 msgid "Kernel"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:132
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:157
 msgid "Running"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:132
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:157
 msgid "Patched"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:132
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:157
 msgid "Ubuntu"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:133
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:158
 msgid "Available"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:133
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:158
 msgid "Changes"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:137
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:162
 msgid "Update notifications"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:160
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:177
 msgid "Radeon settings"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:161
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:178
 msgid "Off at startup"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:163
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:180
 msgid "Could not change the startup setting"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:165
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:30
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:182
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:35
 msgid "Hint after 10 min on battery"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:168
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:185
 msgid "Boot GPU (after a restart)"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:170
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:187
 msgid "Intel – cooler, longer battery life"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:171
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:188
 msgid "Radeon – drives the screen"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:177
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:194
 #: tools/panel/extension/mbp115-panel@alexg-78/lib/hw.js:22
 msgid "CPU"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:177
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:194
 msgid "Package"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:178
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:195
 msgid "Fans rpm"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:178
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:565
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:195
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:572
 msgid "Power"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:183
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:200
 msgid "Sensors and fans"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:192
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:209
 msgid "Fans"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:193
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:210
 #: tools/panel/extension/mbp115-panel@alexg-78/lib/hw.js:12
 #: tools/panel/extension/mbp115-panel@alexg-78/lib/hw.js:22
 msgid "Battery"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:198
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:215
 msgid "Fan profile"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:200
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:217
 msgid "Quiet – fans start later"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:201
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:631
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:218
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:628
 msgid "Normal"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:202
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:219
 msgid "Cool – fans start earlier"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:203
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:220
 msgid "Maximum cooling"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:204
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:221
 msgid "Could not change the fan profile"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:205
-msgid "Thresholds for mbpfan; the CPU still protects itself at 100 °C."
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:210
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:23
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:226
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:28
 msgid "Automatic brightness"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:212
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:397
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:25
-msgid "Screen"
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:214
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:26
-msgid "Keyboard backlight"
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:223
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:34
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:234
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:39
 msgid "Trackpad"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:225
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:236
 msgid "Tracking speed"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:228
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:239
 msgid "macOS acceleration"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:228
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:239
 msgid "GNOME acceleration"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:231
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:37
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:242
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:42
 msgid "Scroll factor"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:235
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:44
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:246
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:49
 msgid "macOS scroll acceleration"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:241
-msgid ""
-"Same for every app: slow two-finger movements scroll precisely, fast ones go "
-"farther. Chrome and Electron apps (e.g. Claude, VS Code) scroll a bit "
-"farther by design."
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:245
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:255
 msgid "Clicks and gestures"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:267
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:277
 msgid "Natural scrolling"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:268
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:278
 msgid "Tap to click"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:269
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:279
 msgid "3-finger drag"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:272
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:282
 msgid "Drag lock (tap and drag keeps going)"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:273
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:283
 msgid "Ignore while typing"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:274
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:284
 msgid "Ignore when a mouse is connected"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:276
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:286
 msgid "Secondary click"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:277
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:287
 msgid "Click with two fingers"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:277
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:287
 msgid "Click in the bottom right corner"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:280
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:290
 msgid ""
 "Gestures: 4 fingers left/right switch workspaces, 4 fingers up opens the "
 "overview, pinch zooms in apps. With 3-finger drag on, GNOME uses 4 fingers."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:284
-msgid "Keyboard and brightness"
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:294
+msgid "Keyboard"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:287
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:296
 msgid "Function keys"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:289
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:298
 msgid "Media keys first (Fn + F1 for F1)"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:290
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:299
 msgid "F1–F12 first (Fn + F1 for brightness)"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:291
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:300
 msgid "Automatic"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:292
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:301
 msgid "Could not change the Fn keys"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:294
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:303
 msgid "Mission Control (F3) and Launchpad (F4)"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:297
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:306
 msgid ""
 "F3 opens the overview, F4 shows all apps. With F1–F12 first: Fn + F3 / Fn + "
 "F4."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:301
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:310
 msgid "Diagnostics"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:302
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:311
 msgid "System check…"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:303
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:312
 msgid "Suspend test…"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:304
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:313
 msgid "Hibernate test…"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:305
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:314
 msgid "Logs of the previous boot…"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:306
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:315
 msgid "Kernel status…"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:373
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:380
 msgid "No Radeon found."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:389
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:396
 #, javascript-format
 msgid "%s after restart"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:390
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:397
 msgid "boots on Radeon"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:390
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:397
 msgid "boots on Intel"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:398
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:404
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:30
+msgid "Screen"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:405
 msgid "Drives the screen (the firmware boots on the Radeon)."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:400
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:427
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:407
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:434
 msgid "Off"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:401
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:408
 msgid "Turning it on needs the patched kernel (patch 0004)."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:408
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:427
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:415
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:434
 msgid "On"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:415
-msgid "Needed for HDMI/Thunderbolt displays and games."
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:427
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:434
 msgid "Switching…"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:450
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:457
 #, javascript-format
 msgid "The Mac draws %s W. Turn the Radeon off if you do not need it."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:451
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:458
 msgid "Turn the Radeon off if you do not need it."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:452
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:459
 msgid "Radeon on while on battery"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:452
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:459
 msgid "Turn off"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:488
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:495
 msgid "OK"
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:491
-#, javascript-format
-msgid "Building %s-mbp · %d of ~%d min"
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:494
-msgid "Building"
 msgstr ""
 
 #: tools/panel/extension/mbp115-panel@alexg-78/extension.js:498
 #, javascript-format
+msgid "Building %s-mbp · %d of ~%d min"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:501
+msgid "Building"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:505
+#, javascript-format
 msgid "Restart to use %s…"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:500
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:507
 msgid "Restart"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:504
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:511
 #, javascript-format
 msgid "Kernel build %s failed – show the log…"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:506
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:513
 msgid "Build failed"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:513
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:520
 msgid "Kernel patches changed – rebuild the kernel…"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:514
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:521
 #, javascript-format
 msgid "Update %s"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:514
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:521
 msgid "security"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:514
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:521
 #, javascript-format
 msgid "%s CVEs"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:514
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:521
 msgid "Build…"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:515
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:522
 msgid "Update"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:540
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:547
 msgid "patched"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:540
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:547
 msgid "stock"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:567
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:574
 msgid "On battery"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:569
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:576
 msgid "Charging"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:571
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:578
 msgid "AC"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:571
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:578
 msgid "Power adapter"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:575
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:583
 msgid "SMC brake watcher off – the CPU can get stuck at 800 MHz."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:579
-msgid "SMC brake stuck on – ignored by the watcher, full speed."
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:581
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:585
 msgid "SMC brake active (hot) – the CPU is slowed down."
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:583
-msgid "SMC brake off – full speed."
 msgstr ""
 
 #: tools/panel/extension/mbp115-panel@alexg-78/extension.js:609
@@ -456,112 +431,71 @@ msgstr ""
 msgid "%d cycles"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:631
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:628
 msgid "Quiet"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:631
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:628
 msgid "Cool"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:631
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:628
 msgid "Maximum"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:656
-#, javascript-format
-msgid "Light sensor: %d (0–255)"
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:656
-msgid "Light sensor not readable."
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:658
-msgid "Automatic screen brightness needs GNOME 49 or newer."
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:660
-msgid "The brightness slider still works and shifts the automatic level."
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:662
-msgid "Keyboard backlight not reachable (UPower)."
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:664
-msgid "screen"
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:664
-msgid "keyboard"
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:665
-msgid "auto"
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:702
-msgid "scroll"
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:711
-msgid "tap to click"
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:757
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:735
 msgid "media keys"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:757
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:735
 msgid "automatic"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:757
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:735
 msgid "disabled"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:778
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:756
 msgid "Setting failed"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:788
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:766
 msgid "Not authorized (polkit)."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:797
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:775
 msgid "Turning on…"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:797
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:775
 msgid "Turning off…"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:798
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:776
 msgid "Powering up the Radeon (a few seconds)…"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:798
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:776
 msgid "Powering down the Radeon…"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:800
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:778
 msgid "Radeon did not come up"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:800
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:778
 msgid "Radeon did not turn off"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:810
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:788
 msgid "Could not change the boot GPU"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:823
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:801
 msgid "Boot GPU changed"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:823
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:801
 msgid "Takes effect after the next restart."
 msgstr ""
 
@@ -569,24 +503,40 @@ msgstr ""
 msgid "General"
 msgstr ""
 
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:23
+msgid "Menu"
+msgstr ""
+
 #: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:24
+msgid "Show advanced items"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:24
+msgid "Kernel details, Radeon settings, trackpad, keyboard and diagnostics"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:29
 msgid "Follows the light sensor of the Mac."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:25
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:30
 msgid "Needs GNOME 49 or newer."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:30
-msgid "When the Radeon is on while running on battery."
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:31
+msgid "Keyboard backlight"
 msgstr ""
 
 #: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:35
+msgid "When the Radeon is on while running on battery."
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:40
 msgid ""
 "Same for every app. Chrome and Electron apps scroll a bit farther by design."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:44
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:49
 msgid "Slow movements scroll precisely, fast ones go farther."
 msgstr ""
 

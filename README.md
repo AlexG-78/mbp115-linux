@@ -17,7 +17,7 @@ hardware fixes, a patched kernel and an optional macOS-style desktop.
 | Power and thermal | sleep (S3), hibernate, SMC CPU-brake fix, fan control for Linux ≥ 7.3 |
 | Devices | Wi-Fi after sleep, FaceTime HD camera, ISO keyboard layout, light sensor |
 | Trackpad | macOS pointer curve, scroll acceleration, three-finger drag |
-| Top-bar menu | **MacBook Pro Control**: GPU, sensors, fans, trackpad, brightness, kernel updates, diagnostics |
+| Top-bar menu | **MacBook Pro Control**: status, Radeon, sensors and fans, automatic brightness; kernel, trackpad, keyboard and diagnostics as advanced items (Settings) |
 | Desktop *(optional)* | Mac keyboard (⌘ for app shortcuts, ⌃ as Control, via keyd), MacTahoe theme with blue accent, icons, cursors and sounds, boot logo and login screen, Spotlight Search |
 | Tools | `mbp115-check` system check, kernel update watcher |
 

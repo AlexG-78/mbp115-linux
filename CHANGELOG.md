@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+| Change | Why |
+|---|---|
+| Top-bar menu: simple by default (status, Radeon, sensors and fans, automatic brightness, Settings…); kernel details, Radeon settings, trackpad, clicks and gestures, keyboard and diagnostics only with "Show advanced items" in the settings | everyday use needs a calm menu; configuration and logs are rarely needed |
+| Menu with one fixed width; status texts on the right are short | turning on automatic brightness made the menu wider |
+| One "Automatic brightness" switch for screen and keyboard; the settings still set them one by one | it is used daily and was hidden in a submenu |
+| Hints only when something needs attention (SMC brake active, watcher off); no fixed explanations under the switches | less text to read |
+| Headless test `tools/panel/test/run.sh`: opens the menu in both modes and checks its width | the width bug must not come back |
+| SD card reader and external displays tested | confirmed on the reference machine |
+
 ## 1.0.0 – 2026-11-03 (initial release)
 
 Compared with a stock Ubuntu 26.10 on a MacBookPro11,5. Each line: what the kit changes, and why.

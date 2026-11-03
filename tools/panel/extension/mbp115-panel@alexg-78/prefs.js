@@ -20,6 +20,11 @@ export default class MacBookProControlPrefs extends ExtensionPreferences {
         const page = new Adw.PreferencesPage({title: _('General'), icon_name: 'preferences-system-symbolic'});
         window.add(page);
 
+        const menu = new Adw.PreferencesGroup({title: _('Menu')});
+        switchRow(menu, _('Show advanced items'), _('Kernel details, Radeon settings, trackpad, keyboard and diagnostics'),
+            PANEL_CONF, 'advanced', false);
+        page.add(menu);
+
         const light = new Adw.PreferencesGroup({title: _('Automatic brightness'),
             description: _('Follows the light sensor of the Mac.')});
         switchRow(light, _('Screen'), _('Needs GNOME 49 or newer.'), PANEL_CONF, 'auto_screen', false);

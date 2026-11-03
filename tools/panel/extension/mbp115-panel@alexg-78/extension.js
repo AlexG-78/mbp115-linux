@@ -24,7 +24,7 @@ import * as QuickSettings from 'resource:///org/gnome/shell/ui/quickSettings.js'
 
 import {Ambient, screenSupported} from './lib/ambient.js';
 import {BootGpuDialog} from './lib/dialogs.js';
-import {discover, readBattery, readFans, readLight, readRadeon, readSmcTemps} from './lib/hw.js';
+import {discover, readBattery, readFans, readRadeon, readSmcTemps} from './lib/hw.js';
 import {BIN, INPUT_CONF, LIBEXEC, PANEL_CONF, STATE_DIR, fmt, lastLines, minutes,
     readConf, readNumber, readText, run, spawn, openTerminal, writeConf} from './lib/util.js';
 import {CaptionItem, HeaderItem, InfoItem, SliderItem, StatsItem, radioGroup, setRadio, setSwitchBusy, subMenu,
@@ -109,37 +109,38 @@ class Indicator extends PanelMenu.Button {
     }
 
     // ================================================================================ menu
+    // simple: status at a glance and everyday switches; advanced (preferences): settings and diagnostics
     _buildMenu() {
         const m = this.menu;
+        m.box.add_style_class_name('mbp115-menu');   // fixed width: changing texts must not resize the menu
         this._header = new HeaderItem(this._ext.icon('mbp115-laptop-symbolic'));
         m.addMenuItem(this._header);
-        m.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
-        this._buildKernel(m);
+        this._buildKernelAction(m);
         m.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
         this._buildGraphics(m);
         m.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
         this._buildPerformance(m);
+        this._buildLight(m);
+
+        // GNOME hides a separator at the start of a section, so this one sits in the menu itself
+        this._advancedSep = new PopupMenu.PopupSeparatorMenuItem();
+        m.addMenuItem(this._advancedSep);
+        this._advanced = new PopupMenu.PopupMenuSection();
+        const a = this._advanced;
+        this._buildKernel(a);
+        this._buildRadeonSettings(a);
+        this._buildTrackpad(a);
+        this._buildTrackpadOptions(a);
+        this._buildKeyboard(a);
+        this._buildDiagnostics(a);
+        m.addMenuItem(a);
+
         m.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
-        this._buildTrackpad(m);
-        this._buildTrackpadOptions(m);
-        this._buildKeyboard(m);
-        m.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
-        this._buildDiagnostics(m);
+        m.addAction(_('Settings…'), () => this._ext.openPreferences());
     }
 
-    _buildKernel(m) {
-        this._kernelItem = subMenu(m, _('Kernel'), 'application-x-firmware-symbolic');
-        this._kinfo = {};
-        for (const [key, label] of [['running', _('Running')], ['patched', _('Patched')], ['ubuntu', _('Ubuntu')],
-            ['archive', _('Available')], ['changes', _('Changes')]]) {
-            this._kinfo[key] = new InfoItem(label);
-            this._kernelItem.menu.addMenuItem(this._kinfo[key]);
-        }
-        this._watchSwitch = new PopupMenu.PopupSwitchMenuItem(_('Update notifications'), true);
-        this._watchSwitch.connect('toggled', (_i, on) => run([`${BIN}/mbp115-kernel`, 'watch', on ? 'on' : 'off']));
-        this._kernelItem.menu.addMenuItem(this._watchSwitch);
-
-        // one action row: update available / building / restart needed / build failed
+    // one action row: update available / building / restart needed / build failed
+    _buildKernelAction(m) {
         this._kAction = new PopupMenu.PopupImageMenuItem('', 'software-update-available-symbolic');
         this._kAction.add_style_class_name('mbp115-update');
         this._kAction.connect('activate', () => this._kernelAction?.());
@@ -150,6 +151,19 @@ class Indicator extends PanelMenu.Button {
         m.addMenuItem(this._kCaption);
     }
 
+    _buildKernel(m) {
+        this._kernelItem = subMenu(m, _('Kernel'), 'system-software-install-symbolic');
+        this._kinfo = {};
+        for (const [key, label] of [['running', _('Running')], ['patched', _('Patched')], ['ubuntu', _('Ubuntu')],
+            ['archive', _('Available')], ['changes', _('Changes')]]) {
+            this._kinfo[key] = new InfoItem(label);
+            this._kernelItem.menu.addMenuItem(this._kinfo[key]);
+        }
+        this._watchSwitch = new PopupMenu.PopupSwitchMenuItem(_('Update notifications'), true);
+        this._watchSwitch.connect('toggled', (_i, on) => run([`${BIN}/mbp115-kernel`, 'watch', on ? 'on' : 'off']));
+        this._kernelItem.menu.addMenuItem(this._watchSwitch);
+    }
+
     _buildGraphics(m) {
         this._gpuSwitch = withIcon(new PopupMenu.PopupSwitchMenuItem('Radeon R9 M370X', false),
             this._ext.icon('mbp115-gpu-symbolic'));
@@ -157,7 +171,9 @@ class Indicator extends PanelMenu.Button {
         m.addMenuItem(this._gpuSwitch);
         this._gpuCaption = new CaptionItem();
         m.addMenuItem(this._gpuCaption);
+    }
 
+    _buildRadeonSettings(m) {
         this._gpuMore = subMenu(m, _('Radeon settings'), 'preferences-system-symbolic');
         this._autoOff = new PopupMenu.PopupSwitchMenuItem(_('Off at startup'), true);
         this._autoOff.connect('toggled', (_i, on) => this._privileged(['auto-off', on ? 'on' : 'off'],
@@ -203,21 +219,15 @@ class Indicator extends PanelMenu.Button {
             ['cool', _('Cool – fans start earlier')],
             ['max', _('Maximum cooling')],
         ], id => this._privileged(['fan', id], _('Could not change the fan profile'), () => this._refreshFanProfile()));
-        this._fanCaption = new CaptionItem(_('Thresholds for mbpfan; the CPU still protects itself at 100 °C.'));
-        this._sensorsItem.menu.addMenuItem(this._fanCaption);
     }
 
+    // screen and keyboard together; the preferences window sets them one by one
     _buildLight(menu) {
-        this._lightSep = new PopupMenu.PopupSeparatorMenuItem(_('Automatic brightness'));
-        menu.addMenuItem(this._lightSep);
-        this._autoScreen = new PopupMenu.PopupSwitchMenuItem(_('Screen'), false);
-        this._autoScreen.connect('toggled', (_i, on) => this._setPanelConf({auto_screen: on ? 1 : 0}));
-        this._autoKbd = new PopupMenu.PopupSwitchMenuItem(_('Keyboard backlight'), false);
-        this._autoKbd.connect('toggled', (_i, on) => this._setPanelConf({auto_kbd: on ? 1 : 0}));
-        menu.addMenuItem(this._autoScreen);
-        menu.addMenuItem(this._autoKbd);
-        this._lightCaption = new CaptionItem();
-        menu.addMenuItem(this._lightCaption);
+        this._autoLight = withIcon(new PopupMenu.PopupSwitchMenuItem(_('Automatic brightness'), false),
+            Gio.ThemedIcon.new('display-brightness-symbolic'));
+        this._autoLight.connect('toggled', (_i, on) =>
+            this._setPanelConf({auto_screen: on && screenSupported() ? 1 : 0, auto_kbd: on ? 1 : 0}));
+        menu.addMenuItem(this._autoLight);
     }
 
     _buildTrackpad(m) {
@@ -239,11 +249,10 @@ class Indicator extends PanelMenu.Button {
             this._refreshInput();
         });
         menu.addMenuItem(this._scrollAccel);
-        menu.addMenuItem(new CaptionItem(_('Same for every app: slow two-finger movements scroll precisely, fast ones go farther. Chrome and Electron apps (e.g. Claude, VS Code) scroll a bit farther by design.')));
     }
 
     _buildTrackpadOptions(m) {
-        this._tpOpt = subMenu(m, _('Clicks and gestures'), 'input-touchpad-symbolic');
+        this._tpOpt = subMenu(m, _('Clicks and gestures'), 'input-mouse-symbolic');
         const menu = this._tpOpt.menu;
         this._gsSwitches = [];
         const gsSwitch = (label, key, on = 'true', off = 'false') => {
@@ -282,9 +291,8 @@ class Indicator extends PanelMenu.Button {
     }
 
     _buildKeyboard(m) {
-        this._kbItem = subMenu(m, _('Keyboard and brightness'), 'input-keyboard-symbolic');
+        this._kbItem = subMenu(m, _('Keyboard'), 'input-keyboard-symbolic');
         const menu = this._kbItem.menu;
-        this._buildLight(menu);
         menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem(_('Function keys')));
         this._fnItems = radioGroup(menu, [
             ['1', _('Media keys first (Fn + F1 for F1)')],
@@ -345,8 +353,6 @@ class Indicator extends PanelMenu.Button {
             this._refreshSensors();
             if (this._sensorsItem.menu.isOpen)
                 this._refreshSensorList();
-            if (this._kbItem.menu.isOpen)
-                this._refreshLight();
             return GLib.SOURCE_CONTINUE;
         });
         this._sources.push(this._sensorTimer);
@@ -413,7 +419,7 @@ class Indicator extends PanelMenu.Button {
                     parts.push(`${r.mhz} MHz`);
                 this._gpuCaption.text = parts.join(' · ');
             } else {
-                this._gpuCaption.text = _('Needed for HDMI/Thunderbolt displays and games.');
+                this._gpuCaption.text = '';
             }
         }
     }
@@ -571,19 +577,14 @@ class Indicator extends PanelMenu.Button {
         else
             this._stats.set('power', _('AC'), _('Power adapter'));
 
-        let text;
-        if (prochot.out !== 'active') {
-            text = _('SMC brake watcher off – the CPU can get stuck at 800 MHz.');
-        } else {
-            const s = Object.fromEntries((brake ?? '').split(/\s+/).map(kv => kv.split('=')));
-            if (s.smc === '1' && s.ignoring === '1')
-                text = _('SMC brake stuck on – ignored by the watcher, full speed.');
-            else if (s.smc === '1')
-                text = _('SMC brake active (hot) – the CPU is slowed down.');
-            else
-                text = _('SMC brake off – full speed.');
-        }
-        this._brake.text = text;
+        // only states that need attention; a stuck brake the watcher ignores runs at full speed
+        const s = Object.fromEntries((brake ?? '').split(/\s+/).map(kv => kv.split('=')));
+        if (prochot.out !== 'active')
+            this._brake.text = _('SMC brake watcher off – the CPU can get stuck at 800 MHz.');
+        else if (s.smc === '1' && s.ignoring !== '1')
+            this._brake.text = _('SMC brake active (hot) – the CPU is slowed down.');
+        else
+            this._brake.text = '';
         // Radeon temperature/clock in the graphics caption while it is on
         if (this._gpu.on && !this._busy && !this._gpu.drivesPanel)
             this._refreshGpu();
@@ -602,8 +603,6 @@ class Indicator extends PanelMenu.Button {
                 row.value.text = `${Math.round(t.c)} °C`;
             }
         });
-        this._hottest = temps.length ? `${Math.round(temps[0].c)} °C` : '';
-        this._sensorStatus();
         this._fanRow.value.text = fans.length ? `${fans.map(f => fmt(f.now)).join(' · ')} rpm` : '–';
         const parts = [];
         if (bat?.health !== null && bat?.health !== undefined)
@@ -615,56 +614,37 @@ class Indicator extends PanelMenu.Button {
         this._batRow.value.text = parts.join(' · ') || '–';
     }
 
-    _sensorStatus() {
-        this._sensorsItem.status.text = [this._hottest, this._fanStatus].filter(Boolean).join(' · ');
-    }
-
     async _refreshFanProfile() {
         const [conf, active] = await Promise.all([readText('/etc/mbp115/mbp115.conf'),
             run(['systemctl', 'is-active', 'mbpfan.service'])]);
         if (this._destroyed)
             return;
         const fanOk = active.out === 'active';
-        for (const item of [...Object.values(this._fanItems), this._fanCaption])
+        for (const item of Object.values(this._fanItems))
             item.visible = fanOk;
         const profile = (conf ?? '').match(/^FAN_PROFILE=(\w+)/m)?.[1] ?? 'normal';
         setRadio(this._fanItems, profile);
-        this._fanStatus = fanOk ? {quiet: _('Quiet'), normal: _('Normal'), cool: _('Cool'), max: _('Maximum')}[profile] ?? '' : '';
-        this._sensorStatus();
+        this._sensorsItem.status.text = fanOk
+            ? {quiet: _('Quiet'), normal: _('Normal'), cool: _('Cool'), max: _('Maximum')}[profile] ?? '' : '';
     }
 
-    // ---- automatic brightness
+    // ---- panel.conf: automatic brightness and the menu mode
     _applyPanelConf() {
         const c = readConf(PANEL_CONF);
         this._ambient.configure({screen: c.auto_screen === '1', kbd: c.auto_kbd === '1'});
+        this._advanced.actor.visible = this._advancedSep.visible = c.advanced === '1';
+        this._refreshLight();
     }
 
     _setPanelConf(changes) {
         writeConf(PANEL_CONF, changes);
         this._applyPanelConf();
-        this._refreshLight();
     }
 
-    async _refreshLight() {
+    _refreshLight() {
         const c = readConf(PANEL_CONF);
-        const light = this._ambient.light ?? await readLight(this._hw);
-        if (this._destroyed)
-            return;
-        this._lightSep.visible = this._autoKbd.visible = this._lightCaption.visible = this._ambient.available;
-        this._autoScreen.setToggleState(c.auto_screen === '1');
-        this._autoKbd.setToggleState(c.auto_kbd === '1');
-        this._autoScreen.visible = this._ambient.available && screenSupported();
-        const lines = [light !== null ? _('Light sensor: %d (0–255)').format(light) : _('Light sensor not readable.')];
-        if (!screenSupported())
-            lines.push(_('Automatic screen brightness needs GNOME 49 or newer.'));
-        else
-            lines.push(_('The brightness slider still works and shifts the automatic level.'));
-        if (this._ambient.kbdAvailable === false)
-            lines.push(_('Keyboard backlight not reachable (UPower).'));
-        this._lightCaption.text = lines.join('\n');
-        const on = [c.auto_screen === '1' && screenSupported() ? _('screen') : null, c.auto_kbd === '1' ? _('keyboard') : null].filter(Boolean);
-        this._lightStatus = on.length ? `${_('auto')} ${on.join(' + ')}` : '';
-        this._kbStatus();
+        this._autoLight.visible = this._ambient.available;
+        this._autoLight.setToggleState(c.auto_screen === '1' || c.auto_kbd === '1');
     }
 
     // ---- trackpad
@@ -700,7 +680,6 @@ class Indicator extends PanelMenu.Button {
         this._scroll.value.text = `${fmt(scroll, 2)}×`;
         this._scrollAccel.setToggleState(conf.scroll_accel !== '0');
         this._ignoreSliders = false;
-        this._tpItem.status.text = `${curve === 'mac' ? 'macOS' : 'GNOME'} · ${_('scroll')} ${fmt(scroll, 2)}×${conf.scroll_accel !== '0' ? ' ↗' : ''}`;
 
         this._drag.setToggleState(conf.drag3 !== '0');
         for (const item of this._gsSwitches)
@@ -709,7 +688,6 @@ class Indicator extends PanelMenu.Button {
             const cm = this._tp.get_string('click-method');
             setRadio(this._clickItems, cm === 'areas' ? 'areas' : 'fingers');
         }
-        this._tpOpt.status.text = this._tp.get_boolean('tap-to-click') ? _('tap to click') : '';
     }
 
     _sliderChanged(which) {
@@ -754,12 +732,7 @@ class Indicator extends PanelMenu.Button {
         setRadio(this._fnItems, fn);
         const on = this._launchPairs().every(([key, sym]) => this._keys.get_strv(key).includes(sym));
         this._launchKeys.setToggleState(on);
-        this._fnStatus = {1: _('media keys'), 2: 'F1–F12', 3: _('automatic'), 0: _('disabled')}[fn] ?? '';
-        this._kbStatus();
-    }
-
-    _kbStatus() {
-        this._kbItem.status.text = [this._fnStatus, this._lightStatus].filter(Boolean).join(' · ');
+        this._kbItem.status.text = {1: _('media keys'), 2: 'F1–F12', 3: _('automatic'), 0: _('disabled')}[fn] ?? '';
     }
 
     _launchPairs() {   // F4 belongs to Spotlight Search (its own app view) while that extension is enabled

@@ -1,0 +1,28 @@
+#!/bin/bash
+# Headless test for the top-bar menu: a throwaway GNOME Shell 51 on a virtual monitor with its own config
+# opens the menu in simple and advanced mode, checks that its width never changes, saves screenshots to out/.
+# Reads the real sysfs of this Mac; changes nothing outside its temporary directories.
+set -euo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+ext=mbp115-panel@alexg-78 test_ext=mbp115-panel-test@alexg-78
+out=$here/out
+# short paths: the Wayland and ibus sockets live below these dirs and must stay under 108 bytes
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/p.XXXX")
+trap 'rm -rf "$tmp" 2>/dev/null || true' EXIT
+rm -rf "$out"; mkdir -p "$out" "$tmp/d/gnome-shell/extensions" "$tmp/c" "$tmp/k" "$tmp/r"; chmod 700 "$tmp/r"
+cp -r "$here/../extension/$ext" "$here/$test_ext" "$tmp/d/gnome-shell/extensions/"
+export XDG_DATA_HOME=$tmp/d XDG_CONFIG_HOME=$tmp/c XDG_CACHE_HOME=$tmp/k XDG_RUNTIME_DIR=$tmp/r PANEL_TEST_OUT=$out
+# Ubuntu 26.10's uutils timeout aborts under a headless shell, so GNU's is preferred
+dbus-run-session -- bash -c "
+    gsettings set org.gnome.shell enabled-extensions \"['$test_ext', '$ext']\"
+    gsettings set org.gnome.shell disable-user-extensions false
+    gsettings set org.gnome.shell welcome-dialog-last-shown-version '999'
+    gsettings set org.gnome.desktop.interface color-scheme prefer-dark
+    $(command -v gnutimeout || echo timeout) 60 gnome-shell --headless --wayland --no-x11 --virtual-monitor 1440x900
+" >"$out/shell.log" 2>&1 || true
+bad='JS ERROR|JS WARNING|\(gnome-shell:[0-9]+\): [A-Za-z -]*CRITICAL|mbp115-panel.*(error|warning)'
+grep -E "PANEL-TEST|$bad" "$out/shell.log" || true
+if grep -qE "$bad" "$out/shell.log" || ! grep -q 'PANEL-TEST PASS' "$out/shell.log"; then
+    echo "FAILED, full log: $out/shell.log"; exit 1
+fi
+echo "PASSED, screenshots in $out"

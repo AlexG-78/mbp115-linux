@@ -48,3 +48,6 @@
 .mbp115-slider-value { min-width: 3.2em; font-feature-settings: "tnum"; }
 
 .mbp115-sub-status { font-size: 0.9em; padding-right: 4px; }
+
+/* one width for every state: texts that change must not resize the menu */
+.mbp115-menu { width: 25em; }
