@@ -5,7 +5,6 @@ import Pango from 'gi://Pango';
 import St from 'gi://St';
 
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
-import {Slider} from 'resource:///org/gnome/shell/ui/slider.js';
 
 import {vbox} from './util.js';
 
@@ -30,8 +29,9 @@ class HeaderItem extends PopupMenu.PopupBaseMenuItem {
         this.add_child(this.pill);
     }
 
-    setPill(text, kind) {
+    setPill(text, kind) {   // shown only for something that needs attention
         this.pill.text = text;
+        this.pill.visible = Boolean(text);
         for (const k of ['ok', 'warn', 'info', 'bad'])
             this.pill[k === kind ? 'add_style_class_name' : 'remove_style_class_name'](`mbp115-pill-${k}`);
     }
@@ -96,21 +96,6 @@ class StatsItem extends PopupMenu.PopupBaseMenuItem {
         this._values[key].text = text;
         if (caption !== null)
             this._captions[key].text = caption;
-    }
-});
-
-export const SliderItem = GObject.registerClass(
-class SliderItem extends PopupMenu.PopupBaseMenuItem {
-    _init(label) {
-        super._init({activate: false, style_class: 'mbp115-slider-item'});
-        this.label = new St.Label({text: label, y_align: Clutter.ActorAlign.CENTER, style_class: 'mbp115-slider-label'});
-        this.add_child(this.label);
-        this.slider = new Slider(0.5);
-        this.slider.x_expand = true;
-        this.slider.accessible_name = label;
-        this.add_child(this.slider);
-        this.value = new St.Label({text: '', y_align: Clutter.ActorAlign.CENTER, style_class: 'mbp115-slider-value'});
-        this.add_child(this.value);
     }
 });
 

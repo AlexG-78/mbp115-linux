@@ -1,7 +1,7 @@
 {
   "uuid": "mbp115-panel@alexg-78",
   "name": "MacBook Pro Control",
-  "description": "A top-bar menu for MacBook Pro hardware on Linux: Intel/Radeon GPU and Radeon power (also as a Quick Settings tile), CPU and fan sensors with fan profiles, automatic screen and keyboard brightness from the light sensor, trackpad and keyboard options, and kernel update status. Hardware actions use small helper tools that are installed together with the extension.",
+  "description": "A top-bar menu for MacBook Pro hardware on Linux, like a macOS menu extra: CPU, temperature, fans and power at a glance, fan profiles, the discrete Radeon GPU on or off (also as a Quick Settings tile) and automatic screen and keyboard brightness from the light sensor. Hold Alt while opening for details. The settings window holds the startup GPU, trackpad, function keys, kernel updates and diagnostics. Hardware actions use small helper tools that are installed together with the extension.",
   "url": "https://github.com/AlexG-78/mbp115-linux",
   "shell-version": [
     "50",

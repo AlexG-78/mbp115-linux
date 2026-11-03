@@ -16,7 +16,7 @@
 #   mbpfan    fan control that understands the Linux >= 7.3 applesmc interface
 #   prochot   watcher that stops the SMC from pinning the CPU to 800 MHz
 #   touchpad  macOS-like pointer curve, scroll factor, 3-finger drag (log out/in afterwards)
-#   panel     top-bar menu: kernel status/updates, Radeon on/off, sensors, trackpad, Fn keys (log out/in)
+#   panel     top-bar menu: sensors, fans, Radeon, brightness, kernel updates; settings window (log out/in)
 #   keys      Mac keyboard via keyd (⌘C/⌘V, ⌃ as Control) and shortcuts (⇧⌘3/4/5, ⌘Space, ⌃⌘Q); lists them, always asks  [optional]
 #   theme     macOS look: MacTahoe theme, icons, cursors, elementary sounds; lists it and always asks  [optional]
 #   login     Mac-like boot logo (Plymouth) and login screen picture (GDM); lists it and always asks  [optional]
@@ -309,7 +309,7 @@ describe() {
         mbpfan) echo "fan control for the Linux >= 7.3 applesmc interface" ;;
         prochot) echo "stop the SMC from pinning the CPU to 800 MHz" ;;
         touchpad) echo "macOS-like pointer curve, scroll factor, 3-finger drag" ;;
-        panel) echo "top-bar menu: kernel, Radeon on/off, sensors, trackpad, Fn keys" ;;
+        panel) echo "top-bar menu: sensors, fans, Radeon, brightness; settings window" ;;
         keys) echo "Mac keyboard (keyd: ⌘C/⌘V, ⌃ as Control) and shortcuts: screenshots, Spotlight, Spaces, lock" ;;
         spotlight) echo "Spotlight Search on ⌘Space: apps, files, settings, actions, calculator" ;;
         theme) echo "macOS look: MacTahoe theme, icons, cursors, sounds (+ Inter, Magic Lamp, Blur my Shell)" ;;

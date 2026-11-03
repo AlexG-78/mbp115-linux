@@ -66,19 +66,35 @@ export default class TestExtension extends Extension {
         if (!ind)
             throw new Error('indicator missing');
         ind.menu.open(false);
-        await this._state('simple', ind);
-        if (ind._advanced.actor.visible)
-            this._fail('advanced items visible in simple mode');
+        await this._state('menu', ind);
         ind._setPanelConf({auto_screen: 1});   // screen only: the keyboard light is the real one (UPower)
-        await this._state('simple-auto-brightness', ind);
-        ind._setPanelConf({advanced: 1});
-        await this._state('advanced', ind);
-        if (!ind._advanced.actor.visible)
-            this._fail('advanced items hidden in advanced mode');
-        for (const [name, item] of [['trackpad', ind._tpItem], ['keyboard', ind._kbItem], ['kernel', ind._kernelItem]]) {
-            item.setSubmenuShown(true);
-            await this._state(`advanced-${name}`, ind);
-            item.setSubmenuShown(false);
+        await this._state('menu-auto-brightness', ind);
+        ind.showDetails(true);                 // what Option (Alt) shows while opening
+        await this._state('menu-details', ind);
+        ind.showDetails(false);
+        ind._sensorsItem.setSubmenuShown(true);
+        await this._state('menu-sensors', ind);
+        ind.menu.close(false);
+        const conf = new TextDecoder().decode(GLib.file_get_contents(`${GLib.get_user_config_dir()}/mbp115/panel.conf`)[1]);
+        console.log(`PANEL-TEST panel.conf: ${conf.trim().split('\n').join(' ')}`);
+
+        // the settings window, one screenshot per page (it opens on the page saved last)
+        for (const page of ['general', 'graphics', 'trackpad', 'keyboard', 'updates', 'diagnostics']) {
+            ind._setPanelConf({prefs_page: page});
+            Main.extensionManager.openExtensionPrefs(UUID, '', {});
+            let win = null;
+            for (let i = 0; i < 40 && !win; i++) {
+                await wait(250);
+                win = global.get_window_actors().map(a => a.meta_window).find(w => /MacBook Pro Control/.test(w.get_title() ?? ''));
+            }
+            if (!win) {
+                this._fail(`settings window for ${page} did not open`);
+                continue;
+            }
+            await wait(1500);
+            await this._shot(`settings-${page}`);
+            win.delete(global.get_current_time());
+            await wait(800);
         }
     }
 }
