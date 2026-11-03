@@ -38,7 +38,8 @@ hardware fixes, a patched kernel and an optional macOS-style desktop.
 | Wi-Fi, audio, camera | ✅ |
 | Keyboard light, brightness, light sensor | ✅ |
 | Bluetooth | ✅ · 🔍 after sleep |
-| SD reader, Thunderbolt, external displays | 🔍 |
+| SD reader, external displays | ✅ |
+| Thunderbolt devices | 🔍 |
 
 ✅ tested · 🔍 not tested yet
 
