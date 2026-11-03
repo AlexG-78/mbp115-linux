@@ -9,6 +9,8 @@
 #   elementary sound theme                     (elementary, Unlicense etc.) ~/.local/share/sounds/elementary
 #   User Themes extension if missing; optional, each asked separately: Inter font, Magic Lamp, Blur my Shell
 # The light or dark variant follows the GNOME style, also when it changes later (user service mbp115-appearance).
+# Slim title bars (compact-gtk.css) and compact Quick Settings (compact-shell.css) go as a marked block at the end of
+#   the GTK 3/4 user stylesheets and MacTahoe's gnome-shell.css; remove takes them out again.
 # Previous settings and ~/.config/gtk-4.0 are saved in ~/.config/mbp115/theme.backup/ on the first install.
 set -uo pipefail
 GTK_REPO=https://github.com/vinceliuice/MacTahoe-gtk-theme   GTK_REV=1e45e19f510edb8cde18fa84d6cd5319f60b086b   # 2026-09-28
@@ -64,7 +66,25 @@ ext_get() {   # ext_get <uuid> <schema> <key>
 preset() {   # preset <dconf path> <backup name>: keep the user's values once, before the kit changes them
     [ -e "$B/$2.dconf" ] || dconf dump "$1" > "$B/$2.dconf"
 }
-applied() {
+compact_files() {   # kit stylesheet and the file it is appended to (MacTahoe owns the shell and GTK 4 ones)
+    echo "$here/compact-gtk.css $HOME/.config/gtk-3.0/gtk.css"
+    echo "$here/compact-gtk.css $(readlink -f "$HOME/.config/gtk-4.0/gtk.css")"
+    local v; for v in Light Dark; do echo "$here/compact-shell.css $HOME/.themes/MacTahoe-$v/gnome-shell/gnome-shell.css"; done
+}
+BLOCK='\|^/\* mbp115-compact begin|,\|^/\* mbp115-compact end|'
+compact() {   # compact add|del|ok: slim title bars and compact Quick Settings, a marked block at the end of each file
+    local css f
+    while read -r css f; do
+        case $1 in
+            ok)  [ "$(sed -n "${BLOCK}p" "$f" 2>/dev/null | sed '1d;$d')" = "$(cat "$css")" ] || return 1 ;;
+            del) [ -f "$f" ] || continue; sed -i "${BLOCK}d" "$f"; [ -n "$(tr -d '[:space:]' < "$f")" ] || rm -f "$f" ;;
+            add) [ -f "$f" ] && sed -i "${BLOCK}d" "$f"; mkdir -p "${f%/*}"
+                 [ -s "$f" ] && [ -n "$(tail -c1 "$f")" ] && echo >> "$f"   # the marker must start a line
+                 printf '/* mbp115-compact begin */\n%s\n/* mbp115-compact end */\n' "$(cat "$css")" >> "$f" ;;
+        esac
+    done < <(compact_files)
+}
+look_ok() {
     [ "$(gsettings get $IF gtk-theme)" = "'MacTahoe-$V'" ] && [[ $(gsettings get $IF icon-theme) == "'MacTahoe"* ]] \
         && [ "$(gsettings get $IF cursor-theme)" = "'MacTahoe-cursors'" ] && [ "$(ut get)" = "'MacTahoe-$V'" ] \
         && [ ! -e "$HOME/.local/share/icons/$ICONS/places/16/folder.svg" ] \
@@ -72,16 +92,26 @@ applied() {
         && [ "$(ext_get "$BLUR" org.gnome.shell.extensions.blur-my-shell.popup preserve-shell-theme || echo true)" = true ] \
         && cmp -s "$here/mbp115-appearance" "$FOLLOW" && systemctl --user is-active -q mbp115-appearance
 }
+applied() { look_ok && compact ok; }
+compact_apply() {   # the User Themes extension reloads the shell theme when its name changes
+    compact add
+    local t; t=$(ut get) && ut set "''" && ut set "$(tr -d "'" <<< "$t")"
+}
 
 case ${1:-install} in
   install)
     applied && { echo "The macOS theme is already installed."; exit 0; }
+    if look_ok; then   # installed before slim title bars and compact Quick Settings came in: add only those
+        compact_apply && echo "Added slim title bars and compact Quick Settings (apps pick them up after a restart)."
+        exit 0
+    fi
     cat <<TXT
 This installs a macOS look (variant: $V, follows your light/dark style) for your user:
    GTK and libadwaita apps, top bar   MacTahoe-$V (also writes ~/.config/gtk-4.0)
    icons / cursors                    $ICONS / MacTahoe-cursors
    system sounds                      elementary
    accent colour                      blue, like macOS
+   title bars, Quick Settings         slimmer and more compact, like macOS
    light/dark switch                  a small user service swaps the MacTahoe variant when the style changes
    shell themes                       User Themes extension (installed from extensions.gnome.org if missing)
    Blur my Shell, if present          keeps the theme's look in menus and dialogs (popup blur stays)
@@ -164,6 +194,7 @@ TXT
     # Quick Settings' Dark Style only sets color-scheme; MacTahoe's GTK 3, shell and icon themes are fixed variants
     install -Dm755 "$here/mbp115-appearance" "$FOLLOW" && install -Dm644 "$here/mbp115-appearance.service" "$FOLLOW_UNIT"
     systemctl --user daemon-reload && systemctl --user enable -q mbp115-appearance && systemctl --user restart mbp115-appearance
+    compact_apply
     applied && echo "Done. Open apps pick up the new look after a restart; the top bar changes right away." \
         || { echo "Theme files are installed, but not all settings took effect (see above)."; exit 1; }
     ;;
@@ -171,6 +202,7 @@ TXT
     [ -d "$B" ] || { echo "No backup ($B) - nothing to restore."; exit 0; }
     systemctl --user disable -q --now mbp115-appearance 2>/dev/null; rm -f "$FOLLOW" "$FOLLOW_UNIT"
     systemctl --user daemon-reload
+    compact del
     while read -r s k v; do gsettings set "$s" "$k" "$v"; done < "$B/settings"
     [ -s "$B/user-theme" ] && ut set "$(tr -d "'" < "$B/user-theme")"
     rm -rf "$HOME/.config/gtk-4.0/"{gtk.css,gtk-dark.css,gtk-Light.css,gtk-Dark.css,assets,windows-assets}
