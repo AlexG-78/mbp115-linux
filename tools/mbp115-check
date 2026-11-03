@@ -125,6 +125,8 @@ logs() {
             bad "failed units: $(echo "$f" | awk '{print $1}' | tr '\n' ' ')"
             grep -q livepatch <<<"$f" && info "  livepatch: not available for interim releases or self-built kernels - sudo snap remove canonical-livepatch"
             grep -q fwupd-refresh <<<"$f" && info "  fwupd-refresh: firmware metadata download failed (often no network yet) - retry: sudo systemctl start fwupd-refresh"
+            grep -q logrotate <<<"$f" && cmp -s /etc/logrotate.d/cloud-init /etc/logrotate.d/cloud-init-base \
+                && info "  logrotate: /etc/logrotate.d/cloud-init is an obsolete copy of cloud-init-base from the release upgrade - sudo mv /etc/logrotate.d/cloud-init /etc/logrotate.d/cloud-init.dpkg-old && sudo systemctl start logrotate"
         else ok "no failed systemd units"; fi
     fi
     if have coredumpctl; then

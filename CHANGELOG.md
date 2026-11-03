@@ -10,6 +10,7 @@
 | Hints only when something needs attention (SMC brake active, watcher off); no fixed explanations under the switches | less text to read |
 | Headless test `tools/panel/test/run.sh`: opens the menu in both modes and checks its width | the width bug must not come back |
 | SD card reader and external displays tested | confirmed on the reference machine |
+| `mbp115-check` explains a failed logrotate and the base step sets the duplicate `logrotate.d/cloud-init` aside | the release upgrade leaves the obsolete file next to `cloud-init-base`, and logrotate fails on the duplicate |
 
 ## 1.0.0 – 2026-11-03 (initial release)
 

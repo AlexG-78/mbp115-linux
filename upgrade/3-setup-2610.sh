@@ -86,6 +86,11 @@ echo facetimehd > /etc/modules-load.d/facetimehd.conf
 echo 'blacklist bdc_pci' > /etc/modprobe.d/facetimehd-blacklist.conf
 ls /lib/firmware/facetimehd/
 
+echo "== Release-upgrade leftovers"
+# dpkg keeps the obsolete conffile logrotate.d/cloud-init next to its successor cloud-init-base; logrotate fails on the duplicate
+cmp -s /etc/logrotate.d/cloud-init /etc/logrotate.d/cloud-init-base \
+    && mv /etc/logrotate.d/cloud-init /etc/logrotate.d/cloud-init.dpkg-old && echo "   logrotate.d/cloud-init set aside (duplicate)"
+
 echo "== Update the sleep guard"
 bash "$KIT/guard/install.sh"
 
