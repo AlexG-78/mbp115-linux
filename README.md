@@ -149,6 +149,6 @@ parts ([AlexG-78/maclike-trackpad](https://github.com/AlexG-78/maclike-trackpad)
 used here only to name the hardware and the behavior imitated. Not affiliated with or endorsed by Apple. No Apple
 software, logos, fonts, wallpapers or sounds are included.
 
-**Changes:** [CHANGELOG.md](CHANGELOG.md) lists what the kit changes and why.
+**Changes:** [CHANGELOG.md](CHANGELOG.md).
 
 Tested on a MacBookPro11,5 (i7-4870HQ, 16 GB, firmware 476.0.0.0.0), Ubuntu 26.10, GNOME 51, kernel 7.3.0-10-mbp.
