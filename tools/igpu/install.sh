@@ -14,6 +14,9 @@ case ${1:-install} in
     install -Dm644 "$here/61-mbp115-mutter-primary.rules" /etc/udev/rules.d/61-mbp115-mutter-primary.rules
     udevadm control --reload            # no trigger: rules apply at the next boot (a trigger disrupts the running session)
     /usr/local/sbin/mbp115-gpu amd-edp-off || true
+    # installs switched before "mbp115-gpu igpu" recorded the choice: an Intel boot means Intel was chosen
+    [ -e /etc/mbp115/boot-gpu ] || [ "$(cat /sys/bus/pci/devices/0000:00:02.0/boot_vga 2>/dev/null)" != 1 ] \
+        || { mkdir -p /etc/mbp115 && echo intel > /etc/mbp115/boot-gpu; }
     systemctl daemon-reload
     systemctl enable mbp115-gpu-rescue.service
     /usr/local/sbin/mbp115-gpu status
@@ -23,7 +26,7 @@ case ${1:-install} in
     ;;
   remove)
     systemctl disable mbp115-gpu-rescue.service mbp115-dgpu-off.service 2>/dev/null || true
-    rm -f /usr/local/sbin/mbp115-gpu /etc/systemd/system/mbp115-gpu-rescue.service /etc/systemd/system/mbp115-dgpu-off.service /usr/lib/systemd/system-sleep/61-mbp115-dgpu /etc/udev/rules.d/61-mbp115-mutter-primary.rules
+    rm -f /usr/local/sbin/mbp115-gpu /etc/mbp115/boot-gpu /etc/systemd/system/mbp115-gpu-rescue.service /etc/systemd/system/mbp115-dgpu-off.service /usr/lib/systemd/system-sleep/61-mbp115-dgpu /etc/udev/rules.d/61-mbp115-mutter-primary.rules
     udevadm control --reload
     systemctl daemon-reload
     echo "removed"

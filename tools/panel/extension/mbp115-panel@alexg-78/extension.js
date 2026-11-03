@@ -4,6 +4,7 @@
 // set once (the preferences window). Hold Option (Alt) while opening for details, like Option-click on Wi-Fi.
 // Hints appear only when something needs attention. Root actions go through pkexec:
 //   /usr/local/libexec/mbp115/mbp115-ctl      fixed commands, no password for the active local user
+//   /usr/local/libexec/mbp115/mbp115-bootgpu  startup GPU, asks for an administrator password
 // Reads are sysfs files (async); sensors are polled only while the menu is open.
 
 import Clutter from 'gi://Clutter';
@@ -28,6 +29,7 @@ import {CaptionItem, HeaderItem, InfoItem, StatsItem, radioGroup, setRadio, setS
     withIcon} from './lib/widgets.js';
 
 const CTL = `${LIBEXEC}/mbp115-ctl`;
+const BOOTGPU = `${LIBEXEC}/mbp115-bootgpu`;
 const KERNEL_EVERY = 30 * 60;           // seconds between kernel update checks
 const RADEON_WARN_AFTER = 10 * 60;      // seconds on battery with the Radeon on before a hint
 const BUILD_PHASES = ['prepare', 'build', 'install'];
@@ -245,8 +247,9 @@ class Indicator extends PanelMenu.Button {
             this._gpuCaption.text = '';
             return;
         }
-        const [state, bootVga, krel] = await Promise.all([
-            readText(`${hw.dgpu}/power_state`), readText(`${hw.dgpu}/boot_vga`), readText('/proc/sys/kernel/osrelease')]);
+        const [state, bootVga, krel, chosen] = await Promise.all([
+            readText(`${hw.dgpu}/power_state`), readText(`${hw.dgpu}/boot_vga`), readText('/proc/sys/kernel/osrelease'),
+            readText('/etc/mbp115/boot-gpu')]);
         if (this._destroyed)
             return;
         const patches = (await readText(`/etc/mbp115/patches-${krel}`)) ?? '';
@@ -258,7 +261,12 @@ class Indicator extends PanelMenu.Button {
         this._gpuSwitch.setToggleState(g.on);
         if (g.drivesPanel) {
             setSwitchBusy(this._gpuSwitch, _('Screen'));
-            this._gpuCaption.text = _('Drives the screen (chosen at startup).');
+            // Intel was chosen (mbp115-gpu igpu), but macOS or an NVRAM reset set the firmware back to the Radeon
+            const reset = chosen === 'intel';
+            this._gpuCaption.text = reset ? _('Started on the Radeon: macOS or an NVRAM reset changed the startup GPU.')
+                : _('Drives the screen (chosen at startup).');
+            if (reset)
+                this._warnBootReset();
         } else if (!g.on && !g.canOn) {
             setSwitchBusy(this._gpuSwitch, _('Off'));
             this._gpuCaption.text = _('Turning it on needs the patched kernel.');
@@ -537,6 +545,25 @@ class Indicator extends PanelMenu.Button {
         this._busy = false;
         if (!this._destroyed)
             this._refreshGpu();
+    }
+
+    _warnBootReset() {
+        if (this._bootResetWarned)
+            return;
+        this._bootResetWarned = true;
+        this._notify(_('Started on the Radeon'),
+            _('macOS or an NVRAM reset changed the startup GPU. The Mac runs warmer and shorter on battery.'),
+            [[_('Start on Intel'), () => this._bootIntel()]]);
+    }
+
+    async _bootIntel() {
+        const r = await run(['pkexec', BOOTGPU, 'igpu']);
+        if (this._destroyed || r.status === 126)
+            return;
+        if (r.ok)
+            this._notify(_('Startup GPU: Intel'), _('Takes effect after the next restart.'));
+        else
+            this._notify(_('Startup GPU not changed'), r.status === 127 ? _('Not authorized (polkit).') : lastLines(r.out));
     }
 
     _notify(title, body, actions = []) {

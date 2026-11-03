@@ -114,6 +114,7 @@ sudo bash ubuntu/build-kernel-mbp115.sh remove   # patched kernel (boot the -gen
 | GRUB is black too | NVRAM reset: Cmd+Option+P+R at power-on, then Option → "EFI Boot" |
 | Login hangs after the trackpad step | Ctrl+Alt+F3, `touch ~/.config/mbp115/input.disable`, Ctrl+Alt+F1 |
 | Patched kernel misbehaves | GRUB → Advanced options → `-generic` kernel |
+| Starts on the Radeon after using macOS | macOS resets the startup GPU: "Start on Intel" in the menu's notification or `./setup.sh --only igpu`, then restart |
 | Battery drains fast at idle | `top`: gnome-shell above a few % means an extension keeps redrawing (seen: Weather O'Clock without a location) |
 | Other | issue with the report of `mbp115-check` (check it for private data first) |
 

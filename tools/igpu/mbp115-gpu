@@ -12,6 +12,8 @@
 #   mbp115-gpu [status]     show state
 #   mbp115-gpu igpu         Intel from the next boot on (Radeon stays on for games/external monitors)
 #   mbp115-gpu dgpu         Radeon again from the next boot on
+#                           (both record the choice in /etc/mbp115/boot-gpu: macOS sets the firmware back to the
+#                           Radeon, and the top-bar menu offers to switch back when the boot differs from it)
 #   mbp115-gpu off          power off the Radeon in Intel mode (until the next reboot)
 #   mbp115-gpu auto-off on|off      power off the Radeon at every boot in Intel mode (service mbp115-dgpu-off)
 #   mbp115-gpu reboot-with-radeon   reboot once WITH the Radeon (games, external monitor); auto-off stays enabled
@@ -178,12 +180,14 @@ case ${1:-status} in
         need_root; need_model
         echo "Checks:"; precheck || { echo "Aborted: fix the marked items first."; exit 1; }
         pref_set 1 || { echo "Writing the firmware variable failed"; exit 1; }
+        mkdir -p "$R/etc/mbp115" && echo intel > "$R/etc/mbp115/boot-gpu"
         echo "Firmware setting: Intel. Takes effect after the next reboot."
         echo "Emergency: GRUB menu -> e -> append mbp115.gpu=dgpu to the linux line -> F10"
         ;;
     dgpu)
         need_root
         pref_set 0 || { echo "Writing the firmware variable failed"; exit 1; }
+        mkdir -p "$R/etc/mbp115" && echo radeon > "$R/etc/mbp115/boot-gpu"
         echo "Firmware setting: Radeon. Takes effect after the next reboot."
         ;;
     off)

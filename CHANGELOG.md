@@ -11,6 +11,7 @@ Update with `./setup.sh`; the top-bar menu needs one log-out.
 - `base`: sleep with the lid open works: the Mac no longer wakes up again after 3 s; a key press or a trackpad click wakes it. `mbp115-check --sleep` now reports a wake-up that comes too early.
 - `igpu`: no udev warning at boot any more (the GPU clock rule skips the early framebuffer device).
 - `base`: turns off the NMI watchdog (`/etc/sysctl.d/60-mbp115-power.conf`); idle on battery 0.5-1.6 W less in our measurements.
+- After a macOS session the Mac starts on the Radeon again (macOS resets the startup GPU). The menu now says so once and offers "Start on Intel"; `mbp115-gpu igpu|dgpu` records the choice for that.
 - `panel`: notifications no longer turn the locked screen back on (GNOME does that for every one); they wait in the notification list until you unlock. On the lock screen GNOME plays no notification sound anyway.
 
 ## 1.0.0 – 2026-11-03
