@@ -14,7 +14,7 @@ hardware fixes, a patched kernel and an optional macOS-style desktop.
 |---|---|
 | Kernel | Ubuntu kernel plus 4 patches: Radeon resume from sleep, faster wake-up, Radeon power-on, cursor |
 | Graphics | desktop on the Intel Iris Pro, Radeon R9 M370X on demand, boot GPU switch |
-| Power and thermal | sleep (S3), hibernate, SMC CPU-brake fix, fan control for Linux ≥ 7.3 |
+| Power and thermal | sleep (S3) with the lid closed or open, hibernate, SMC CPU-brake fix, fan control for Linux ≥ 7.3, lower idle power |
 | Devices | Wi-Fi after sleep, FaceTime HD camera, ISO keyboard layout, light sensor |
 | Trackpad | macOS pointer curve, scroll acceleration, three-finger drag |
 | Top-bar menu | **MacBook Pro Control**: sensors, fans, Radeon and automatic brightness at a glance; a settings window for startup GPU, trackpad, keys, kernel updates and diagnostics |
@@ -77,7 +77,7 @@ Each step asks before it runs. `--status` and `--dry-run` change nothing; more o
 | `theme` ° | MacTahoe theme, icons, cursors, sounds, blue accent; follows light/dark style | – |
 | `login` ° | boot logo with progress bar (Plymouth), login screen with your desktop picture (GDM) | reboot |
 | `spotlight` ° | Spotlight Search (⌘Space, F4) | log out |
-| `igpu` ° | boot on the Intel GPU | reboot |
+| `igpu` ° | boot on the Intel GPU; GPU clock floor for smooth scrolling | reboot |
 | `dgpu-off` ° | Radeon off at boot | – |
 | `lookfeel` ° | saved look & feel profile (skipped until `tools/lookfeel/profile/` exists) | log out |
 | `check` | system check | – |
@@ -88,7 +88,7 @@ Each step asks before it runs. `--status` and `--dry-run` change nothing; more o
 
 | Command | Purpose |
 |---|---|
-| `mbp115-check` | system check |
+| `mbp115-check` | system check; `--sleep` / `--hibernate` test sleep and wake-up |
 | `sudo mbp115-gpu status\|on\|off` | Radeon power |
 | `sudo mbp115-gpu igpu\|dgpu` | boot GPU (next reboot) |
 | `mbp115-touchpad` | trackpad settings |
@@ -102,7 +102,7 @@ Each step asks before it runs. `--status` and `--dry-run` change nothing; more o
 ```bash
 bash tools/<module>/install.sh remove            # spotlight, theme, login, keys (incl. keyd), panel, input
 sudo bash tools/<module>/install.sh remove       # igpu, prochot, mbpfan-hwmon, kernel
-sudo bash guard/install.sh remove                # sleep guard, ISO keyboard fix
+sudo bash guard/install.sh remove                # sleep guard and lid fix, ISO keyboard fix, NMI watchdog setting
 sudo bash ubuntu/build-kernel-mbp115.sh remove   # patched kernel (boot the -generic kernel first)
 ```
 
@@ -114,6 +114,7 @@ sudo bash ubuntu/build-kernel-mbp115.sh remove   # patched kernel (boot the -gen
 | GRUB is black too | NVRAM reset: Cmd+Option+P+R at power-on, then Option → "EFI Boot" |
 | Login hangs after the trackpad step | Ctrl+Alt+F3, `touch ~/.config/mbp115/input.disable`, Ctrl+Alt+F1 |
 | Patched kernel misbehaves | GRUB → Advanced options → `-generic` kernel |
+| Battery drains fast at idle | `top`: gnome-shell above a few % means an extension keeps redrawing (seen: Weather O'Clock without a location) |
 | Other | issue with the report of `mbp115-check` (check it for private data first) |
 
 ## Credits and licenses
