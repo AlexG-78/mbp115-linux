@@ -9,6 +9,7 @@ Update with `./setup.sh`; the top-bar menu needs one log-out.
 - `theme`: MacTahoe follows the Dark Style switch (light and dark variant for apps, top bar and icons).
 - `base`: sets the duplicate `/etc/logrotate.d/cloud-init` left by the release upgrade aside, so logrotate runs again.
 - `base`: sleep with the lid open works: the Mac no longer wakes up again after 3 s; a key press or a trackpad click wakes it. `mbp115-check --sleep` now reports a wake-up that comes too early.
+- `panel`: notifications no longer turn the locked screen back on (GNOME does that for every one); they wait in the notification list until you unlock. On the lock screen GNOME plays no notification sound anyway.
 
 ## 1.0.0 – 2026-11-03
 

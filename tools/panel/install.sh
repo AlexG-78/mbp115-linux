@@ -53,11 +53,15 @@ case ${1:-install} in
             *) gsettings set org.gnome.shell.keybindings "$key" "${cur%]}, '$sym']" ;;
         esac
     done
+    # GNOME 51 turns the display back on for every notification while locked (unlockDialog.js
+    # _wakeUpScreenForSource); it plays no sound there anyway. Hidden there, they wait in the list until unlock.
+    gsettings set org.gnome.desktop.notifications show-in-lock-screen false
     cat <<TXT
 
 Done. Log out once and back in: a laptop icon appears in the top bar.
 F3 (Mission Control) opens the overview, F4 (Launchpad) all apps - with "F1-F12 first": Fn + F3 / Fn + F4.
 Radeon on/off and the Fn key mode work without a password for the user at the machine (polkit).
+Notifications no longer turn on the locked screen; they wait in the notification list until you unlock.
 TXT
     ;;
   remove)
@@ -72,6 +76,7 @@ TXT
         key=${kv%%:*}; sym=${kv#*:}; cur=$(gsettings get org.gnome.shell.keybindings "$key")
         gsettings set org.gnome.shell.keybindings "$key" "$(echo "$cur" | sed "s/, '$sym'//; s/'$sym', //; s/'$sym'//; s/^@as //")"
     done
+    gsettings reset org.gnome.desktop.notifications show-in-lock-screen
     echo "removed (log out and back in to drop the icon)"
     ;;
   *) echo "Usage: $0 [install|remove]"; exit 2 ;;
