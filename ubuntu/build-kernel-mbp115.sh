@@ -144,7 +144,8 @@ install_kernel() {
     echo "    patches in $KREL: $(tr '\n' ' ' < "/etc/mbp115/patches-$KREL")"
     echo "=== Checks"
     dkms status 2>/dev/null | grep "$KREL" || echo "NOTE: no DKMS module built for $KREL (facetimehd camera?)"
-    lsinitramfs "/boot/initrd.img-$KREL" | grep -cE '/(amdgpu|radeon|i915)\.ko' | sed 's/^/GPU drivers in initramfs: /'
+    # information only (Ubuntu 26.10 ships none, the stock kernel neither); grep -c exits 1 on 0, fatal under pipefail
+    echo "GPU drivers in initramfs: $(lsinitramfs "/boot/initrd.img-$KREL" | grep -cE '/(amdgpu|radeon|i915)\.ko' || true)"
     if [ -x /usr/local/sbin/mbp115-set-default ]; then
         /usr/local/sbin/mbp115-set-default "$KREL"      # pin: newer stock kernels must not take over
     else
