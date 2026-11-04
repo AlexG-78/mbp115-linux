@@ -90,11 +90,13 @@ look_ok() {   # MacTahoe itself (download and build) is in place
         && [ ! -e "$HOME/.local/share/icons/$ICONS/places/16/folder.svg" ] \
         && [ "$(gsettings get $IF accent-color)" != "'orange'" ]
 }
-POPUP=org.gnome.shell.extensions.blur-my-shell.popup
+BMS=org.gnome.shell.extensions.blur-my-shell POPUP=org.gnome.shell.extensions.blur-my-shell.popup
+SHARP=pipeline_mbp115_sharp   # a Blur my Shell pipeline without effects
 tweaks_ok() {   # the cheap parts tweaks sets
     [ "$(ut get)" = "'MacTahoe-Dark'" ] \
         && [ "$(ext_get "$BLUR" $POPUP preserve-shell-theme || echo true)" = true ] \
         && [ "$(ext_get "$BLUR" $POPUP style-popup || echo 2)" = 2 ] \
+        && [ "$(ext_get "$BLUR" $BMS.lockscreen pipeline || echo "'$SHARP'")" = "'$SHARP'" ] \
         && cmp -s "$here/mbp115-appearance" "$FOLLOW" && systemctl --user is-active -q mbp115-appearance \
         && compact ok
 }
@@ -107,6 +109,11 @@ tweaks() {
     if gnome-extensions info "$BLUR" >/dev/null 2>&1; then
         preset "$BLUR_PATH" blur-my-shell
         ext_set "$BLUR" $POPUP preserve-shell-theme true; ext_set "$BLUR" $POPUP style-popup 2
+        # lock screen: the desktop picture sharp, like the login screen and macOS 14+ (GNOME blurs and darkens it,
+        # Blur my Shell takes that over with its own pipeline)
+        local p; p=$(ext_get "$BLUR" $BMS pipelines)
+        [[ $p == *"'$SHARP'"* ]] || ext_set "$BLUR" $BMS pipelines "${p%\}}, '$SHARP': {'name': <'Sharp'>, 'effects': <@av []>}}"
+        ext_set "$BLUR" $BMS.lockscreen blur true; ext_set "$BLUR" $BMS.lockscreen pipeline $SHARP
     fi
     # Quick Settings' Dark Style only sets color-scheme; MacTahoe's GTK 3 and icon themes are fixed variants
     install -Dm755 "$here/mbp115-appearance" "$FOLLOW" && install -Dm644 "$here/mbp115-appearance.service" "$FOLLOW_UNIT"
@@ -127,7 +134,7 @@ case ${1:-install} in
   install)
     applied && { echo "The macOS theme is already installed."; exit 0; }
     if look_ok; then   # MacTahoe is in place, only the quick parts are missing or outdated: no download
-        tweaks && echo "Updated the menu bar, menus and title bars (apps pick up the title bars after a restart)."
+        tweaks && echo "Updated the menu bar, menus, title bars and lock screen (apps pick up the title bars after a restart)."
         exit 0
     fi
     cat <<TXT

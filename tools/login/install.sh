@@ -7,9 +7,10 @@
 # Boot: the kit's two-step theme (mbp115.plymouth, black, logo, progress bar). Logo: --logo, else the one installed
 # before, else the logo of a hand-installed "mac" theme, else the kit's neutral logo.png.
 # Login: Yaru's GDM theme plus gdm.css: a sharp picture like macOS 14+ (--wallpaper, else the one installed before,
-# else your desktop picture) and see-through fields; gdm.dconf drops Ubuntu's logo. Both themes are switched with update-alternatives, so remove falls back cleanly; the previous
-# choices are saved in /var/lib/mbp115/login/. The lock screen needs nothing: GNOME already shows the desktop
-# picture and a clock. Apple's logo and wallpapers are never part of this kit, only copied from this machine.
+# else your desktop picture) and the lock screen's avatar, name and password field; gdm.dconf drops Ubuntu's logo.
+# Both themes are switched with update-alternatives, so remove falls back cleanly; the previous choices are saved
+# in /var/lib/mbp115/login/. The lock screen's sharp picture comes from the theme step (Blur my Shell).
+# Apple's logo and wallpapers are never part of this kit, only copied from this machine.
 set -uo pipefail
 KIT=$(cd "$(dirname "$0")" && pwd)
 THEME_DIR=/usr/share/plymouth/themes/mbp115
@@ -19,6 +20,8 @@ GDM_DCONF=/usr/share/gdm/dconf/95-mbp115-login   # compiled into GDM's defaults 
 PIC=/org/gnome/shell/theme/mbp115-login     # the picture inside the gresource, plus its extension
 SPINNER=/usr/share/plymouth/themes/spinner  # two-step needs its password dialog images
 B=/var/lib/mbp115/login
+MON_SRC=$HOME/.config/monitors.xml   # your display settings; GDM has none and picks 200 % on this screen
+MON=$(getent passwd gdm | cut -d: -f6)/.config/monitors.xml
 [ "$(id -u)" -ne 0 ] || { echo "Run without sudo (it asks first, then uses sudo itself)"; exit 1; }
 
 LOGO="" PICTURE="" cmd=install
@@ -38,7 +41,8 @@ base_sum() { local b; b=$(gdm_base) && [ -n "$b" ] && cat "$b" "$KIT/gdm.css" | 
 applied() {   # a Yaru update or newer kit files mean: install again
     [ "$(alt default.plymouth Value)" = "$THEME" ] && [ "$(alt gdm-theme.gresource Value)" = "$GDM_RES" ] \
         && cmp -s "$KIT/mbp115.plymouth" "$THEME" && cmp -s "$KIT/gdm.dconf" "$GDM_DCONF" \
-        && [ "$(cat "$B/base.sha256" 2>/dev/null)" = "$(base_sum)" ]
+        && [ "$(cat "$B/base.sha256" 2>/dev/null)" = "$(base_sum)" ] \
+        && { [ ! -s "$MON_SRC" ] || cmp -s "$MON_SRC" "$MON"; }
 }
 first() { local f; for f; do [ -s "$f" ] && { echo "$f"; return; }; done; }
 desktop_picture() {
@@ -70,10 +74,11 @@ This changes the boot splash and the login screen for all users (as root, via su
                   logo: $logo
                   rebuilds the initramfs of every installed kernel when the splash changes (a few minutes)
    login screen   now $(alt gdm-theme.gresource Value)
-                  new: the same theme with a sharp picture behind it and see-through fields ($GDM_RES)
+                  new: the same theme with a sharp picture, avatar and field as on the lock screen ($GDM_RES)
                   picture: $([[ $pic == "$tmp"/* ]] && echo "the one installed before" || echo "$pic")
                   no Ubuntu logo under the prompt ($GDM_DCONF)
-   lock screen    unchanged: GNOME already shows your desktop picture and a clock
+   lock screen    unchanged here (the theme step makes its picture sharp)
+   display scale  the login screen uses your display settings, so it is as big as the lock screen ($MON)
 Shows at the next boot and the next login screen. Other files: --logo FILE.png, --wallpaper FILE
 Undo: bash tools/login/install.sh remove
 TXT
@@ -114,6 +119,10 @@ TXT
         && sudo update-alternatives --quiet --set gdm-theme.gresource "$GDM_RES" \
         && sudo install -m644 "$KIT/gdm.dconf" "$GDM_DCONF" && sudo /usr/share/gdm/generate-config || exit 1
     base_sum | sudo tee "$B/base.sha256" >/dev/null
+    if [ -s "$MON_SRC" ]; then   # the first copy keeps GDM's own file, if it had one
+        [ -e "$B/monitors.saved" ] || { [ ! -e "$MON" ] || sudo cp -a "$MON" "$B/monitors.xml"; sudo touch "$B/monitors.saved"; }
+        sudo install -D -o gdm -g gdm -m644 "$MON_SRC" "$MON" || exit 1
+    fi
     if [ $ply_same = no ]; then
         echo "== Rebuilding the initramfs for the boot splash (a few minutes)"
         sudo update-initramfs -u -k all || exit 1
@@ -129,6 +138,8 @@ TXT
     while read -r g mode value; do   # --remove went back to auto; a manual choice comes back if its file still exists
         [ "$mode" = manual ] && [ -e "$value" ] && sudo update-alternatives --quiet --set "$g" "$value"
     done < "$B/alternatives"
+    if [ -e "$B/monitors.xml" ]; then sudo install -o gdm -g gdm -m644 "$B/monitors.xml" "$MON"
+    elif [ -e "$B/monitors.saved" ]; then sudo rm -f "$MON"; fi
     sudo rm -rf "$THEME_DIR" "$GDM_RES" "$GDM_DCONF" "$B"
     sudo /usr/share/gdm/generate-config
     sudo update-initramfs -u -k all

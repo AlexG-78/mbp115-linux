@@ -1,28 +1,18 @@
 /* mbp115 kit (tools/login): appended to the GDM greeter's style sheet (gdm.css) of Yaru, so it looks like the
-   macOS login window: a sharp picture, a smaller avatar and name, a slim see-through password field, no accent
-   rings. install.sh puts the picture's resource URL into the url() below */
+   lock screen with a sharp picture, like macOS 14+: the same avatar, name and password field, no accent rings.
+   install.sh puts the picture's resource URL into the url() below */
 #lockDialogGroup {
   background-color: #000000;
   background-image: url("@PICTURE@");
   background-size: cover; }
 
-/* sizes (Yaru: 160 px avatar, 30em wide prompt). The password field is exactly as big as a user row, 248 x 40 px
-   (measured in a headless GDM shell): a row is 264 - 2 x 8 px wide and 4 + 32 (avatar) + 4 px tall. The 40 px back
-   button sits left of the field; GNOME adds an empty actor as wide on the right, which keeps the field centred */
-.login-dialog-user-list-view { width: 264px; }
-.login-dialog .login-dialog-prompt-layout { width: 328px; }
-.login-dialog .login-dialog-prompt-layout .login-dialog-button-box { height: 40px; }
-.login-dialog .login-dialog-prompt-entry-area { margin: 0; }
-.login-dialog-button.cancel-button { padding: 12px; margin: 0; }
-.login-dialog-button.cancel-button StIcon { icon-size: 16px; }
-.login-dialog .user-widget.vertical { spacing: 12px; }
-.login-dialog .user-widget.vertical .user-icon { icon-size: 96px; }
-.login-dialog .user-widget.vertical .user-icon StIcon { padding: 18px; }
-.login-dialog .user-widget.vertical .user-widget-label { font-size: 1.3em; font-weight: 500; margin-bottom: .25em; }
+/* sizes: Yaru's, the same as on the lock screen (160 px avatar, 320 x 45 px field, measured in headless shells).
+   A user row is as big as the field: 336 - 2 x 8 px wide, 6 + 32 (avatar) + 7 px tall */
+.login-dialog-user-list-view { width: 336px; }
 .login-dialog .user-widget.horizontal { spacing: 10px; }
 .login-dialog .user-widget.horizontal .user-icon { icon-size: 32px; }
 .login-dialog .user-widget.horizontal .user-icon StIcon { padding: 6px; }
-.login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item { padding: 4px 12px; border-radius: 99px; }
+.login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item { padding: 6px 12px 7px; border-radius: 12px; }
 .login-dialog .user-widget.horizontal .user-widget-label { font-size: 1.1em; font-weight: 500; }
 
 /* see-through instead of solid grey */
@@ -40,15 +30,16 @@
 .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item:active:focus,
 .login-dialog-not-listed-button:hover,
 .login-dialog-not-listed-button:focus {
-  background-color: rgba(255, 255, 255, 0.15); }
+  background-color: rgba(242, 242, 242, 0.1); }
 
-.login-dialog .login-dialog-prompt-entry,   /* same look as a focused user row */
+.login-dialog .login-dialog-prompt-entry {   /* the lock screen's field (Yaru .unlock-dialog) */
+  background-color: rgba(242, 242, 242, 0.1);
+  color: rgba(242, 242, 242, 0.7); }
+
 .login-dialog .login-dialog-prompt-entry:hover,
 .login-dialog .login-dialog-prompt-entry:focus {
-  padding: 0 14px;
-  border-radius: 99px;
-  background-color: rgba(255, 255, 255, 0.15);
-  color: #ffffff; }
+  background-color: rgba(242, 242, 242, 0.1);
+  color: #f2f2f2; }
 
 /* round buttons: back (left of the field), accessibility and session (bottom right) */
 .login-dialog-button.cancel-button,
@@ -108,8 +99,8 @@
   color: #ffffff; }
 
 .login-dialog .login-dialog-prompt-entry:insensitive {   /* while the password is checked */
-  background-color: rgba(255, 255, 255, 0.15);
-  color: rgba(255, 255, 255, 0.6); }
+  background-color: rgba(234, 234, 234, 0.1);
+  color: rgba(242, 242, 242, 0.5); }
 
 /* no accent rings (Ubuntu's is orange): Yaru sets them with !important */
 .login-dialog .login-dialog-prompt-entry:focus,
