@@ -29,6 +29,7 @@ NOTIF_PATH=/org/gnome/shell/extensions/notification-configurator/
 # would paint over MacTahoe
 NC_GLOBAL='{"display":{"notificationPosition":"right","verticalPosition":"top"},"timeout":{"enabled":true,"notificationTimeout":5000,"ignoreIdle":true},"rateLimiting":{"enabled":false},"colors":{"enabled":false}}'
 BUTTONS="'close,minimize,maximize:'"
+MIXBUG='(color-mix\(in srgb, [a-z]+ [0-9.]+%) #'   # MacTahoe's GTK 4 css misses a comma here (upstream issue #151)
 B=$HOME/.config/mbp115/theme.backup
 IF=org.gnome.desktop.interface
 [ "$(id -u)" -ne 0 ] || { echo "Run without sudo (the theme is installed for your user)"; exit 1; }
@@ -112,6 +113,7 @@ tweaks_ok() {   # the cheap parts tweaks sets
         && [ "$(gsettings get org.gnome.desktop.wm.preferences button-layout)" = "$BUTTONS" ] \
         && [ "$(gsettings get $DOCK dock-position 2>/dev/null || echo "'BOTTOM'")" = "'BOTTOM'" ] \
         && [ "$(ext_get "$NOTIF" $NC global || echo "'$NC_GLOBAL'")" = "'$NC_GLOBAL'" ] \
+        && ! grep -qsE "$MIXBUG" "$HOME"/.config/gtk-4.0/gtk-*.css \
         && cmp -s "$here/mbp115-appearance" "$FOLLOW" && systemctl --user is-active -q mbp115-appearance \
         && compact ok
 }
@@ -148,6 +150,8 @@ tweaks() {
             echo "   Banners stay as in GNOME. Later: install Notification Configurator (Extension Manager), run setup again."
         fi
     fi
+    # GTK drops those rules and logs every app start (186 lines per session here)
+    sed -i -E "s/$MIXBUG/\1, #/g" "$HOME"/.config/gtk-4.0/gtk-*.css 2>/dev/null
     # Quick Settings' Dark Style only sets color-scheme; MacTahoe's GTK 3 and icon themes are fixed variants
     install -Dm755 "$here/mbp115-appearance" "$FOLLOW" && install -Dm644 "$here/mbp115-appearance.service" "$FOLLOW_UNIT"
     systemctl --user daemon-reload && systemctl --user enable -q mbp115-appearance && systemctl --user restart mbp115-appearance
