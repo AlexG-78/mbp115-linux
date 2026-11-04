@@ -75,7 +75,7 @@ Each step asks before it runs. `--status` and `--dry-run` change nothing; more o
 | `touchpad` | trackpad library, three-finger drag | log out |
 | `panel` | top-bar menu; notifications no longer turn on the locked screen | log out |
 | `keys` ° | Mac keyboard via keyd, GNOME shortcuts | – |
-| `theme` ° | MacTahoe theme, icons, cursors, sounds, blue accent; slim title bars, Quick Settings like the macOS Control Center, red dock badges, frosted dark menu bar, menus and Quick Settings, sharp desktop picture on the lock screen (Blur my Shell); follows light/dark style | – |
+| `theme` ° | MacTahoe theme, icons, cursors, sounds, blue accent; slim title bars, Quick Settings like the macOS Control Center, glass dock with red badges, frosted dark menu bar, menus and Quick Settings, sharp desktop picture on the lock screen (Blur my Shell); follows light/dark style | – |
 | `login` ° | boot logo with progress bar (Plymouth), login screen with your desktop picture, avatar and password field like the lock screen (GDM) | reboot |
 | `spotlight` ° | Spotlight Search (⌘Space, F4) | log out |
 | `igpu` ° | boot on the Intel GPU; GPU clock floor for smooth scrolling | reboot |

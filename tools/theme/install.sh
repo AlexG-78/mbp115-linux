@@ -97,6 +97,7 @@ tweaks_ok() {   # the cheap parts tweaks sets
         && [ "$(ext_get "$BLUR" $POPUP preserve-shell-theme || echo true)" = true ] \
         && [ "$(ext_get "$BLUR" $POPUP style-popup || echo 2)" = 2 ] \
         && [ "$(ext_get "$BLUR" $BMS.lockscreen pipeline || echo "'$SHARP'")" = "'$SHARP'" ] \
+        && [ "$(ext_get "$BLUR" $BMS.dash-to-dock static-blur || echo false)" = false ] \
         && cmp -s "$here/mbp115-appearance" "$FOLLOW" && systemctl --user is-active -q mbp115-appearance \
         && compact ok
 }
@@ -114,6 +115,8 @@ tweaks() {
         local p; p=$(ext_get "$BLUR" $BMS pipelines)
         [[ $p == *"'$SHARP'"* ]] || ext_set "$BLUR" $BMS pipelines "${p%\}}, '$SHARP': {'name': <'Sharp'>, 'effects': <@av []>}}"
         ext_set "$BLUR" $BMS.lockscreen blur true; ext_set "$BLUR" $BMS.lockscreen pipeline $SHARP
+        # the dock slides up over windows: blur what is behind it, not only the desktop picture (static blur)
+        ext_set "$BLUR" $BMS.dash-to-dock static-blur false
     fi
     # Quick Settings' Dark Style only sets color-scheme; MacTahoe's GTK 3 and icon themes are fixed variants
     install -Dm755 "$here/mbp115-appearance" "$FOLLOW" && install -Dm644 "$here/mbp115-appearance.service" "$FOLLOW_UNIT"
@@ -218,7 +221,7 @@ TXT
         ext_set "$BLUR" $S.panel blur true; ext_set "$BLUR" $S.panel static-blur true
         ext_set "$BLUR" $S.panel override-background true; ext_set "$BLUR" $S.panel style-panel 2
         ext_set "$BLUR" $S.panel brightness 1.0   # the dark style tints anyway; 0.6 (default) looked too dark
-        ext_set "$BLUR" $S.dash-to-dock blur true; ext_set "$BLUR" $S.dash-to-dock static-blur true
+        ext_set "$BLUR" $S.dash-to-dock blur true
         ext_set "$BLUR" $S.dash-to-dock pipeline pipeline_liquid_glass
         ext_set "$BLUR" $S.applications blur false
     fi
