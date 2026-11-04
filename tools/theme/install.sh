@@ -95,7 +95,12 @@ look_ok() {
 applied() { look_ok && compact ok; }
 compact_apply() {   # the User Themes extension reloads the shell theme when its name changes
     compact add
-    local t; t=$(ut get) && ut set "''" && ut set "$(tr -d "'" <<< "$t")"
+    local t; t=$(ut get | tr -d "'")
+    [ -n "$t" ] || return 0   # no shell theme set: nothing to reload
+    ut set "''"; sleep 1
+    # never leave the name empty (seen 2026-11-04: the top bar fell back to the default theme)
+    ut set "$t"; sleep 1; [ "$(ut get)" = "'$t'" ] || ut set "$t"
+    [ "$(ut get)" = "'$t'" ]
 }
 
 case ${1:-install} in
