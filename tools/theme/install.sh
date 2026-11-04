@@ -11,6 +11,7 @@
 # The light or dark variant follows the GNOME style, also when it changes later (user service mbp115-appearance).
 # Slim title bars (compact-gtk.css) and compact Quick Settings (compact-shell.css) go as a marked block at the end of
 #   the GTK 3/4 user stylesheets and MacTahoe's gnome-shell.css; remove takes them out again.
+# Also like macOS: window buttons on the left, Ubuntu Dock at the bottom, banners top right (Notification Configurator).
 # Previous settings and ~/.config/gtk-4.0 are saved in ~/.config/mbp115/theme.backup/ on the first install.
 set -uo pipefail
 GTK_REPO=https://github.com/vinceliuice/MacTahoe-gtk-theme   GTK_REV=1e45e19f510edb8cde18fa84d6cd5319f60b086b   # 2026-09-28
@@ -21,6 +22,13 @@ LAMP=compiz-alike-magic-lamp-effect@hermes83.github.com
 BLUR='blur-my-shell@aunetx'
 BLUR_PATH=/org/gnome/shell/extensions/blur-my-shell/
 LAMP_PATH=/org/gnome/shell/extensions/ncom/github/hermes83/compiz-alike-magic-lamp-effect/   # "ncom" is upstream's
+DOCK=org.gnome.shell.extensions.dash-to-dock DOCK_PATH=/org/gnome/shell/extensions/dash-to-dock/   # Ubuntu Dock
+NOTIF=notification-configurator@exposedcat NC=org.gnome.shell.extensions.notification-configurator
+NOTIF_PATH=/org/gnome/shell/extensions/notification-configurator/
+# top right, gone after 5 s also when you were idle; its rate limit would drop a second banner of an app, its colours
+# would paint over MacTahoe
+NC_GLOBAL='{"display":{"notificationPosition":"right","verticalPosition":"top"},"timeout":{"enabled":true,"notificationTimeout":5000,"ignoreIdle":true},"rateLimiting":{"enabled":false},"colors":{"enabled":false}}'
+BUTTONS="'close,minimize,maximize:'"
 B=$HOME/.config/mbp115/theme.backup
 IF=org.gnome.desktop.interface
 [ "$(id -u)" -ne 0 ] || { echo "Run without sudo (the theme is installed for your user)"; exit 1; }
@@ -66,6 +74,9 @@ ext_get() {   # ext_get <uuid> <schema> <key>
 preset() {   # preset <dconf path> <backup name>: keep the user's values once, before the kit changes them
     [ -e "$B/$2.dconf" ] || dconf dump "$1" > "$B/$2.dconf"
 }
+keep() {   # keep <schema> <key>: the user's value, saved once; remove sets it back
+    grep -q "^$1 $2 " "$B/settings" 2>/dev/null || echo "$1 $2 $(gsettings get "$1" "$2")" >> "$B/settings"
+}
 compact_files() {   # kit stylesheet and the file it is appended to (MacTahoe owns the shell and GTK 4 ones)
     echo "$here/compact-gtk.css $HOME/.config/gtk-3.0/gtk.css"
     echo "$here/compact-gtk.css $(readlink -f "$HOME/.config/gtk-4.0/gtk.css")"
@@ -98,6 +109,9 @@ tweaks_ok() {   # the cheap parts tweaks sets
         && [ "$(ext_get "$BLUR" $POPUP style-popup || echo 2)" = 2 ] \
         && [ "$(ext_get "$BLUR" $BMS.lockscreen pipeline || echo "'$SHARP'")" = "'$SHARP'" ] \
         && [ "$(ext_get "$BLUR" $BMS.dash-to-dock static-blur || echo false)" = false ] \
+        && [ "$(gsettings get org.gnome.desktop.wm.preferences button-layout)" = "$BUTTONS" ] \
+        && [ "$(gsettings get $DOCK dock-position 2>/dev/null || echo "'BOTTOM'")" = "'BOTTOM'" ] \
+        && [ "$(ext_get "$NOTIF" $NC global || echo "'$NC_GLOBAL'")" = "'$NC_GLOBAL'" ] \
         && cmp -s "$here/mbp115-appearance" "$FOLLOW" && systemctl --user is-active -q mbp115-appearance \
         && compact ok
 }
@@ -118,6 +132,22 @@ tweaks() {
         # the dock slides up over windows: blur what is behind it, not only the desktop picture (static blur)
         ext_set "$BLUR" $BMS.dash-to-dock static-blur false
     fi
+    keep org.gnome.desktop.wm.preferences button-layout
+    gsettings set org.gnome.desktop.wm.preferences button-layout "$BUTTONS"
+    if gsettings list-keys $DOCK >/dev/null 2>&1; then   # Ubuntu Dock like the Dock: bottom, centred, out of the way
+        preset "$DOCK_PATH" ubuntu-dock
+        local kv; for kv in "dock-position 'BOTTOM'" "extend-height false" "dock-fixed false" "autohide true" \
+            "intellihide true" "intellihide-mode 'ALL_WINDOWS'" "always-center-icons true" "show-mounts false" \
+            "running-indicator-style 'DOTS'"; do gsettings set $DOCK "${kv%% *}" "${kv#* }"; done
+    fi
+    # GNOME shows banners top centre and keeps them while you are idle. A cancelled install (or no network) is
+    # remembered so setup does not ask again; installed later by hand, it gets these settings on the next run
+    if gnome-extensions info "$NOTIF" >/dev/null 2>&1 || [ ! -e "$B/no-banners" ]; then
+        if ext "$NOTIF"; then preset "$NOTIF_PATH" notification-configurator; ext_set "$NOTIF" $NC global "'$NC_GLOBAL'"
+        else touch "$B/no-banners"
+            echo "   Banners stay as in GNOME. Later: install Notification Configurator (Extension Manager), run setup again."
+        fi
+    fi
     # Quick Settings' Dark Style only sets color-scheme; MacTahoe's GTK 3 and icon themes are fixed variants
     install -Dm755 "$here/mbp115-appearance" "$FOLLOW" && install -Dm644 "$here/mbp115-appearance.service" "$FOLLOW_UNIT"
     systemctl --user daemon-reload && systemctl --user enable -q mbp115-appearance && systemctl --user restart mbp115-appearance
@@ -137,7 +167,7 @@ case ${1:-install} in
   install)
     applied && { echo "The macOS theme is already installed."; exit 0; }
     if look_ok; then   # MacTahoe is in place, only the quick parts are missing or outdated: no download
-        tweaks && echo "Updated the menu bar, menus, title bars and lock screen (apps pick up the title bars after a restart)."
+        tweaks && echo "Updated the menu bar, menus, Dock, window buttons, banners and lock screen (apps pick up title bar changes after a restart)."
         exit 0
     fi
     cat <<TXT
@@ -151,6 +181,8 @@ This installs a macOS look (variant: $V, follows your light/dark style) for your
    light/dark switch                  a small user service swaps the MacTahoe variant when the style changes
    shell themes                       User Themes extension (installed from extensions.gnome.org if missing)
    Blur my Shell, if present          dark glass behind menus and dialogs, the theme's look on top
+   window buttons, Dock               buttons on the left; Ubuntu Dock at the bottom, hides when a window needs room
+   notification banners               top right, gone after 5 s (Notification Configurator, extensions.gnome.org)
    build tools via apt (sudo)         sassc libglib2.0-dev-bin libxml2-utils git, if missing
 Then three optional extras, each asked separately: Inter font, Magic Lamp, Blur my Shell.
 Your current settings are saved first. Undo: bash tools/theme/install.sh remove
@@ -238,7 +270,7 @@ TXT
     [ -s "$B/user-theme" ] && ut set "$(tr -d "'" < "$B/user-theme")"
     rm -rf "$HOME/.config/gtk-4.0/"{gtk.css,gtk-dark.css,gtk-Light.css,gtk-Dark.css,assets,windows-assets}
     [ -e "$B/gtk-4.0.tar" ] && tar -C "$HOME/.config" -xf "$B/gtk-4.0.tar"
-    for p in "$BLUR_PATH blur-my-shell" "$LAMP_PATH magic-lamp"; do
+    for p in "$BLUR_PATH blur-my-shell" "$LAMP_PATH magic-lamp" "$DOCK_PATH ubuntu-dock" "$NOTIF_PATH notification-configurator"; do
         [ -e "$B/${p#* }.dconf" ] && dconf reset -f "${p% *}" && dconf load "${p% *}" < "$B/${p#* }.dconf"
     done
     while read -r what uuid; do

@@ -15,6 +15,7 @@ Update with `./setup.sh`; the top-bar menu needs one log-out.
 - After a macOS session the Mac starts on the Radeon again (macOS resets the startup GPU). The menu now says so once and offers "Start on Intel"; `mbp115-gpu igpu|dgpu` records the choice for that.
 - `theme`: slimmer title bars (36 instead of 48 px) and compact Quick Settings with rounded tiles, closer to macOS.
 - `theme`: Quick Settings tiles all 52 px tall with more room around icons and text, like the macOS Control Center; they looked squeezed and rows had different heights.
+- `theme`: window buttons on the left; Ubuntu Dock at the bottom and centred, out of the way when a window needs the room; notification banners top right and gone after 5 s (Notification Configurator).
 - `theme`: the dock's glass blurs the windows behind it, not only the desktop picture.
 - `theme`: red badges on dock icons like macOS (MacTahoe drew them in the accent colour).
 - `theme`: frosted dark menu bar in light and dark mode, like macOS before Tahoe (Blur my Shell); text and icons stay white throughout.
