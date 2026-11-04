@@ -17,6 +17,7 @@ Update with `./setup.sh`; the top-bar menu needs one log-out.
 - `theme`: Quick Settings tiles all 52 px tall with more room around icons and text, like the macOS Control Center; they looked squeezed and rows had different heights.
 - `theme`: window buttons on the left; Ubuntu Dock at the bottom and centred, out of the way when a window needs the room; notification banners top right and gone after 5 s (Notification Configurator).
 - `theme`: works around a MacTahoe bug (a missing comma in `color-mix()`) that made GTK 4 apps drop six border colours and log warnings at every start.
+- `check`: shows whether the Thunderbolt controller sleeps; a failed sudo password no longer counts as a warning.
 - `theme`: the dock's glass blurs the windows behind it, not only the desktop picture.
 - `theme`: red badges on dock icons like macOS (MacTahoe drew them in the accent colour).
 - `theme`: frosted dark menu bar in light and dark mode, like macOS before Tahoe (Blur my Shell); text and icons stay white throughout.

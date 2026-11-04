@@ -90,7 +90,7 @@ KNOWN=(
   '^on [0-9]{12,}$'                            # mbp115-gpu "Radeon on" marker (older versions logged it as a warning)
 )
 # harmless service messages on Ubuntu 26.10 (packaging issues, not hardware)
-KNOWN_SVC='Failed to start fwupd-refresh.service|Failed to start xdg-desktop-portal-gtk.service|snap.x2duserd.x2dautostart|85-brltty.rules:.*Invalid key/value pair|Invalid user name .malcontent-|gkr-pam: unable to locate daemon control file|ubuntu.x2dreport.x2don.x2dupgrade|bpf-restrict-fs'
+KNOWN_SVC='Failed to start fwupd-refresh.service|Failed to start xdg-desktop-portal-gtk.service|snap.x2duserd.x2dautostart|85-brltty.rules:.*Invalid key/value pair|Invalid user name .malcontent-|gkr-pam: unable to locate daemon control file|ubuntu.x2dreport.x2don.x2dupgrade|bpf-restrict-fs|pam_unix\(sudo:auth\)'
 
 KNOWN_RE=$(IFS='|'; echo "${KNOWN[*]}")
 norm() { sed -E 's/^\[ *[0-9.]+\] //; s/0x[0-9a-fA-F]+/0x…/g; s/\b[0-9a-f]{8,}\b/…/g; s/[0-9]{4,}/N/g'; }
@@ -392,8 +392,14 @@ s=$(for f in /sys/devices/platform/applesmc.768/hwmon/hwmon*/temp*_input; do v=$
 
 # ---------------------------------------------------------------------------------------------------
 section "Ports and storage"
-if compgen -G '/sys/bus/thunderbolt/devices/domain*' >/dev/null; then ok "Thunderbolt controller present"
-else info "no Thunderbolt controller visible (Apple firmware powers it down until a device is plugged in)"; fi
+if compgen -G '/sys/bus/thunderbolt/devices/domain*' >/dev/null; then
+    ok "Thunderbolt controller present"
+    # Linux lets only USB4 controllers sleep: this Thunderbolt 2 one stays powered (an idle-power suspect)
+    for d in /sys/bus/thunderbolt/devices/domain*; do   # the domain sits below the controller's PCI device
+        f=$(readlink -f "$d")/../power/runtime_status
+        [ -r "$f" ] && info "Thunderbolt controller power: $(cat "$f")"
+    done
+else info "no Thunderbolt controller visible"; fi
 if lsusb 2>/dev/null | grep -qiE '05ac:8406|card reader'; then ok "SD card reader present"
 else info "SD card reader not visible - on this Mac it usually appears on USB only while a card is inserted; insert one and run: lsusb | grep 05ac:8406 (still nothing: reboot with the card inserted)"; fi
 if compgen -G '/sys/class/nvme/nvme*' >/dev/null; then
