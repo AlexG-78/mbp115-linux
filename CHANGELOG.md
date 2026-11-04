@@ -6,7 +6,7 @@ Update with `./setup.sh`; the top-bar menu needs one log-out.
 
 - Top-bar menu like a macOS menu extra: sensors, fans, Discrete Graphics and Automatic Brightness; hold Alt while opening for details; hints only when something needs attention; one fixed width.
 - New settings window (Settings… in the menu) with General, Graphics, Trackpad, Keyboard, Updates and Diagnostics; these left the menu.
-- `theme`: MacTahoe follows the Dark Style switch (light and dark variant for apps, top bar and icons).
+- `theme`: MacTahoe follows the Dark Style switch (light and dark variant for apps and icons).
 - `base`: sets the duplicate `/etc/logrotate.d/cloud-init` left by the release upgrade aside, so logrotate runs again.
 - `base`: sleep with the lid open works: the Mac no longer wakes up again after 3 s; a key press or a trackpad click wakes it. `mbp115-check --sleep` now reports a wake-up that comes too early.
 - `igpu`: no udev warning at boot any more (the GPU clock rule skips the early framebuffer device).
