@@ -16,6 +16,7 @@ Update with `./setup.sh`; the top-bar menu needs one log-out.
 - `theme`: slimmer title bars (36 instead of 48 px) and compact Quick Settings with rounded tiles, closer to macOS.
 - `theme`: red badges on dock icons like macOS (MacTahoe drew them in the accent colour).
 - `theme`: frosted dark menu bar in light and dark mode, like macOS before Tahoe (Blur my Shell); text and icons stay white throughout.
+- `theme`: menus and Quick Settings are dark glass with light text in both modes too; in light mode their text was dark on dark or white on light.
 - `theme`: reloading the shell theme can no longer leave it unset (the menu bar fell back to the default theme once).
 - `theme`: an accent colour you picked stays; setup only replaces Ubuntu's default orange with blue.
 - `kernel`: the install no longer reports a failure because the initramfs holds no GPU driver (normal on Ubuntu 26.10).

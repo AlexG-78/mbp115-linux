@@ -84,15 +84,35 @@ compact() {   # compact add|del|ok: slim title bars and compact Quick Settings, 
         esac
     done < <(compact_files)
 }
-look_ok() {
+look_ok() {   # MacTahoe itself (download and build) is in place
     [ "$(gsettings get $IF gtk-theme)" = "'MacTahoe-$V'" ] && [[ $(gsettings get $IF icon-theme) == "'MacTahoe"* ]] \
-        && [ "$(gsettings get $IF cursor-theme)" = "'MacTahoe-cursors'" ] && [ "$(ut get)" = "'MacTahoe-$V'" ] \
+        && [ "$(gsettings get $IF cursor-theme)" = "'MacTahoe-cursors'" ] \
         && [ ! -e "$HOME/.local/share/icons/$ICONS/places/16/folder.svg" ] \
-        && [ "$(gsettings get $IF accent-color)" != "'orange'" ] \
-        && [ "$(ext_get "$BLUR" org.gnome.shell.extensions.blur-my-shell.popup preserve-shell-theme || echo true)" = true ] \
-        && cmp -s "$here/mbp115-appearance" "$FOLLOW" && systemctl --user is-active -q mbp115-appearance
+        && [ "$(gsettings get $IF accent-color)" != "'orange'" ]
 }
-applied() { look_ok && compact ok; }
+POPUP=org.gnome.shell.extensions.blur-my-shell.popup
+tweaks_ok() {   # the cheap parts tweaks sets
+    [ "$(ut get)" = "'MacTahoe-Dark'" ] \
+        && [ "$(ext_get "$BLUR" $POPUP preserve-shell-theme || echo true)" = true ] \
+        && [ "$(ext_get "$BLUR" $POPUP style-popup || echo 2)" = 2 ] \
+        && cmp -s "$here/mbp115-appearance" "$FOLLOW" && systemctl --user is-active -q mbp115-appearance \
+        && compact ok
+}
+applied() { look_ok && tweaks_ok; }
+tweaks() {
+    # dark shell in both modes, like the dark menu bar: MacTahoe-Light's dark menu text is unreadable on dark glass
+    ext "$UT" && ut set MacTahoe-Dark
+    # Blur my Shell's popup blur (on by default) restyles quick settings, menus and dialogs GNOME-style in the
+    # accent colour over the shell theme; keep only its glass, dark like the bar (its automatic style goes light)
+    if gnome-extensions info "$BLUR" >/dev/null 2>&1; then
+        preset "$BLUR_PATH" blur-my-shell
+        ext_set "$BLUR" $POPUP preserve-shell-theme true; ext_set "$BLUR" $POPUP style-popup 2
+    fi
+    # Quick Settings' Dark Style only sets color-scheme; MacTahoe's GTK 3 and icon themes are fixed variants
+    install -Dm755 "$here/mbp115-appearance" "$FOLLOW" && install -Dm644 "$here/mbp115-appearance.service" "$FOLLOW_UNIT"
+    systemctl --user daemon-reload && systemctl --user enable -q mbp115-appearance && systemctl --user restart mbp115-appearance
+    compact_apply
+}
 compact_apply() {   # the User Themes extension reloads the shell theme when its name changes
     compact add
     local t; t=$(ut get | tr -d "'")
@@ -106,20 +126,21 @@ compact_apply() {   # the User Themes extension reloads the shell theme when its
 case ${1:-install} in
   install)
     applied && { echo "The macOS theme is already installed."; exit 0; }
-    if look_ok; then   # installed before slim title bars and compact Quick Settings came in: add only those
-        compact_apply && echo "Added slim title bars and compact Quick Settings (apps pick them up after a restart)."
+    if look_ok; then   # MacTahoe is in place, only the quick parts are missing or outdated: no download
+        tweaks && echo "Updated the menu bar, menus and title bars (apps pick up the title bars after a restart)."
         exit 0
     fi
     cat <<TXT
 This installs a macOS look (variant: $V, follows your light/dark style) for your user:
-   GTK and libadwaita apps, top bar   MacTahoe-$V (also writes ~/.config/gtk-4.0)
+   GTK and libadwaita apps            MacTahoe-$V (also writes ~/.config/gtk-4.0)
+   top bar, menus, Quick Settings     MacTahoe-Dark in both styles (dark glass, white text)
    icons / cursors                    $ICONS / MacTahoe-cursors
    system sounds                      elementary
    accent colour                      blue, like macOS (unless you picked another one)
    title bars, Quick Settings         slimmer and more compact, like macOS
    light/dark switch                  a small user service swaps the MacTahoe variant when the style changes
    shell themes                       User Themes extension (installed from extensions.gnome.org if missing)
-   Blur my Shell, if present          keeps the theme's look in menus and dialogs (popup blur stays)
+   Blur my Shell, if present          dark glass behind menus and dialogs, the theme's look on top
    build tools via apt (sudo)         sassc libglib2.0-dev-bin libxml2-utils git, if missing
 Then three optional extras, each asked separately: Inter font, Magic Lamp, Blur my Shell.
 Your current settings are saved first. Undo: bash tools/theme/install.sh remove
@@ -177,7 +198,6 @@ TXT
     # blue like macOS instead of Ubuntu's default orange; a colour the user picked stays
     [ "$(gsettings get $IF accent-color)" = "'orange'" ] && gsettings set $IF accent-color blue
     [ $inter = yes ] && { gsettings set $IF font-name 'Inter 11'; gsettings set $IF document-font-name 'Inter 11'; }
-    ext "$UT" && ut set MacTahoe-$V
     if [ $lamp = yes ] && ext "$LAMP"; then   # finer mesh: a smoother genie curve, the GPU cost is negligible
         preset "$LAMP_PATH" magic-lamp
         L=org.gnome.shell.extensions.com.github.hermes83.compiz-alike-magic-lamp-effect
@@ -195,16 +215,7 @@ TXT
         ext_set "$BLUR" $S.dash-to-dock pipeline pipeline_liquid_glass
         ext_set "$BLUR" $S.applications blur false
     fi
-    # Blur my Shell's popup blur (on by default) restyles quick settings, menus and dialogs GNOME-style
-    # in the accent colour over the shell theme; this keeps only the blur behind them
-    if gnome-extensions info "$BLUR" >/dev/null 2>&1; then
-        preset "$BLUR_PATH" blur-my-shell
-        ext_set "$BLUR" org.gnome.shell.extensions.blur-my-shell.popup preserve-shell-theme true
-    fi
-    # Quick Settings' Dark Style only sets color-scheme; MacTahoe's GTK 3, shell and icon themes are fixed variants
-    install -Dm755 "$here/mbp115-appearance" "$FOLLOW" && install -Dm644 "$here/mbp115-appearance.service" "$FOLLOW_UNIT"
-    systemctl --user daemon-reload && systemctl --user enable -q mbp115-appearance && systemctl --user restart mbp115-appearance
-    compact_apply
+    tweaks
     applied && echo "Done. Open apps pick up the new look after a restart; the top bar changes right away." \
         || { echo "Theme files are installed, but not all settings took effect (see above)."; exit 1; }
     ;;

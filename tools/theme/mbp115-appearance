@@ -1,6 +1,8 @@
 #!/bin/bash
 # Follows GNOME's light/dark style (Quick Settings "Dark Style", Settings → Appearance): switches MacTahoe's
-# fixed light and dark variants for GTK 3 apps, the top bar and the icons. libadwaita apps follow on their own.
+# fixed light and dark variants for GTK 3 apps and the icons. libadwaita apps follow on their own.
+# The shell (top bar, menus, Quick Settings) stays on MacTahoe-Dark: the bar and menus are dark glass in both
+# modes, and MacTahoe-Light writes dark menu text that is unreadable there.
 #   mbp115-appearance          apply now, then follow every change (run by mbp115-appearance.service)
 #   mbp115-appearance once     apply now and exit
 IF=org.gnome.desktop.interface
@@ -10,8 +12,8 @@ apply() {
     [ "$(gsettings get $IF color-scheme)" = "'prefer-dark'" ] && v=Dark icons=MacTahoe-dark
     [ "$(gsettings get $IF gtk-theme)" = "'MacTahoe-$v'" ] || gsettings set $IF gtk-theme "MacTahoe-$v"
     [ "$(gsettings get $IF icon-theme)" = "'$icons'" ] || gsettings set $IF icon-theme "$icons"
-    [ "$(dconf read /org/gnome/shell/extensions/user-theme/name)" = "'MacTahoe-$v'" ] \
-        || dconf write /org/gnome/shell/extensions/user-theme/name "'MacTahoe-$v'"
+    [ "$(dconf read /org/gnome/shell/extensions/user-theme/name)" = "'MacTahoe-Dark'" ] \
+        || dconf write /org/gnome/shell/extensions/user-theme/name "'MacTahoe-Dark'"
 }
 apply
 [ "${1:-}" = once ] && exit 0
