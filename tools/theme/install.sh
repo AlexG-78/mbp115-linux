@@ -183,13 +183,10 @@ TXT
         L=org.gnome.shell.extensions.com.github.hermes83.compiz-alike-magic-lamp-effect
         ext_set "$LAMP" $L x-tiles 30; ext_set "$LAMP" $L y-tiles 40
     fi
-    # macOS: translucent menu bar, light or dark with the style (Blur my Shell's automatic panel style; static blur
-    # costs next to no GPU), glass dock, no blur behind app windows
-    if [ $blur = yes ] && ext "$BLUR"; then
+    if [ $blur = yes ] && ext "$BLUR"; then   # macOS 26: clear menu bar in light and dark, glass dock, no blur behind app windows
         preset "$BLUR_PATH" blur-my-shell
         S=org.gnome.shell.extensions.blur-my-shell
-        ext_set "$BLUR" $S.panel blur true; ext_set "$BLUR" $S.panel static-blur true
-        ext_set "$BLUR" $S.panel override-background true; ext_set "$BLUR" $S.panel style-panel 4
+        ext_set "$BLUR" $S.panel blur false
         ext_set "$BLUR" $S.dash-to-dock blur true; ext_set "$BLUR" $S.dash-to-dock static-blur true
         ext_set "$BLUR" $S.dash-to-dock pipeline pipeline_liquid_glass
         ext_set "$BLUR" $S.applications blur false
