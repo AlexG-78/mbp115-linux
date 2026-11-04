@@ -14,6 +14,7 @@ Update with `./setup.sh`; the top-bar menu needs one log-out.
 - `base`: turns off the NMI watchdog (`/etc/sysctl.d/60-mbp115-power.conf`); idle on battery 0.5-1.6 W less in our measurements.
 - After a macOS session the Mac starts on the Radeon again (macOS resets the startup GPU). The menu now says so once and offers "Start on Intel"; `mbp115-gpu igpu|dgpu` records the choice for that.
 - `theme`: slimmer title bars (36 instead of 48 px) and compact Quick Settings with rounded tiles, closer to macOS.
+- `theme`: Quick Settings tiles all 52 px tall with more room around icons and text, like the macOS Control Center; they looked squeezed and rows had different heights.
 - `theme`: red badges on dock icons like macOS (MacTahoe drew them in the accent colour).
 - `theme`: frosted dark menu bar in light and dark mode, like macOS before Tahoe (Blur my Shell); text and icons stay white throughout.
 - `theme`: menus and Quick Settings are dark glass with light text in both modes too; in light mode their text was dark on dark or white on light.
