@@ -88,7 +88,7 @@ look_ok() {
     [ "$(gsettings get $IF gtk-theme)" = "'MacTahoe-$V'" ] && [[ $(gsettings get $IF icon-theme) == "'MacTahoe"* ]] \
         && [ "$(gsettings get $IF cursor-theme)" = "'MacTahoe-cursors'" ] && [ "$(ut get)" = "'MacTahoe-$V'" ] \
         && [ ! -e "$HOME/.local/share/icons/$ICONS/places/16/folder.svg" ] \
-        && [ "$(gsettings get $IF accent-color)" = "'blue'" ] \
+        && [ "$(gsettings get $IF accent-color)" != "'orange'" ] \
         && [ "$(ext_get "$BLUR" org.gnome.shell.extensions.blur-my-shell.popup preserve-shell-theme || echo true)" = true ] \
         && cmp -s "$here/mbp115-appearance" "$FOLLOW" && systemctl --user is-active -q mbp115-appearance
 }
@@ -110,7 +110,7 @@ This installs a macOS look (variant: $V, follows your light/dark style) for your
    GTK and libadwaita apps, top bar   MacTahoe-$V (also writes ~/.config/gtk-4.0)
    icons / cursors                    $ICONS / MacTahoe-cursors
    system sounds                      elementary
-   accent colour                      blue, like macOS
+   accent colour                      blue, like macOS (unless you picked another one)
    title bars, Quick Settings         slimmer and more compact, like macOS
    light/dark switch                  a small user service swaps the MacTahoe variant when the style changes
    shell themes                       User Themes extension (installed from extensions.gnome.org if missing)
@@ -169,7 +169,8 @@ TXT
     gsettings set $IF icon-theme "$ICONS"
     gsettings set $IF cursor-theme MacTahoe-cursors
     gsettings set org.gnome.desktop.sound theme-name elementary
-    gsettings set $IF accent-color blue
+    # blue like macOS instead of Ubuntu's default orange; a colour the user picked stays
+    [ "$(gsettings get $IF accent-color)" = "'orange'" ] && gsettings set $IF accent-color blue
     [ $inter = yes ] && { gsettings set $IF font-name 'Inter 11'; gsettings set $IF document-font-name 'Inter 11'; }
     ext "$UT" && ut set MacTahoe-$V
     if [ $lamp = yes ] && ext "$LAMP"; then   # finer mesh: a smoother genie curve, the GPU cost is negligible

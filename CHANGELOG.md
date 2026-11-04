@@ -15,6 +15,7 @@ Update with `./setup.sh`; the top-bar menu needs one log-out.
 - After a macOS session the Mac starts on the Radeon again (macOS resets the startup GPU). The menu now says so once and offers "Start on Intel"; `mbp115-gpu igpu|dgpu` records the choice for that.
 - `theme`: slimmer title bars (36 instead of 48 px) and compact Quick Settings with rounded tiles, closer to macOS.
 - `theme`: red badges on dock icons like macOS (MacTahoe drew them in the accent colour).
+- `theme`: an accent colour you picked stays; setup only replaces Ubuntu's default orange with blue.
 - `panel`: notifications no longer turn the locked screen back on (GNOME does that for every one); they wait in the notification list until you unlock. On the lock screen GNOME plays no notification sound anyway.
 
 ## 1.0.0 – 2026-11-03
