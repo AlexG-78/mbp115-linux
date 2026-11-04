@@ -1,5 +1,6 @@
 /* Compact Quick Settings, closer to the macOS Control Center: rounded rectangles instead of pills, smaller rows
-   and text (measured headless: 332 x 162 instead of 411 x 232 px). Appended to MacTahoe's gnome-shell.css by
+   and text (measured headless: 332 x 162 instead of 411 x 232 px), and red dock badges. Appended to MacTahoe's
+   gnome-shell.css by
    tools/theme/install.sh; !important where MacTahoe uses it. */
 .quick-settings { padding: 12px !important; padding-top: 6px !important; border-radius: 24px !important; }
 .quick-settings-grid { spacing-rows: 8px; spacing-columns: 8px; }
@@ -16,3 +17,5 @@
 .quick-toggle .quick-toggle-subtitle { font-size: 0.8em; }
 .quick-slider { min-height: 28px; padding: 6px 10px !important; border-radius: 14px; }
 .quick-settings-system-item .icon-button { padding: 7px; }
+/* Dock badges red like macOS; MacTahoe paints them in the accent colour (blue) */
+#dashtodockContainer .notification-badge { background-color: #ff3b30 !important; }
