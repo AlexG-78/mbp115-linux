@@ -11,12 +11,14 @@ import {vbox} from './util.js';
 export const RADIO_ON = PopupMenu.Ornament.DOT;
 export const RADIO_OFF = PopupMenu.Ornament.NO_DOT ?? PopupMenu.Ornament.NONE;
 const DIM = 170;   // opacity for secondary text: works in the light and the dark shell theme
-// display-only rows stay reactive with activate and hover off: themes such as MacTahoe grey out non-reactive rows
+// display-only rows stay reactive with activate and hover off: themes such as MacTahoe grey out non-reactive rows.
+// reactive also turns on track_hover, and MacTahoe paints :hover, so they switch that off themselves.
 
 export const HeaderItem = GObject.registerClass(
 class HeaderItem extends PopupMenu.PopupBaseMenuItem {
     _init(gicon) {
         super._init({activate: false, hover: false, can_focus: false, style_class: 'mbp115-header'});
+        this.track_hover = false;
         this.add_child(new St.Icon({gicon, icon_size: 32, style_class: 'mbp115-header-icon'}));
         const texts = vbox({x_expand: true, y_align: Clutter.ActorAlign.CENTER});
         this.title = new St.Label({text: 'MacBook Pro', style_class: 'mbp115-title'});
@@ -42,6 +44,7 @@ export const CaptionItem = GObject.registerClass(
 class CaptionItem extends PopupMenu.PopupBaseMenuItem {
     _init(text = '') {
         super._init({activate: false, hover: false, can_focus: false, style_class: 'mbp115-caption-item'});
+        this.track_hover = false;
         this.label = new St.Label({text, style_class: 'mbp115-caption', x_expand: true});
         this.label.clutter_text.line_wrap = true;
         this.label.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
@@ -60,6 +63,7 @@ export const InfoItem = GObject.registerClass(
 class InfoItem extends PopupMenu.PopupBaseMenuItem {
     _init(key = '') {
         super._init({activate: false, hover: false, can_focus: false, style_class: 'mbp115-info-item'});
+        this.track_hover = false;
         this.key = new St.Label({text: key, style_class: 'mbp115-info-key', y_align: Clutter.ActorAlign.START});
         this.key.opacity = DIM;
         this.value = new St.Label({text: '', style_class: 'mbp115-info-value', x_expand: true});
@@ -75,6 +79,7 @@ export const StatsItem = GObject.registerClass(
 class StatsItem extends PopupMenu.PopupBaseMenuItem {
     _init(tiles) {
         super._init({activate: false, hover: false, can_focus: false, style_class: 'mbp115-stats-item'});
+        this.track_hover = false;
         this._values = {};
         this._captions = {};
         const row = new St.BoxLayout({x_expand: true, style_class: 'mbp115-stats'});
