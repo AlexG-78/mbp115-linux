@@ -1,0 +1,2 @@
+/* Dock badges red like macOS; MacTahoe paints them in the accent colour (blue) */
+#dashtodockContainer .notification-badge { background-color: #ff3b30 !important; }

@@ -1,0 +1,16 @@
+#!/bin/bash
+# mbp115-ui (the kit's desktop changes, one by one) and its CSS blocks, for the current user.
+# The panel and theme steps call this; the settings window's page Changes runs ~/.local/bin/mbp115-ui.
+#   bash tools/ui/install.sh [install|remove|status]
+set -uo pipefail
+here=$(cd "$(dirname "$0")" && pwd)
+BIN=$HOME/.local/bin/mbp115-ui SHARE=$HOME/.local/share/mbp115/ui
+[ "$(id -u)" -ne 0 ] || { echo "Run without sudo (the desktop changes are per user)"; exit 1; }
+case ${1:-install} in
+  install) install -Dm755 "$here/mbp115-ui" "$BIN" && install -Dm644 -t "$SHARE" "$here"/*.css ;;
+  # the steps undo their own changes first (mbp115-ui undo); this only removes the tool
+  remove) rm -f "$BIN"; rm -rf "$SHARE" ;;
+  status) cmp -s "$here/mbp115-ui" "$BIN" || exit 1
+          for f in "$here"/*.css; do cmp -s "$f" "$SHARE/${f##*/}" || exit 1; done ;;
+  *) echo "Usage: $0 [install|remove|status]"; exit 2 ;;
+esac

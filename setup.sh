@@ -114,6 +114,9 @@ PANEL_FILES=("tools/panel/mbp115-ctl /usr/local/libexec/mbp115/mbp115-ctl"
 while IFS= read -r f; do
     PANEL_FILES+=("${f#"$KIT"/} $HOME/.local/share/gnome-shell/extensions/mbp115-panel@alexg-78/${f#*/mbp115-panel@alexg-78/}")
 done < <(find "$KIT/tools/panel/extension/mbp115-panel@alexg-78" -type f | sort)
+# mbp115-ui, the desktop changes one by one (also installed by the theme step)
+PANEL_FILES+=("tools/ui/mbp115-ui $HOME/.local/bin/mbp115-ui")
+for f in "$KIT"/tools/ui/*.css; do PANEL_FILES+=("${f#"$KIT"/} $HOME/.local/share/mbp115/ui/${f##*/}"); done
 # gnome-shell keeps the old touchpad library and extension code until the next login
 shell_started() {
     local pid; pid=$(pgrep -xu "$USER" gnome-shell | head -1)
@@ -312,7 +315,7 @@ describe() {
         mbpfan) echo "fan control for the Linux >= 7.3 applesmc interface" ;;
         prochot) echo "stop the SMC from pinning the CPU to 800 MHz" ;;
         touchpad) echo "macOS-like pointer curve, scroll factor, 3-finger drag" ;;
-        panel) echo "top-bar menu: sensors, fans, Radeon, brightness; settings window" ;;
+        panel) echo "top-bar menu: sensors, fans, Radeon, brightness; settings window; F3/F4 as Mission Control/Launchpad, no banners on the lock screen" ;;
         keys) echo "Mac keyboard (keyd: ⌘C/⌘V, ⌃ as Control) and shortcuts: screenshots, Spotlight, Spaces, lock" ;;
         spotlight) echo "Spotlight Search on ⌘Space: apps, files, settings, actions, calculator" ;;
         theme) echo "macOS look: MacTahoe theme, icons, cursors, sounds (+ Inter, Magic Lamp, Blur my Shell)" ;;

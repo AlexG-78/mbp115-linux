@@ -9,9 +9,9 @@
 #   elementary sound theme                     (elementary, Unlicense etc.) ~/.local/share/sounds/elementary
 #   User Themes extension if missing; optional, each asked separately: Inter font, Magic Lamp, Blur my Shell
 # The light or dark variant follows the GNOME style, also when it changes later (user service mbp115-appearance).
-# Slim title bars (compact-gtk.css) and compact Quick Settings (compact-shell.css) go as a marked block at the end of
-#   the GTK 3/4 user stylesheets and MacTahoe's gnome-shell.css; remove takes them out again.
-# Also like macOS: window buttons on the left, Ubuntu Dock at the bottom, banners top right (Notification Configurator).
+# The single changes on top (dark shell, slim title bars, Quick Settings, Dock, window buttons, banners, lock screen,
+#   accent, sounds) go through mbp115-ui (tools/ui): each can be switched off in MacBook Pro Control's settings
+#   (page Changes), and a change switched off there or changed by the user since is left alone here.
 # Previous settings and ~/.config/gtk-4.0 are saved in ~/.config/mbp115/theme.backup/ on the first install.
 set -uo pipefail
 GTK_REPO=https://github.com/vinceliuice/MacTahoe-gtk-theme   GTK_REV=1e45e19f510edb8cde18fa84d6cd5319f60b086b   # 2026-09-28
@@ -20,15 +20,7 @@ SOUND_REPO=https://github.com/elementary/sound-theme         SOUND_REV=88cb3a325
 UT=user-theme@gnome-shell-extensions.gcampax.github.com
 LAMP=compiz-alike-magic-lamp-effect@hermes83.github.com
 BLUR='blur-my-shell@aunetx'
-BLUR_PATH=/org/gnome/shell/extensions/blur-my-shell/
 LAMP_PATH=/org/gnome/shell/extensions/ncom/github/hermes83/compiz-alike-magic-lamp-effect/   # "ncom" is upstream's
-DOCK=org.gnome.shell.extensions.dash-to-dock DOCK_PATH=/org/gnome/shell/extensions/dash-to-dock/   # Ubuntu Dock
-NOTIF=notification-configurator@exposedcat NC=org.gnome.shell.extensions.notification-configurator
-NOTIF_PATH=/org/gnome/shell/extensions/notification-configurator/
-# top right, gone after 5 s also when you were idle; its rate limit would drop a second banner of an app, its colours
-# would paint over MacTahoe
-NC_GLOBAL='{"display":{"notificationPosition":"right","verticalPosition":"top"},"timeout":{"enabled":true,"notificationTimeout":5000,"ignoreIdle":true},"rateLimiting":{"enabled":false},"colors":{"enabled":false}}'
-BUTTONS="'close,minimize,maximize:'"
 MIXBUG='(color-mix\(in srgb, [a-z]+ [0-9.]+%) #'   # MacTahoe's GTK 4 css misses a comma here (upstream issue #151)
 B=$HOME/.config/mbp115/theme.backup
 IF=org.gnome.desktop.interface
@@ -68,110 +60,44 @@ ext_set() {   # ext_set <uuid> <schema> <key> <value>: an extension's own settin
     local d; d=$(gnome-extensions info "$1" 2>/dev/null | sed -n 's/^ *Path: //p'); [ -n "$d" ] || return 1
     gsettings --schemadir "$d/schemas" set "$2" "$3" "$4"
 }
-ext_get() {   # ext_get <uuid> <schema> <key>
-    local d; d=$(gnome-extensions info "$1" 2>/dev/null | sed -n 's/^ *Path: //p'); [ -n "$d" ] || return 1
-    gsettings --schemadir "$d/schemas" get "$2" "$3"
-}
 preset() {   # preset <dconf path> <backup name>: keep the user's values once, before the kit changes them
     [ -e "$B/$2.dconf" ] || dconf dump "$1" > "$B/$2.dconf"
 }
-keep() {   # keep <schema> <key>: the user's value, saved once; remove sets it back
-    grep -q "^$1 $2 " "$B/settings" 2>/dev/null || echo "$1 $2 $(gsettings get "$1" "$2")" >> "$B/settings"
-}
-compact_files() {   # kit stylesheet and the file it is appended to (MacTahoe owns the shell and GTK 4 ones)
-    echo "$here/compact-gtk.css $HOME/.config/gtk-3.0/gtk.css"
-    echo "$here/compact-gtk.css $(readlink -f "$HOME/.config/gtk-4.0/gtk.css")"
-    local v; for v in Light Dark; do echo "$here/compact-shell.css $HOME/.themes/MacTahoe-$v/gnome-shell/gnome-shell.css"; done
-}
-BLOCK='\|^/\* mbp115-compact begin|,\|^/\* mbp115-compact end|'
-compact() {   # compact add|del|ok: slim title bars and compact Quick Settings, a marked block at the end of each file
-    local css f
-    while read -r css f; do
-        case $1 in
-            ok)  [ "$(sed -n "${BLOCK}p" "$f" 2>/dev/null | sed '1d;$d')" = "$(cat "$css")" ] || return 1 ;;
-            del) [ -f "$f" ] || continue; sed -i "${BLOCK}d" "$f"; [ -n "$(tr -d '[:space:]' < "$f")" ] || rm -f "$f" ;;
-            add) [ -f "$f" ] && sed -i "${BLOCK}d" "$f"; mkdir -p "${f%/*}"
-                 [ -s "$f" ] && [ -n "$(tail -c1 "$f")" ] && echo >> "$f"   # the marker must start a line
-                 printf '/* mbp115-compact begin */\n%s\n/* mbp115-compact end */\n' "$(cat "$css")" >> "$f" ;;
-        esac
-    done < <(compact_files)
+ui() { "$HOME/.local/bin/mbp115-ui" "$@"; }
+# the single changes this step makes (tools/ui/mbp115-ui); the Blur my Shell look only if the user chose that extra
+ids() {
+    echo shell-dark menus-glass quick-settings titlebars buttons dock badges banners accent sound
+    { [ -e "$B/blur-look" ] || grep -qs "installed $BLUR" "$B/changes"; } && echo menubar-glass dock-glass lock-sharp
 }
 look_ok() {   # MacTahoe itself (download and build) is in place
     [ "$(gsettings get $IF gtk-theme)" = "'MacTahoe-$V'" ] && [[ $(gsettings get $IF icon-theme) == "'MacTahoe"* ]] \
         && [ "$(gsettings get $IF cursor-theme)" = "'MacTahoe-cursors'" ] \
-        && [ ! -e "$HOME/.local/share/icons/$ICONS/places/16/folder.svg" ] \
-        && [ "$(gsettings get $IF accent-color)" != "'orange'" ]
+        && [ ! -e "$HOME/.local/share/icons/$ICONS/places/16/folder.svg" ]
 }
-BMS=org.gnome.shell.extensions.blur-my-shell POPUP=org.gnome.shell.extensions.blur-my-shell.popup
-SHARP=pipeline_mbp115_sharp   # a Blur my Shell pipeline without effects
 tweaks_ok() {   # the cheap parts tweaks sets
-    [ "$(ut get)" = "'MacTahoe-Dark'" ] \
-        && [ "$(ext_get "$BLUR" $POPUP preserve-shell-theme || echo true)" = true ] \
-        && [ "$(ext_get "$BLUR" $POPUP style-popup || echo 2)" = 2 ] \
-        && [ "$(ext_get "$BLUR" $BMS.lockscreen pipeline || echo "'$SHARP'")" = "'$SHARP'" ] \
-        && [ "$(ext_get "$BLUR" $BMS.dash-to-dock static-blur || echo false)" = false ] \
-        && [ "$(gsettings get org.gnome.desktop.wm.preferences button-layout)" = "$BUTTONS" ] \
-        && [ "$(gsettings get $DOCK dock-position 2>/dev/null || echo "'BOTTOM'")" = "'BOTTOM'" ] \
-        && [ "$(ext_get "$NOTIF" $NC global || echo "'$NC_GLOBAL'")" = "'$NC_GLOBAL'" ] \
+    # shellcheck disable=SC2046   # one word per change
+    bash "$here/../ui/install.sh" status && ui ok $(ids) \
         && ! grep -qsE "$MIXBUG" "$HOME"/.config/gtk-4.0/gtk-*.css \
-        && cmp -s "$here/mbp115-appearance" "$FOLLOW" && systemctl --user is-active -q mbp115-appearance \
-        && compact ok
+        && cmp -s "$here/mbp115-appearance" "$FOLLOW" && systemctl --user is-active -q mbp115-appearance
 }
 applied() { look_ok && tweaks_ok; }
 tweaks() {
-    # dark shell in both modes, like the dark menu bar: MacTahoe-Light's dark menu text is unreadable on dark glass
-    ext "$UT" && ut set MacTahoe-Dark
-    # Blur my Shell's popup blur (on by default) restyles quick settings, menus and dialogs GNOME-style in the
-    # accent colour over the shell theme; keep only its glass, dark like the bar (its automatic style goes light)
-    if gnome-extensions info "$BLUR" >/dev/null 2>&1; then
-        preset "$BLUR_PATH" blur-my-shell
-        ext_set "$BLUR" $POPUP preserve-shell-theme true; ext_set "$BLUR" $POPUP style-popup 2
-        # lock screen: the desktop picture sharp, like the login screen and macOS 14+ (GNOME blurs and darkens it,
-        # Blur my Shell takes that over with its own pipeline)
-        local p; p=$(ext_get "$BLUR" $BMS pipelines)
-        [[ $p == *"'$SHARP'"* ]] || ext_set "$BLUR" $BMS pipelines "${p%\}}, '$SHARP': {'name': <'Sharp'>, 'effects': <@av []>}}"
-        ext_set "$BLUR" $BMS.lockscreen blur true; ext_set "$BLUR" $BMS.lockscreen pipeline $SHARP
-        # the dock slides up over windows: blur what is behind it, not only the desktop picture (static blur)
-        ext_set "$BLUR" $BMS.dash-to-dock static-blur false
-    fi
-    keep org.gnome.desktop.wm.preferences button-layout
-    gsettings set org.gnome.desktop.wm.preferences button-layout "$BUTTONS"
-    if gsettings list-keys $DOCK >/dev/null 2>&1; then   # Ubuntu Dock like the Dock: bottom, centred, out of the way
-        preset "$DOCK_PATH" ubuntu-dock
-        local kv; for kv in "dock-position 'BOTTOM'" "extend-height false" "dock-fixed false" "autohide true" \
-            "intellihide true" "intellihide-mode 'ALL_WINDOWS'" "always-center-icons true" "show-mounts false" \
-            "running-indicator-style 'DOTS'"; do gsettings set $DOCK "${kv%% *}" "${kv#* }"; done
-    fi
-    # GNOME shows banners top centre and keeps them while you are idle. A cancelled install (or no network) is
-    # remembered so setup does not ask again; installed later by hand, it gets these settings on the next run
-    if gnome-extensions info "$NOTIF" >/dev/null 2>&1 || [ ! -e "$B/no-banners" ]; then
-        if ext "$NOTIF"; then preset "$NOTIF_PATH" notification-configurator; ext_set "$NOTIF" $NC global "'$NC_GLOBAL'"
-        else touch "$B/no-banners"
-            echo "   Banners stay as in GNOME. Later: install Notification Configurator (Extension Manager), run setup again."
-        fi
-    fi
+    bash "$here/../ui/install.sh" || return 1
+    ext "$UT"   # shell themes; the dark one in both modes, like the dark menu bar (shell-dark)
     # GTK drops those rules and logs every app start (186 lines per session here)
     sed -i -E "s/$MIXBUG/\1, #/g" "$HOME"/.config/gtk-4.0/gtk-*.css 2>/dev/null
     # Quick Settings' Dark Style only sets color-scheme; MacTahoe's GTK 3 and icon themes are fixed variants
     install -Dm755 "$here/mbp115-appearance" "$FOLLOW" && install -Dm644 "$here/mbp115-appearance.service" "$FOLLOW_UNIT"
     systemctl --user daemon-reload && systemctl --user enable -q mbp115-appearance && systemctl --user restart mbp115-appearance
-    compact_apply
-}
-compact_apply() {   # the User Themes extension reloads the shell theme when its name changes
-    compact add
-    local t; t=$(ut get | tr -d "'")
-    [ -n "$t" ] || return 0   # no shell theme set: nothing to reload
-    ut set "''"; sleep 1
-    # never leave the name empty (seen 2026-11-04: the top bar fell back to the default theme)
-    ut set "$t"; sleep 1; [ "$(ut get)" = "'$t'" ] || ut set "$t"
-    [ "$(ut get)" = "'$t'" ]
+    # shellcheck disable=SC2046   # one word per change
+    ui ensure $(ids)
 }
 
 case ${1:-install} in
   install)
     applied && { echo "The macOS theme is already installed."; exit 0; }
     if look_ok; then   # MacTahoe is in place, only the quick parts are missing or outdated: no download
-        tweaks && echo "Updated the menu bar, menus, Dock, window buttons, banners and lock screen (apps pick up title bar changes after a restart)."
+        tweaks && echo "Updated (apps pick up title bar changes after a restart). Each change can be switched off in MacBook Pro Control's settings, page Changes."
         exit 0
     fi
     cat <<TXT
@@ -181,15 +107,17 @@ This installs a macOS look (variant: $V, follows your light/dark style) for your
    icons / cursors                    $ICONS / MacTahoe-cursors
    system sounds                      elementary (unless you picked another sound theme)
    accent colour                      blue, like macOS (unless you picked another one)
-   title bars, Quick Settings         slimmer and more compact, like macOS
+   title bars, Quick Settings         slimmer title bars; Quick Settings like the Control Center; red Dock badges
    light/dark switch                  a small user service swaps the MacTahoe variant when the style changes
    shell themes                       User Themes extension (installed from extensions.gnome.org if missing)
    Blur my Shell, if present          dark glass behind menus and dialogs, the theme's look on top
    window buttons, Dock               buttons on the left; Ubuntu Dock at the bottom, hides when a window needs room
    notification banners               top right, gone after 5 s (Notification Configurator, extensions.gnome.org)
    build tools via apt (sudo)         sassc libglib2.0-dev-bin libxml2-utils git, if missing
-Then three optional extras, each asked separately: Inter font, Magic Lamp, Blur my Shell.
-Your current settings are saved first. Undo: bash tools/theme/install.sh remove
+Then three optional extras, each asked separately: Inter font, Magic Lamp, Blur my Shell (with it also: frosted
+dark menu bar, glass Dock, sharp desktop picture on the lock screen).
+Your current settings are saved first. Each change can be switched off later, one by one: MacBook Pro Control's
+settings, page Changes. Undo everything: bash tools/theme/install.sh remove
 TXT
     [ -t 0 ] || { echo "Not asking without a terminal - nothing changed."; exit 3; }
     yes_no "Install the macOS theme?" || { echo "Nothing changed."; exit 3; }
@@ -240,12 +168,7 @@ TXT
     gsettings set $IF gtk-theme "MacTahoe-$V"
     gsettings set $IF icon-theme "$ICONS"
     gsettings set $IF cursor-theme MacTahoe-cursors
-    # elementary instead of Ubuntu's or GNOME's default; a sound theme the user picked stays
-    case $(gsettings get org.gnome.desktop.sound theme-name) in
-        "'Yaru'"|"'freedesktop'") gsettings set org.gnome.desktop.sound theme-name elementary ;;
-    esac
-    # blue like macOS instead of Ubuntu's default orange; a colour the user picked stays
-    [ "$(gsettings get $IF accent-color)" = "'orange'" ] && gsettings set $IF accent-color blue
+    # sounds and accent colour: tweaks (mbp115-ui) only replaces the defaults, never a picked one
     [ $inter = yes ] && { gsettings set $IF font-name 'Inter 11'; gsettings set $IF document-font-name 'Inter 11'; }
     if [ $lamp = yes ] && ext "$LAMP"; then   # finer mesh: a smoother genie curve, the GPU cost is negligible
         preset "$LAMP_PATH" magic-lamp
@@ -253,17 +176,8 @@ TXT
         ext_set "$LAMP" $L x-tiles 30; ext_set "$LAMP" $L y-tiles 40
     fi
     # frosted dark menu bar in light and dark mode (Blur my Shell style 2; MacTahoe's white text and icons stay
-    # one colour, a light bar mixed them), glass dock, no blur behind app windows
-    if [ $blur = yes ] && ext "$BLUR"; then
-        preset "$BLUR_PATH" blur-my-shell
-        S=org.gnome.shell.extensions.blur-my-shell
-        ext_set "$BLUR" $S.panel blur true; ext_set "$BLUR" $S.panel static-blur true
-        ext_set "$BLUR" $S.panel override-background true; ext_set "$BLUR" $S.panel style-panel 2
-        ext_set "$BLUR" $S.panel brightness 1.0   # the dark style tints anyway; 0.6 (default) looked too dark
-        ext_set "$BLUR" $S.dash-to-dock blur true
-        ext_set "$BLUR" $S.dash-to-dock pipeline pipeline_liquid_glass
-        ext_set "$BLUR" $S.applications blur false
-    fi
+    # one colour, a light bar mixed them), glass dock, sharp lock screen: tweaks (mbp115-ui)
+    [ $blur = yes ] && ext "$BLUR" && touch "$B/blur-look"
     tweaks
     applied && echo "Done. Open apps pick up the new look after a restart; the top bar changes right away." \
         || { echo "Theme files are installed, but not all settings took effect (see above)."; exit 1; }
@@ -272,14 +186,16 @@ TXT
     [ -d "$B" ] || { echo "No backup ($B) - nothing to restore."; exit 0; }
     systemctl --user disable -q --now mbp115-appearance 2>/dev/null; rm -f "$FOLLOW" "$FOLLOW_UNIT"
     systemctl --user daemon-reload
-    compact del
-    while read -r s k v; do gsettings set "$s" "$k" "$v"; done < "$B/settings"
-    [ -s "$B/user-theme" ] && ut set "$(tr -d "'" < "$B/user-theme")"
+    # the single changes first (they read the older backups in $B); values the user changed since stay
+    # shellcheck disable=SC2046   # one word per change
+    [ -x "$HOME/.local/bin/mbp115-ui" ] && ui undo $(ids) menubar-glass dock-glass lock-sharp
+    while read -r s k v; do
+        case "$s $k" in "$IF accent-color"|"org.gnome.desktop.sound theme-name"|"org.gnome.desktop.wm.preferences button-layout") continue ;; esac
+        gsettings set "$s" "$k" "$v"
+    done < "$B/settings"
     rm -rf "$HOME/.config/gtk-4.0/"{gtk.css,gtk-dark.css,gtk-Light.css,gtk-Dark.css,assets,windows-assets}
     [ -e "$B/gtk-4.0.tar" ] && tar -C "$HOME/.config" -xf "$B/gtk-4.0.tar"
-    for p in "$BLUR_PATH blur-my-shell" "$LAMP_PATH magic-lamp" "$DOCK_PATH ubuntu-dock" "$NOTIF_PATH notification-configurator"; do
-        [ -e "$B/${p#* }.dconf" ] && dconf reset -f "${p% *}" && dconf load "${p% *}" < "$B/${p#* }.dconf"
-    done
+    [ -e "$B/magic-lamp.dconf" ] && dconf reset -f "$LAMP_PATH" && dconf load "$LAMP_PATH" < "$B/magic-lamp.dconf"
     while read -r what uuid; do
         case $what in installed) gnome-extensions uninstall "$uuid" ;; enabled) gnome-extensions disable "$uuid" ;; esac
     done < "$B/changes"

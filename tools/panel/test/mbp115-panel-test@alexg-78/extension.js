@@ -79,7 +79,7 @@ export default class TestExtension extends Extension {
         console.log(`PANEL-TEST panel.conf: ${conf.trim().split('\n').join(' ')}`);
 
         // the settings window, one screenshot per page (it opens on the page saved last)
-        for (const page of ['general', 'graphics', 'trackpad', 'keyboard', 'updates', 'diagnostics']) {
+        for (const page of ['general', 'graphics', 'trackpad', 'keyboard', 'changes', 'updates', 'diagnostics']) {
             ind._setPanelConf({prefs_page: page});
             Main.extensionManager.openExtensionPrefs(UUID, '', {});
             let win = null;

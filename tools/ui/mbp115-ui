@@ -1,0 +1,311 @@
+#!/bin/bash
+# The kit's desktop changes, one by one: what each one sets, the user's value before, and the user's choice.
+# The install steps call "ensure"; the settings window (page Changes) calls list, apply and revert.
+#   mbp115-ui list                  id, group, state, choice, title of every change (tab separated)
+#   mbp115-ui apply <id>...         set the kit's values (the user's values are saved first, once)
+#   mbp115-ui revert <id>...|--all  put the user's values back and remember "off", so setup leaves it alone
+#   mbp115-ui undo <id>...          the same without remembering (used by the steps' remove)
+#   mbp115-ui ensure <id>...        apply, unless switched off, changed by the user since, or not possible
+#   mbp115-ui ok <id>...            exit 0 if ensure has nothing to do
+# States: kit (kit values set), update (an older kit value: ensure renews it), original (never applied or
+#   reverted), changed (the user changed it after the kit set it), na (the extension or theme it needs is missing).
+# A value is never overwritten when the user changed it after the kit: revert and ensure leave it alone.
+set -uo pipefail
+CONF=${XDG_CONFIG_HOME:-$HOME/.config}/mbp115
+ORIG=$CONF/ui-original      # dconf path <TAB> value before the kit's first write ("-" = not set)
+APPLIED=$CONF/ui-applied    # dconf path <TAB> value the kit wrote
+CHOICES=$CONF/ui-choices    # "<id> off": switched off by the user
+TB=$CONF/theme.backup       # older kit versions saved values here: the first snapshot takes them from there
+SHARE=${MBP115_UI_SHARE:-$HOME/.local/share/mbp115/ui}
+UT=user-theme@gnome-shell-extensions.gcampax.github.com BLUR=blur-my-shell@aunetx
+NOTIF=notification-configurator@exposedcat SPOTLIGHT=mbp115-spotlight@alexg-78
+E=/org/gnome/shell/extensions BMS=$E/blur-my-shell DOCK=$E/dash-to-dock
+SHARP=pipeline_mbp115_sharp   # a Blur my Shell pipeline without effects
+NC_GLOBAL='{"display":{"notificationPosition":"right","verticalPosition":"top"},"timeout":{"enabled":true,"notificationTimeout":5000,"ignoreIdle":true},"rateLimiting":{"enabled":false},"colors":{"enabled":false}}'
+IDS=(shell-dark menus-glass menubar-glass quick-settings titlebars buttons dock badges dock-glass banners lock-notify
+    lock-sharp f3f4 accent sound)
+
+info() {   # info <id>: group|title
+    case $1 in
+        shell-dark)     echo "menubar|Menu bar, menus and Quick Settings dark with white text (MacTahoe-Dark)" ;;
+        menus-glass)    echo "menubar|Dark glass behind menus and Quick Settings (Blur my Shell)" ;;
+        menubar-glass)  echo "menubar|Frosted dark menu bar, no blur behind windows (Blur my Shell)" ;;
+        quick-settings) echo "quicksettings|Quick Settings like the Control Center: even 52 px tiles" ;;
+        titlebars)      echo "windows|Slim title bars (36 px instead of 48 px)" ;;
+        buttons)        echo "windows|Window buttons on the left" ;;
+        dock)           echo "dock|Dock at the bottom, centred, hides when a window needs the room" ;;
+        badges)         echo "dock|Red badges on dock icons" ;;
+        dock-glass)     echo "dock|Glass dock that blurs what is behind it (Blur my Shell)" ;;
+        banners)        echo "notifications|Banners top right, gone after 5 s (Notification Configurator)" ;;
+        lock-notify)    echo "notifications|No banners on the lock screen (they turned the screen on)" ;;
+        lock-sharp)     echo "lockscreen|Sharp desktop picture on the lock screen (Blur my Shell)" ;;
+        f3f4)           echo "keyboard|F3 opens the overview, F4 all apps" ;;
+        accent)         echo "colours|Blue accent colour (only replaces Ubuntu's orange)" ;;
+        sound)          echo "colours|elementary system sounds (only replaces the default sounds)" ;;
+        *) return 1 ;;
+    esac
+}
+keys() {   # keys <id>: "dconf path|kit value" of a settings change, the value written as dconf read prints it
+    case $1 in
+        shell-dark)    echo "$E/user-theme/name|'MacTahoe-Dark'" ;;
+        menus-glass)   printf '%s\n' "$BMS/popup/preserve-shell-theme|true" "$BMS/popup/style-popup|2" ;;
+        # the dark style tints anyway; brightness 0.6 (default) looked too dark
+        menubar-glass) printf '%s\n' "$BMS/panel/blur|true" "$BMS/panel/static-blur|true" \
+                           "$BMS/panel/override-background|true" "$BMS/panel/style-panel|2" "$BMS/panel/brightness|1.0" \
+                           "$BMS/applications/blur|false" ;;   # behind app windows it tracked every window
+        buttons)       echo "/org/gnome/desktop/wm/preferences/button-layout|'close,minimize,maximize:'" ;;
+        dock)          printf "$DOCK/%s\n" "dock-position|'BOTTOM'" "extend-height|false" "dock-fixed|false" \
+                           "autohide|true" "intellihide|true" "intellihide-mode|'ALL_WINDOWS'" \
+                           "always-center-icons|true" "show-mounts|false" "running-indicator-style|'DOTS'" ;;
+        # the dock slides up over windows: blur what is behind it, not only the desktop picture (static blur)
+        dock-glass)    printf '%s\n' "$BMS/dash-to-dock/blur|true" "$BMS/dash-to-dock/pipeline|'pipeline_liquid_glass'" \
+                           "$BMS/dash-to-dock/static-blur|false" ;;
+        # its rate limit would drop a second banner of an app, its colours would paint over MacTahoe
+        banners)       echo "$E/notification-configurator/global|'$NC_GLOBAL'" ;;
+        # GNOME turns the display on for every notification while locked (unlockDialog.js _wakeUpScreenForSource)
+        lock-notify)   echo "/org/gnome/desktop/notifications/show-in-lock-screen|false" ;;
+        lock-sharp)    printf '%s\n' "$BMS/lockscreen/blur|true" "$BMS/lockscreen/pipeline|'$SHARP'" ;;
+        accent)        echo "/org/gnome/desktop/interface/accent-color|'blue'" ;;
+        sound)         echo "/org/gnome/desktop/sound/theme-name|'elementary'" ;;
+    esac
+}
+css_files() {   # css_files <id>: the stylesheets a CSS change is appended to (empty: not a CSS change)
+    case $1 in
+        titlebars) echo "$HOME/.config/gtk-3.0/gtk.css"; readlink -f "$HOME/.config/gtk-4.0/gtk.css" ;;
+        quick-settings|badges) local v; for v in Light Dark; do echo "$HOME/.themes/MacTahoe-$v/gnome-shell/gnome-shell.css"; done ;;
+    esac
+}
+declare -A EXT   # gnome-extensions info asks the shell over D-Bus: once per extension and run
+ext_info() { [ -n "${EXT[$1]+x}" ] || EXT[$1]=$(gnome-extensions info "$1" 2>/dev/null); [ -n "${EXT[$1]}" ] && echo "${EXT[$1]}"; }
+ext_ok() { ext_info "$1" >/dev/null; }
+ext_on() { ext_info "$1" | grep -qiE '(State|Zustand): *(ACTIVE|ENABLED|AKTIV)'; }
+ext_dir() { ext_info "$1" | sed -n 's/^ *Path: //p'; }
+ext_set() { gnome-extensions "$1" "$2" && unset "EXT[$2]"; }   # ext_set enable|disable <uuid>
+spotlight_on() { gsettings get org.gnome.shell enabled-extensions 2>/dev/null | grep -q "'$SPOTLIGHT'"; }
+possible() {   # possible <id>: what the change needs is there
+    case $1 in
+        shell-dark) ext_ok "$UT" && [ -d "$HOME/.themes/MacTahoe-Dark" ] ;;
+        menus-glass|menubar-glass|dock-glass|lock-sharp) ext_ok "$BLUR" ;;
+        dock) gsettings list-keys org.gnome.shell.extensions.dash-to-dock >/dev/null 2>&1 ;;
+        quick-settings|badges) [ -f "$HOME/.themes/MacTahoe-Dark/gnome-shell/gnome-shell.css" ] ;;
+        *) true ;;
+    esac
+}
+wanted() {   # wanted <id>: ensure may set it (accent and sound only replace the defaults, never a picked one)
+    case $1 in
+        accent) [ "$(gsettings get org.gnome.desktop.interface accent-color)" = "'orange'" ] ;;
+        sound) case $(gsettings get org.gnome.desktop.sound theme-name) in "'Yaru'"|"'freedesktop'") ;; *) false ;; esac ;;
+        *) true ;;
+    esac
+}
+
+# --- small key/value files: "<key><TAB><value>"
+lookup() { [ -f "$1" ] && awk -F'\t' -v k="$2" '$1 == k { print $2; f = 1; exit } END { exit !f }' "$1"; }
+store() {  # store <file> <key> [<value>]: replace the line (no value: delete it)
+    mkdir -p "$CONF"; local t; t=$(mktemp "$CONF/.ui.XXXXXX")
+    { [ -f "$1" ] && awk -F'\t' -v k="$2" '$1 != k' "$1"; [ $# -lt 3 ] || printf '%s\t%s\n' "$2" "$3"; } > "$t" && mv "$t" "$1"
+}
+off() { grep -qx "$1 off" "$CHOICES" 2>/dev/null; }
+choose() {   # choose <id> on|off
+    mkdir -p "$CONF"; { grep -vx "$1 off" "$CHOICES" 2>/dev/null; [ "$2" = off ] && echo "$1 off"; } > "$CHOICES.new"
+    mv "$CHOICES.new" "$CHOICES"
+}
+
+# --- settings
+cur() { local v; v=$(dconf read "$1"); echo "${v:--}"; }
+put() { if [ "$2" = - ]; then dconf reset "$1"; else dconf write "$1" "$2"; fi; }
+migrate() {   # migrate <path>: the value an older kit version saved in theme.backup, if it saved one
+    local p=$1 f
+    case $p in
+        "$E/user-theme/name") [ -s "$TB/user-theme" ] && cat "$TB/user-theme"; return ;;
+        "$BMS"/*) f=$TB/blur-my-shell.dconf p=${p#"$BMS"/} ;;
+        "$DOCK"/*) f=$TB/ubuntu-dock.dconf p=${p#"$DOCK"/} ;;
+        "$E"/notification-configurator/*) f=$TB/notification-configurator.dconf p=${p#"$E"/notification-configurator/} ;;
+        *) local s=${p%/*} line; s=${s#/}; line=$(grep -m1 "^${s//\//.} ${p##*/} " "$TB/settings" 2>/dev/null) \
+               && echo "${line#* * }"; return ;;
+    esac
+    [ -s "$f" ] || return 1
+    local sec=/; [[ $p == */* ]] && sec=${p%/*}
+    # a dump without the key: it was not set then
+    awk -v s="[$sec]" -v k="${p##*/}=" '/^\[/ { on = ($0 == s) } on && index($0, k) == 1 { v = substr($0, length(k) + 1) }
+        END { print (v == "" ? "-" : v) }' "$f"
+}
+orig() {   # orig <path>: the user's value before the kit; "-" = not set (unknown: not set either)
+    lookup "$ORIG" "$1" || migrate "$1" || echo -
+}
+snapshot() {   # once, before the kit's first write
+    lookup "$ORIG" "$1" >/dev/null && return
+    local v; v=$(migrate "$1") || { v=$(cur "$1"); [ "$v" = "$(lookup "$APPLIED" "$1")" ] && v=-; }
+    store "$ORIG" "$1" "$v"
+}
+
+# --- states
+state() {
+    possible "$1" || { echo na; return; }
+    local p v c a kit=1 seen=0 same=1 files f
+    files=$(css_files "$1")
+    if [ -n "$files" ]; then
+        local any=0
+        local b
+        while read -r f; do
+            b=$([ -f "$f" ] && block "$1" < "$f")
+            if [ -z "$b" ]; then kit=0
+            elif [ "$b" = "$(cat "$SHARE/$1.css")" ]; then any=1
+            else any=1 kit=0; fi
+        done <<< "$files"
+        [ $kit = 1 ] && echo kit && return
+        [ $any = 1 ] && echo update || echo original
+        return
+    fi
+    if [ "$1" = f3f4 ]; then
+        while read -r k sym; do has "$k" "$sym" || kit=0; done < <(f3f4_pairs)
+        [ $kit = 1 ] && echo kit && return
+        lookup "$APPLIED" strv:f3f4 >/dev/null && echo changed || echo original
+        return
+    fi
+    [ "$1" = banners ] && ! ext_on "$NOTIF" && kit=0 && lookup "$APPLIED" "$E/notification-configurator/global" >/dev/null \
+        && same=0 seen=1
+    while IFS='|' read -r p v; do
+        c=$(cur "$p")
+        [ "$c" = "$v" ] || kit=0
+        if a=$(lookup "$APPLIED" "$p"); then seen=1; [ "$c" = "$a" ] || [ "$c" = "$v" ] || same=0; fi
+    done < <(keys "$1")
+    if [ $kit = 1 ]; then echo kit
+    elif [ $seen = 0 ]; then echo original
+    elif [ $same = 1 ]; then echo update
+    else echo changed; fi
+}
+block() { sed -n "\|^/\* mbp115-$1 begin|,\|^/\* mbp115-$1 end|p" | sed '1d;$d'; }
+
+# --- CSS blocks (older kits wrote one "mbp115-compact" block for all: replaced on any write)
+css_write() {   # css_write <id> add|del
+    local f shell=0
+    while read -r f; do
+        [ -n "$f" ] || continue
+        [[ $f == */gnome-shell/* ]] && shell=1
+        if [ -f "$f" ]; then
+            sed -i -e "\|^/\* mbp115-$1 begin|,\|^/\* mbp115-$1 end|d" \
+                -e '\|^/\* mbp115-compact begin|,\|^/\* mbp115-compact end|d' "$f"
+        fi
+        if [ "$2" = add ]; then
+            mkdir -p "${f%/*}"
+            [ -s "$f" ] && [ -n "$(tail -c1 "$f")" ] && echo >> "$f"   # the marker must start a line
+            printf '/* mbp115-%s begin */\n%s\n/* mbp115-%s end */\n' "$1" "$(cat "$SHARE/$1.css")" "$1" >> "$f"
+        elif [ -f "$f" ] && [ -z "$(tr -d '[:space:]' < "$f")" ]; then rm -f "$f"; fi
+    done < <(css_files "$1")
+    [ $shell = 0 ] || reload_shell
+}
+reload_shell() {   # User Themes reloads the shell theme when its name changes; never leave the name empty
+    local t; t=$(dconf read $E/user-theme/name); [ -n "$t" ] && [ "$t" != "''" ] || return 0
+    dconf write $E/user-theme/name "''"; sleep 1; dconf write $E/user-theme/name "$t"; sleep 1
+    [ "$(dconf read $E/user-theme/name)" = "$t" ] || dconf write $E/user-theme/name "$t"
+}
+
+# --- F3/F4: keysyms added to existing shortcut lists
+KB=org.gnome.shell.keybindings
+f3f4_pairs() { echo "toggle-overview XF86LaunchA"; spotlight_on || echo "toggle-application-view XF86LaunchB"; }
+has() { gsettings get $KB "$1" | grep -q "'$2'"; }
+strv() {   # strv add|del <key> <sym>
+    local c; c=$(gsettings get $KB "$2")
+    if [ "$1" = add ]; then
+        has "$2" "$3" && return
+        case $c in "@as []"|"[]") c="['$3']" ;; *) c="${c%]}, '$3']" ;; esac
+    else
+        c=$(sed -E "s/'$3', //; s/, '$3'//; s/'$3'//" <<< "$c"); [ "$c" = "[]" ] && c="@as []"
+    fi
+    gsettings set $KB "$2" "$c"
+}
+
+# --- actions
+apply() {
+    local id=$1 p v
+    possible "$id" || { echo "$id: needs $(needs "$id")" >&2; return 1; }
+    if [ -n "$(css_files "$id")" ]; then css_write "$id" add
+    elif [ "$id" = f3f4 ]; then
+        while read -r p v; do strv add "$p" "$v"; done < <(f3f4_pairs); store "$APPLIED" strv:f3f4 1
+    else
+        if [ "$id" = banners ] && ! ext_on "$NOTIF"; then
+            if ext_ok "$NOTIF"; then ext_set enable "$NOTIF"; else install_ext "$NOTIF" || return 1; fi
+        fi
+        if [ "$id" = lock-sharp ]; then   # the pipeline itself stays when reverted: unused, it changes nothing
+            local d s; d=$(ext_dir "$BLUR"); s=$(gsettings --schemadir "$d/schemas" get org.gnome.shell.extensions.blur-my-shell pipelines)
+            [[ $s == *"'$SHARP'"* ]] || gsettings --schemadir "$d/schemas" set org.gnome.shell.extensions.blur-my-shell pipelines \
+                "${s%\}}, '$SHARP': {'name': <'Sharp'>, 'effects': <@av []>}}"
+        fi
+        while IFS='|' read -r p v; do snapshot "$p"; put "$p" "$v"; store "$APPLIED" "$p" "$v"; done < <(keys "$id")
+    fi
+    choose "$id" on
+}
+revert() {   # revert <id>: the user's values back, except where the user changed a value since
+    local id=$1 p v c o
+    if [ -n "$(css_files "$id")" ]; then css_write "$id" del
+    elif [ "$id" = f3f4 ]; then
+        strv del toggle-overview XF86LaunchA; strv del toggle-application-view XF86LaunchB
+        store "$APPLIED" strv:f3f4
+    else
+        while IFS='|' read -r p v; do
+            c=$(cur "$p")
+            if [ "$c" = "$v" ] || [ "$c" = "$(lookup "$APPLIED" "$p")" ]; then
+                o=$(orig "$p")
+                # the same as the kit's (set by hand before): the change can only be undone with the default
+                [ "$o" = "$v" ] && o=-
+                put "$p" "$o"
+            fi
+            store "$APPLIED" "$p"
+        done < <(keys "$id")
+        [ "$id" = banners ] && ext_on "$NOTIF" && ext_set disable "$NOTIF"
+    fi
+    return 0
+}
+install_ext() {   # GNOME shows its own dialog; its reply often gets lost although the install worked: check instead
+    gdbus call --session --dest org.gnome.Shell.Extensions --object-path /org/gnome/Shell/Extensions \
+        --method org.gnome.Shell.Extensions.InstallRemoteExtension "$1" >/dev/null 2>&1
+    unset "EXT[$1]"; ext_ok "$1"
+}
+needs() {
+    case $1 in
+        shell-dark) echo "the User Themes extension and the MacTahoe theme" ;;
+        dock) echo "Ubuntu Dock" ;;
+        quick-settings|badges) echo "the MacTahoe shell theme" ;;
+        *) echo "Blur my Shell" ;;
+    esac
+}
+todo() {   # todo <id>: ensure would apply it
+    [ -e "$TB/no-banners" ] && [ "$1" = banners ] && ! off banners && choose banners off   # older kits' marker
+    off "$1" && return 1
+    case $(state "$1") in original|update) wanted "$1" ;; *) false ;; esac
+}
+title() { local i; i=$(info "$1") && echo "${i#*|}"; }
+
+cmd=${1:-list}; shift
+for u in "$UT" "$BLUR" "$NOTIF"; do ext_info "$u" >/dev/null; done   # fill the cache here: $(state) runs in subshells
+case $cmd in
+    list)
+        for id in "${IDS[@]}"; do
+            i=$(info "$id"); printf '%s\t%s\t%s\t%s\t%s\n' "$id" "${i%%|*}" "$(state "$id")" "$(off "$id" && echo off || echo on)" "${i#*|}"
+        done ;;
+    apply|revert|undo|ensure|ok)
+        [ "${1:-}" = --all ] && set -- "${IDS[@]}"
+        [ $# -gt 0 ] || { echo "Usage: $0 $cmd <id>... (ids: ${IDS[*]})" >&2; exit 2; }
+        rc=0
+        for id in "$@"; do
+            info "$id" >/dev/null || { echo "unknown change: $id" >&2; rc=2; continue; }
+            case $cmd in
+                apply) apply "$id" || rc=1 ;;
+                revert) revert "$id" && choose "$id" off ;;
+                undo) revert "$id" && choose "$id" on ;;
+                ok) todo "$id" && rc=1 ;;
+                ensure)
+                    st=$(state "$id")
+                    [ "$st" = changed ] && ! off "$id" && echo "   kept your setting: $(title "$id")"
+                    todo "$id" || continue
+                    if apply "$id"; then echo "   $(title "$id")"
+                    elif [ "$id" = banners ]; then   # cancelled in GNOME's dialog, or no network: do not ask again
+                        choose banners off
+                        echo "   Banners stay as in GNOME. Later: switch them on in MacBook Pro Control's settings (page Changes)."
+                    else rc=1; fi ;;
+            esac
+        done
+        exit $rc ;;
+    *) sed -n '2,12s/^# \?//p' "$0"; exit 2 ;;
+esac

@@ -14,8 +14,7 @@ import {BIN, LIBEXEC, STATE_DIR, lastLines, openTerminal, run} from './lib/proc.
 const CTL = `${LIBEXEC}/mbp115-ctl`;
 const BOOTGPU = `${LIBEXEC}/mbp115-bootgpu`;
 const TOUCHPAD = 'org.gnome.desktop.peripherals.touchpad';
-const KEYS = 'org.gnome.shell.keybindings';
-const SPOTLIGHT = 'mbp115-spotlight@alexg-78';
+const UI = GLib.build_filenamev([GLib.get_home_dir(), '.local', 'bin', 'mbp115-ui']);
 const decoder = new TextDecoder();
 
 function readFile(path) {
@@ -84,7 +83,7 @@ export default class MacBookProControlPrefs extends ExtensionPreferences {
         window.set_default_size(720, 720);
         window.search_enabled = true;
         for (const page of [this._general(), this._graphics(window), this._trackpad(window), this._keyboard(window),
-            this._updates(), this._diagnostics()])
+            this._changes(window), this._updates(), this._diagnostics()])
             window.add(page);
         // open on the page used last, like macOS settings
         const last = readConf(PANEL_CONF).prefs_page;
@@ -245,24 +244,109 @@ export default class MacBookProControlPrefs extends ExtensionPreferences {
                 window.add_toast(new Adw.Toast({title: lastLines(r.out, 1) || _('That did not work.')}));
         });
         g.add(fn);
-
-        // F3 = Mission Control (overview), F4 = Launchpad (app grid), unless Spotlight Search owns F4
-        const keys = new Gio.Settings({schema_id: KEYS});
-        const pairs = () => {
-            const spotlight = new Gio.Settings({schema_id: 'org.gnome.shell'}).get_strv('enabled-extensions').includes(SPOTLIGHT);
-            return [['toggle-overview', 'XF86LaunchA'], ...spotlight ? [] : [['toggle-application-view', 'XF86LaunchB']]];
-        };
-        const launch = new Adw.SwitchRow({title: _('Mission Control and Launchpad Keys'),
-            subtitle: _('F3 opens the overview, F4 all apps.')});
-        launch.active = pairs().every(([key, sym]) => keys.get_strv(key).includes(sym));
-        launch.connect('notify::active', () => {
-            for (const [key, sym] of pairs()) {
-                const cur = keys.get_strv(key).filter(s => s !== sym);
-                keys.set_strv(key, launch.active ? [...cur, sym] : cur);
-            }
-        });
-        g.add(launch);
         return page;
+    }
+
+    // every change the kit made to the desktop, each one switchable (tools/ui/mbp115-ui keeps the user's values
+    // and choices; setup leaves a change alone once it is switched off here or changed by the user)
+    _changes(window) {
+        const page = new Adw.PreferencesPage({name: 'changes', title: _('Changes'),
+            icon_name: 'preferences-desktop-appearance-symbolic'});
+        const groups = {
+            menubar: _('Menu Bar and Menus'), quicksettings: _('Quick Settings'), windows: _('Windows'), dock: _('Dock'),
+            notifications: _('Notifications'), lockscreen: _('Lock Screen'), keyboard: _('Keyboard'),
+            colours: _('Colours and Sounds'),
+        };
+        const texts = {
+            'shell-dark': [_('Dark Menus and Quick Settings'), _('White text on dark glass, in the light and the dark style.')],
+            'menus-glass': [_('Glass Behind Menus'), _('Blur my Shell keeps the theme’s look and uses dark glass.')],
+            'menubar-glass': [_('Frosted Menu Bar'), _('Dark and blurred; no blur behind app windows (Blur my Shell).')],
+            'quick-settings': [_('Control Center Layout'), _('Even tiles with rounded corners.')],
+            'titlebars': [_('Slim Title Bars'), _('36 instead of 48 pixels. Apps pick it up after a restart.')],
+            'buttons': [_('Window Buttons on the Left'), _('Close, minimize, maximize.')],
+            'dock': [_('Dock at the Bottom'), _('Centred; hides when a window needs the room.')],
+            'badges': [_('Red Badges'), _('Unread counts on dock icons in red.')],
+            'dock-glass': [_('Glass Dock'), _('Blurs the windows behind it (Blur my Shell).')],
+            'banners': [_('Banners Top Right'), _('Gone after 5 seconds, also when you were away (Notification Configurator).')],
+            'lock-notify': [_('No Banners on the Lock Screen'), _('They turned the screen back on. They wait in the list until you unlock.')],
+            'lock-sharp': [_('Sharp Desktop Picture'), _('Instead of blurred and darkened (Blur my Shell).')],
+            'f3f4': [_('Mission Control and Launchpad Keys'), _('F3 opens the overview, F4 all apps.')],
+            'accent': [_('Blue Accent Colour'), _('Only replaces Ubuntu’s orange.')],
+            'sound': [_('elementary Sounds'), _('Only replaces the default sounds.')],
+        };
+        const intro = group(page, null, _('What the kit changed on your desktop. Switch a change off to get your previous setting back; setup then leaves it off.'));
+        if (!GLib.file_test(UI, GLib.FileTest.IS_EXECUTABLE)) {
+            intro.description = _('Run the kit’s setup (panel or theme step) to see the changes here.');
+            return page;
+        }
+        const rows = {}, made = {};
+        let syncing = false;
+        const parse = out => out.split('\n').filter(l => l.includes('\t')).map(l => {
+            const [id, grp, state, choice, title] = l.split('\t');
+            return {id, grp, state, choice, title};
+        });
+        const show = (row, c) => {
+            syncing = true;
+            row.active = c.state === 'kit' || c.state === 'update';
+            syncing = false;
+            row.sensitive = c.state !== 'na';
+            row.subtitle = c.state === 'changed' ? _('Changed by you. Switch on to use the kit’s setting again.')
+                : c.state === 'na' ? _('Not available: the extension or theme it needs is missing.')
+                    : (texts[c.id]?.[1] ?? '');
+        };
+        const refresh = async () => {
+            for (const c of parse((await run([UI, 'list'])).out))
+                if (rows[c.id])
+                    show(rows[c.id], c);
+        };
+        const toggle = async (row, id) => {
+            if (syncing)
+                return;
+            const on = row.active;
+            const r = await run([UI, on ? 'apply' : 'revert', id]);
+            await refresh();
+            if (!r.ok) {
+                window.add_toast(new Adw.Toast({title: lastLines(r.out, 1) || _('That did not work.')}));
+                return;
+            }
+            const toast = new Adw.Toast({title: on ? _('Switched on.') : _('Your previous setting is back.'), button_label: _('Undo')});
+            toast.connect('button-clicked', () => (row.active = !on));
+            window.add_toast(toast);
+        };
+        run([UI, 'list']).then(r => {
+            for (const c of parse(r.out)) {
+                made[c.grp] ??= group(page, groups[c.grp] ?? c.grp);
+                const row = new Adw.SwitchRow({title: texts[c.id]?.[0] ?? c.title});
+                show(row, c);
+                row.connect('notify::active', () => toggle(row, c.id));
+                made[c.grp].add(row);
+                rows[c.id] = row;
+            }
+            const all = group(page, null, _('The login screen, the boot logo and the Mac keyboard (keyd) need administrator rights: their setup steps undo them, see the README.'));
+            const restore = new Adw.ButtonRow({title: _('Restore All Previous Settings…')});
+            restore.add_css_class('destructive-action');
+            restore.connect('activated', () => this._askRestore(window, refresh));
+            all.add(restore);
+        });
+        return page;
+    }
+
+    _askRestore(window, refresh) {
+        const dialog = new Adw.AlertDialog({heading: _('Restore All Previous Settings?'),
+            body: _('Every change listed here is switched off and your previous settings come back. You can switch each one on again.')});
+        dialog.add_response('cancel', _('Cancel'));
+        dialog.add_response('restore', _('Restore'));
+        dialog.set_response_appearance('restore', Adw.ResponseAppearance.DESTRUCTIVE);
+        dialog.default_response = 'cancel';
+        dialog.close_response = 'cancel';
+        dialog.connect('response', async (_d, response) => {
+            if (response !== 'restore')
+                return;
+            const r = await run([UI, 'revert', '--all']);
+            await refresh();
+            window.add_toast(new Adw.Toast({title: r.ok ? _('Your previous settings are back.') : lastLines(r.out, 1) || _('That did not work.')}));
+        });
+        dialog.present(window);
     }
 
     _updates() {

@@ -1,0 +1,123 @@
+#!/bin/bash
+# Tests mbp115-ui in a sandbox: own D-Bus session, dconf database and HOME, stubbed gnome-extensions and gdbus.
+# Your own settings are not touched.   bash tools/ui/test.sh
+set -uo pipefail
+kit=$(cd "$(dirname "$0")/../.." && pwd)
+if [ -z "${MBP115_UI_SANDBOX:-}" ]; then
+    T=$(mktemp -d "${TMPDIR:-/tmp}/ui.XXXX"); trap 'rm -rf "$T"' EXIT
+    mkdir -p "$T/h" "$T/r" "$T/bin" "$T/ext"; chmod 700 "$T/r"
+    cat > "$T/bin/gnome-extensions" <<'EOF'
+#!/bin/bash
+f=$T/ext/$2
+case $1 in
+    info) [ -f "$f" ] || exit 1; echo "$2"; echo "  Path: $T/ext"; echo "  State: $(cat "$f")" ;;
+    enable) [ -f "$f" ] && echo ACTIVE > "$f" ;;
+    disable) [ -f "$f" ] && echo INACTIVE > "$f" ;;
+esac
+EOF
+    cat > "$T/bin/gdbus" <<'EOF'
+#!/bin/bash
+[ -e "$T/accept" ] && echo ACTIVE > "$T/ext/${@: -1}"; [ -e "$T/accept" ]
+EOF
+    chmod +x "$T/bin/"*
+    exec env -i PATH="$T/bin:/usr/bin:/bin" HOME="$T/h" XDG_RUNTIME_DIR="$T/r" T="$T" MBP115_UI_SANDBOX=1 \
+        MBP115_UI_SHARE="$kit/tools/ui" dbus-run-session -- bash "$0"
+fi
+
+UI=$kit/tools/ui/mbp115-ui fail=0 n=0
+t() { n=$((n + 1)); if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "FAIL $1: got '$2', want '$3'"; fail=1; fi; }
+st() { "$UI" list | awk -F'\t' -v i="$1" '$1 == i { print $3 "/" $4 }'; }
+r() { dconf read "$1"; }
+E=/org/gnome/shell/extensions BMS=$E/blur-my-shell DOCK=$E/dash-to-dock
+
+# --- the maintainer's machine as of 2026-11-05: an older kit applied everything and saved theme.backup
+TB=$HOME/.config/mbp115/theme.backup; mkdir -p "$TB"
+printf '%s\n' "org.gnome.desktop.sound theme-name 'MacOS Sounds'" "org.gnome.desktop.interface accent-color 'orange'" \
+    "org.gnome.desktop.wm.preferences button-layout ':minimize,maximize,close'" > "$TB/settings"
+echo "'WhiteSur-Dark'" > "$TB/user-theme"
+printf '[/]\ndock-position='"'BOTTOM'"'\nintellihide-mode='"'ALL_WINDOWS'"'\n' > "$TB/ubuntu-dock.dconf"
+printf '[dash-to-dock]\nblur=true\nstatic-blur=true\n\n[lockscreen]\npipeline='"'pipeline_default'"'\n' > "$TB/blur-my-shell.dconf"
+for u in user-theme@gnome-shell-extensions.gcampax.github.com blur-my-shell@aunetx notification-configurator@exposedcat; do
+    echo ACTIVE > "$T/ext/$u"; done
+for v in Light Dark; do
+    mkdir -p "$HOME/.themes/MacTahoe-$v/gnome-shell"
+    printf 'stage {}\n/* mbp115-compact begin */\nold {}\n/* mbp115-compact end */\n' > "$HOME/.themes/MacTahoe-$v/gnome-shell/gnome-shell.css"
+done
+mkdir -p "$HOME/.config/gtk-3.0" "$HOME/.config/gtk-4.0"
+printf '/* mbp115-compact begin */\nold {}\n/* mbp115-compact end */\n' > "$HOME/.config/gtk-3.0/gtk.css"
+cp "$HOME/.config/gtk-3.0/gtk.css" "$HOME/.config/gtk-4.0/gtk-auto.css"; ln -s gtk-auto.css "$HOME/.config/gtk-4.0/gtk.css"
+"$UI" list | cut -f1 | while read -r id; do   # every settings change at the kit value, except accent and sound
+    case $id in accent|sound) continue ;; esac
+    "$UI" apply "$id" >/dev/null 2>&1; done
+rm -f "$HOME/.config/mbp115/"ui-*                        # older kits had no records
+for v in Light Dark; do printf 'stage {}\n/* mbp115-compact begin */\nold {}\n/* mbp115-compact end */\n' \
+    > "$HOME/.themes/MacTahoe-$v/gnome-shell/gnome-shell.css"; done
+printf '/* mbp115-compact begin */\nold {}\n/* mbp115-compact end */\n' | tee "$HOME/.config/gtk-3.0/gtk.css" > "$HOME/.config/gtk-4.0/gtk-auto.css"
+gsettings set org.gnome.desktop.interface accent-color red
+gsettings set org.gnome.desktop.sound theme-name 'MacOS Sounds'
+dock=$(gsettings list-keys org.gnome.shell.extensions.dash-to-dock >/dev/null 2>&1 && echo kit || echo na)
+
+t "after an older kit: dock"            "$(st dock)" "$dock/on"
+t "after an older kit: picked accent"   "$(st accent)" "original/on"
+t "after an older kit: sounds"          "$(st sound)" "original/on"
+t "after an older kit: Quick Settings"  "$(st quick-settings)" "original/on"
+"$UI" ok shell-dark buttons banners accent sound; t "ok without CSS work" $? 0
+"$UI" ok quick-settings; t "old CSS block needs an update" $? 1
+"$UI" ensure --all >/dev/null
+"$UI" ok --all; t "ensure leaves nothing to do" $? 0
+s=$HOME/.themes/MacTahoe-Dark/gnome-shell/gnome-shell.css
+t "old compact block gone"              "$(grep -c mbp115-compact "$s")" 0
+t "Quick Settings and badges blocks"    "$(grep -c 'mbp115-.* begin' "$s")" 2
+t "title bars in GTK 4 target"          "$(grep -c 'mbp115-titlebars begin' "$HOME/.config/gtk-4.0/gtk-auto.css")" 1
+t "picked accent kept"                  "$(r /org/gnome/desktop/interface/accent-color)" "'red'"
+t "picked sounds kept"                  "$(r /org/gnome/desktop/sound/theme-name)" "'MacOS Sounds'"
+
+"$UI" revert badges; t "revert badges: Quick Settings stay" "$(grep -c 'mbp115-quick-settings begin' "$s")" 1
+t "revert badges: block gone"           "$(grep -c 'mbp115-badges' "$s")" 0
+"$UI" ensure badges; t "switched off: ensure leaves it" "$(st badges)" "original/off"
+
+"$UI" revert shell-dark; t "shell theme back to the saved one" "$(r $E/user-theme/name)" "'WhiteSur-Dark'"
+"$UI" apply shell-dark; t "and on again"     "$(st shell-dark)" "kit/on"
+
+"$UI" revert buttons; t "buttons: saved value back" "$(r /org/gnome/desktop/wm/preferences/button-layout)" "':minimize,maximize,close'"
+"$UI" apply buttons
+gsettings set org.gnome.desktop.wm.preferences button-layout 'appmenu:close'
+t "changed by the user"                 "$(st buttons)" "changed/on"
+"$UI" ensure buttons >/dev/null; "$UI" revert buttons
+t "user's own value never overwritten"  "$(r /org/gnome/desktop/wm/preferences/button-layout)" "'appmenu:close'"
+
+if [ "$dock" = kit ]; then
+    "$UI" revert dock; t "dock: same as saved, so default" "$(r $DOCK/dock-position)" ""
+    t "dock: saved value where it differed" "$(r $DOCK/autohide)" ""
+fi
+"$UI" revert lock-sharp; t "lock screen pipeline from the backup" "$(r $BMS/lockscreen/pipeline)" "'pipeline_default'"
+t "lock screen blur was not set"        "$(r $BMS/lockscreen/blur)" ""
+
+"$UI" revert banners; t "banners off: extension disabled" "$(cat "$T/ext/notification-configurator@exposedcat")" INACTIVE
+"$UI" apply banners; t "banners on: enabled again" "$(st banners)" "kit/on"
+
+"$UI" revert f3f4; t "F3 key removed" "$(gsettings get org.gnome.shell.keybindings toggle-overview | grep -c XF86LaunchA)" 0
+"$UI" apply f3f4; t "F3 key back"     "$(st f3f4)" "kit/on"
+
+# an older kit value: ensure renews it
+dconf write $BMS/panel/brightness 0.5; a=$HOME/.config/mbp115/ui-applied
+grep -v "^$BMS/panel/brightness	" "$a" > "$a.t"; printf '%s\t%s\n' "$BMS/panel/brightness" 0.5 >> "$a.t"; mv "$a.t" "$a"
+t "older kit value"                     "$(st menubar-glass)" "update/on"
+"$UI" ensure menubar-glass >/dev/null; t "renewed" "$(r $BMS/panel/brightness)" "1.0"
+
+# --- a fresh user: defaults, no backups
+rm -rf "$HOME/.config/mbp115"; dconf reset -f /org/gnome/desktop/
+"$UI" ensure accent sound >/dev/null
+t "fresh: blue instead of orange"       "$(r /org/gnome/desktop/interface/accent-color)" "'blue'"
+t "fresh: elementary instead of Yaru"   "$(r /org/gnome/desktop/sound/theme-name)" "'elementary'"
+"$UI" revert accent sound; t "fresh: accent back to the default" "$(r /org/gnome/desktop/interface/accent-color)" ""
+
+# --- Notification Configurator missing, GNOME's dialog cancelled
+rm -f "$T/ext/notification-configurator@exposedcat"
+out=$("$UI" ensure banners); t "cancelled: hint"  "$(grep -c 'Banners stay' <<< "$out")" 1
+t "cancelled: remembered"               "$(st banners)" "original/off"
+"$UI" ok banners; t "cancelled: setup does not ask again" $? 0
+touch "$T/accept"; "$UI" apply banners; t "switched on later: installed" "$(st banners)" "kit/on"
+
+echo "$n checks, $([ $fail = 0 ] && echo all passed || echo FAILURES)"
+exit $fail

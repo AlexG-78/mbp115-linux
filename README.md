@@ -17,7 +17,7 @@ hardware fixes, a patched kernel and an optional macOS-style desktop.
 | Power and thermal | sleep (S3) with the lid closed or open, hibernate, SMC CPU-brake fix, fan control for Linux ≥ 7.3, lower idle power, charge limit (GNOME's battery health option) |
 | Devices | Wi-Fi after sleep, FaceTime HD camera, ISO keyboard layout, light sensor |
 | Trackpad | macOS pointer curve, scroll acceleration, three-finger drag |
-| Top-bar menu | **MacBook Pro Control**: sensors, fans, Radeon and automatic brightness at a glance; a settings window for startup GPU, trackpad, keys, kernel updates and diagnostics |
+| Top-bar menu | **MacBook Pro Control**: sensors, fans, Radeon and automatic brightness at a glance; a settings window for startup GPU, trackpad, keys, kernel updates and diagnostics, and a list of every desktop change the kit made, each one switchable |
 | Desktop *(optional)* | Mac keyboard (⌘ for app shortcuts, ⌃ as Control, via keyd), MacTahoe theme with blue accent, icons, cursors and sounds, boot logo and login screen, Spotlight Search |
 | Tools | `mbp115-check` system check, kernel update watcher |
 
@@ -73,9 +73,9 @@ Each step asks before it runs. `--status` and `--dry-run` change nothing; more o
 | `mbpfan` | fan control | – |
 | `prochot` | SMC CPU-brake watcher | – |
 | `touchpad` | trackpad library, three-finger drag | log out |
-| `panel` | top-bar menu; notifications no longer turn on the locked screen | log out |
+| `panel` | top-bar menu; F3/F4 as Mission Control and Launchpad; notifications no longer turn on the locked screen | log out |
 | `keys` ° | Mac keyboard via keyd, GNOME shortcuts | – |
-| `theme` ° | MacTahoe theme, icons, cursors, sounds, blue accent; slim title bars, Quick Settings like the macOS Control Center, window buttons on the left, glass Dock at the bottom with red badges, notification banners top right, frosted dark menu bar, menus and Quick Settings, sharp desktop picture on the lock screen (Blur my Shell); follows light/dark style | – |
+| `theme` ° | MacTahoe theme, icons, cursors, sounds, blue accent; slim title bars, Quick Settings like the macOS Control Center, window buttons on the left, glass Dock at the bottom with red badges, notification banners top right, frosted dark menu bar, menus and Quick Settings, sharp desktop picture on the lock screen (Blur my Shell); follows light/dark style. Each change can be switched off in the menu's settings (Changes); setup keeps it off and never overwrites a setting you changed | – |
 | `login` ° | boot logo with progress bar (Plymouth), login screen with your desktop picture, avatar and password field like the lock screen (GDM) | reboot |
 | `spotlight` ° | Spotlight Search (⌘Space, F4) | log out |
 | `igpu` ° | boot on the Intel GPU; GPU clock floor for smooth scrolling | reboot |

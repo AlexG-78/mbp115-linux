@@ -39,32 +39,26 @@ case ${1:-install} in
     sudo install -Dm644 "$here/mbp115-fnmode.service" /etc/systemd/system/mbp115-fnmode.service
     sudo systemctl daemon-reload
     grep -qs '^FNMODE=' /etc/mbp115/mbp115.conf && sudo systemctl enable mbp115-fnmode.service >/dev/null 2>&1
-    gsettings set org.gnome.shell disable-user-extensions false
+    if [ "$(gsettings get org.gnome.shell disable-user-extensions)" = true ]; then
+        gsettings set org.gnome.shell disable-user-extensions false
+        echo "GNOME's switch that turns off all extensions was on: switched it off, so the menu can show."
+    fi
     ext_enable enable
-    # Mission Control key (F3, XF86LaunchA) -> overview, Launchpad key (F4, XF86LaunchB) -> all apps,
-    # unless Spotlight Search (tools/spotlight) is enabled: it opens its own app view on F4
-    pairs="toggle-overview:XF86LaunchA"
-    gsettings get org.gnome.shell enabled-extensions | grep -q "'mbp115-spotlight@alexg-78'" \
-        || pairs="$pairs toggle-application-view:XF86LaunchB"
-    for kv in $pairs; do
-        key=${kv%%:*}; sym=${kv#*:}; cur=$(gsettings get org.gnome.shell.keybindings "$key")
-        case $cur in *"'$sym'"*) ;;
-            "@as []"|"[]") gsettings set org.gnome.shell.keybindings "$key" "['$sym']" ;;
-            *) gsettings set org.gnome.shell.keybindings "$key" "${cur%]}, '$sym']" ;;
-        esac
-    done
-    # GNOME 51 turns the display back on for every notification while locked (unlockDialog.js
-    # _wakeUpScreenForSource); it plays no sound there anyway. Hidden there, they wait in the list until unlock.
-    gsettings set org.gnome.desktop.notifications show-in-lock-screen false
+    # F3/F4 as Mission Control and Launchpad, no banners on the lock screen: single changes (tools/ui/mbp115-ui),
+    # each can be switched off in the settings window (page Changes); one switched off there stays off here
+    bash "$here/../ui/install.sh"
+    "$HOME/.local/bin/mbp115-ui" ensure f3f4 lock-notify || true
     cat <<TXT
 
 Done. Log out once and back in: a laptop icon appears in the top bar.
 F3 (Mission Control) opens the overview, F4 (Launchpad) all apps - with "F1-F12 first": Fn + F3 / Fn + F4.
 Radeon on/off and the Fn key mode work without a password for the user at the machine (polkit).
 Notifications no longer turn on the locked screen; they wait in the notification list until you unlock.
+Every change the kit made to your desktop can be switched off one by one: Settings… in the menu, page Changes.
 TXT
     ;;
   remove)
+    [ -x "$HOME/.local/bin/mbp115-ui" ] && "$HOME/.local/bin/mbp115-ui" undo f3f4 lock-notify
     ext_enable disable || true
     sudo systemctl disable mbp115-fnmode.service >/dev/null 2>&1 || true
     rm -rf "$EXTDIR"; sudo rm -rf "$OLDDIR"
@@ -72,11 +66,6 @@ TXT
                /usr/share/polkit-1/actions/io.github.alexg78.mbp115.policy \
                /etc/systemd/system/mbp115-fnmode.service
     sudo systemctl daemon-reload
-    for kv in toggle-overview:XF86LaunchA toggle-application-view:XF86LaunchB; do    # the F3/F4 bindings from install
-        key=${kv%%:*}; sym=${kv#*:}; cur=$(gsettings get org.gnome.shell.keybindings "$key")
-        gsettings set org.gnome.shell.keybindings "$key" "$(echo "$cur" | sed "s/, '$sym'//; s/'$sym', //; s/'$sym'//; s/^@as //")"
-    done
-    gsettings reset org.gnome.desktop.notifications show-in-lock-screen
     echo "removed (log out and back in to drop the icon)"
     ;;
   *) echo "Usage: $0 [install|remove]"; exit 2 ;;
