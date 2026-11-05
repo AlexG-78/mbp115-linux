@@ -5,6 +5,8 @@
 Update with `./setup.sh`; the top-bar menu needs one log-out.
 
 - Top-bar menu: rows that only show something (header, sensor tiles, values, hints) no longer light up under the pointer.
+- `panel`: switching the menu's automatic screen brightness off turns GNOME's own back on if it was on before.
+- Top-bar menu: rows that only show something (header, sensor tiles, values, hints) no longer light up under the pointer.
 - Top-bar menu like a macOS menu extra: sensors, fans, Discrete Graphics and Automatic Brightness; hold Alt while opening for details; hints only when something needs attention; one fixed width.
 - New settings window (Settings… in the menu) with General, Graphics, Trackpad, Keyboard, Updates and Diagnostics; these left the menu.
 - `theme`: MacTahoe follows the Dark Style switch (light and dark variant for apps and icons).

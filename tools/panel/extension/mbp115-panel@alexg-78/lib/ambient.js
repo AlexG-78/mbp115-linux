@@ -9,6 +9,7 @@ import Gio from 'gi://Gio';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import {PANEL_CONF, readConf, writeConf} from './conf.js';
 import {readLight} from './hw.js';
 
 const POLL_S = 3;
@@ -68,7 +69,7 @@ export class Ambient {
         if (wasScreen && !this._screen)
             this._releaseScreen();
         if (this._screen && !wasScreen)
-            this._disableGnomeAmbient();
+            this._gnomeAmbient(false);
         if ((this._screen || this._kbd) && !this._timer) {
             this._timer = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT_IDLE, POLL_S, () => {
                 this._tick().catch(e => console.warn(`mbp115-panel: ambient: ${e.message}`));
@@ -81,15 +82,20 @@ export class Ambient {
         }
     }
 
-    // GNOME's own automatic brightness (iio-sensor-proxy) would fight with ours
-    _disableGnomeAmbient() {
+    // GNOME's own automatic brightness (iio-sensor-proxy) would fight with ours: off while ours runs, and back on
+    // afterwards if it was on before (remembered in panel.conf, so also across logins)
+    _gnomeAmbient(on) {
         try {
-            const src = Gio.SettingsSchemaSource.get_default();
-            const schema = src.lookup('org.gnome.settings-daemon.plugins.power', true);
-            if (schema?.has_key('ambient-enabled')) {
-                const s = new Gio.Settings({settings_schema: schema});
-                if (s.get_boolean('ambient-enabled'))
-                    s.set_boolean('ambient-enabled', false);
+            const schema = Gio.SettingsSchemaSource.get_default().lookup('org.gnome.settings-daemon.plugins.power', true);
+            if (!schema?.has_key('ambient-enabled'))
+                return;
+            const s = new Gio.Settings({settings_schema: schema});
+            if (!on && s.get_boolean('ambient-enabled')) {
+                s.set_boolean('ambient-enabled', false);
+                writeConf(PANEL_CONF, {gnome_ambient: 1});
+            } else if (on && readConf(PANEL_CONF).gnome_ambient === '1') {
+                s.set_boolean('ambient-enabled', true);
+                writeConf(PANEL_CONF, {gnome_ambient: 0});
             }
         } catch {}
     }
@@ -98,6 +104,7 @@ export class Ambient {
         if (screenSupported())
             Main.brightnessManager.autoBrightnessTarget = -1.0;
         this._sent = null;
+        this._gnomeAmbient(true);
     }
 
     async _tick() {
