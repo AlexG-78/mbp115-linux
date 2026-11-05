@@ -17,6 +17,7 @@ Update with `./setup.sh`; the top-bar menu needs one log-out.
 - `theme`: Quick Settings tiles all 52 px tall with more room around icons and text, like the macOS Control Center; they looked squeezed and rows had different heights.
 - `theme`: window buttons on the left; Ubuntu Dock at the bottom and centred, out of the way when a window needs the room; notification banners top right and gone after 5 s (Notification Configurator).
 - `theme`: works around a MacTahoe bug (a missing comma in `color-mix()`) that made GTK 4 apps drop six border colours and log warnings at every start.
+- `base`: the camera works in Chrome, Brave and other Chromium-based apps; they skipped it ("Requested device not found") because the driver only reported a size range. A kit patch for facetimehd lists fixed sizes.
 - `check`: shows whether the Thunderbolt controller sleeps; a failed sudo password no longer counts as a warning.
 - `theme`: the dock's glass blurs the windows behind it, not only the desktop picture.
 - `theme`: red badges on dock icons like macOS (MacTahoe drew them in the accent colour).

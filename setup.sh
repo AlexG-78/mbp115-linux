@@ -146,6 +146,7 @@ base_state() {
     [ -x /usr/lib/systemd/system-sleep/50-mbp115 ] && [ -e /etc/NetworkManager/conf.d/99-mbp115.conf ] \
         && [ -x /usr/local/sbin/mbp115-sleep-guard ] && [ -x /usr/local/bin/mbp115-check ] || { echo todo; return; }
     outdated "${BASE_FILES[@]}" && { echo "update (newer tools in the kit)"; return; }
+    bash "$KIT/upgrade/facetimehd.sh" status || { echo "update (camera driver)"; return; }
     grep -qs '^0d$' /sys/bus/hid/devices/*:05AC:*/country && ! grep -qs 'iso_layout=1' /etc/modprobe.d/mbp115-hid-apple.conf \
         && { echo "update (ISO keyboard: ^ and < swapped)"; return; }
     grep -qw intel_iommu=off /proc/cmdline && echo "done" || echo pending-reboot
@@ -153,7 +154,8 @@ base_state() {
 base_run() {
     if [[ $(base_state) == update* ]]; then       # only refresh the installed tools
         sudo bash "$KIT/guard/install.sh" >/dev/null && sudo install -Dm755 "$KIT/tools/mbp115-check" /usr/local/bin/mbp115-check \
-            && sudo bash "$KIT/tools/kernel/install.sh"
+            && sudo bash "$KIT/tools/kernel/install.sh" \
+            && { bash "$KIT/upgrade/facetimehd.sh" status || sudo bash "$KIT/upgrade/facetimehd.sh"; }
         return
     fi
     sudo MBP115_SETUP=1 bash "$KIT/upgrade/3-setup-2610.sh" || return 1

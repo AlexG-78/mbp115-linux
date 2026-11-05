@@ -125,7 +125,7 @@ sudo bash ubuntu/build-kernel-mbp115.sh remove   # patched kernel (boot the -gen
 |---|---|---|
 | [mkucharek/mbp-2015-linux](https://github.com/mkucharek/mbp-2015-linux) | basis of the kernel build script and the sleep guard | MIT |
 | Kernel patches | 0001 Maciej Kucharek, 0002 Alex Deucher (AMD), 0003 Chris Paulson-Ellis, 0004 this repo, 0005 based on [c---/applesmc-next](https://github.com/c---/applesmc-next) (Chris Osgood) | GPL-2.0 |
-| [patjak/facetimehd](https://github.com/patjak/facetimehd), [facetimehd-firmware](https://github.com/patjak/facetimehd-firmware) | camera driver; firmware extracted from Apple's driver download at install time | GPL-2.0 |
+| [patjak/facetimehd](https://github.com/patjak/facetimehd), [facetimehd-firmware](https://github.com/patjak/facetimehd-firmware) | camera driver, patched so Chromium-based apps find the camera; firmware extracted from Apple's driver download at install time | GPL-2.0 |
 | [linux-on-mac/mbpfan](https://github.com/linux-on-mac/mbpfan) | fan daemon, patched for Linux ≥ 7.3 | GPL-3.0 |
 | [rawneo/3-finger-drag](https://github.com/rawneo/3-finger-drag) | idea for the three-finger drag | MIT |
 | [0xbb/gpu-switch](https://github.com/0xbb/gpu-switch) | firmware GPU switch | MIT |
@@ -143,7 +143,7 @@ sudo bash ubuntu/build-kernel-mbp115.sh remove   # patched kernel (boot the -gen
 parts ([AlexG-78/maclike-trackpad](https://github.com/AlexG-78/maclike-trackpad)) are separate repositories. The `spotlight` and
 `touchpad` steps clone them at pinned commits into `tools/spotlight/` and `tools/input/`, so these steps need network access.
 
-**License:** MIT ([LICENSE](LICENSE)). Exceptions: `patches/` GPL-2.0, the mbpfan patch GPL-3.0.
+**License:** MIT ([LICENSE](LICENSE)). Exceptions: `patches/` and the facetimehd patch GPL-2.0, the mbpfan patch GPL-3.0.
 
 **Screenshots** (`docs/screenshots/`): CC BY-SA 4.0. They show the Ubuntu wallpaper "Luce e Ombra" by jacop02169
 (CC BY-SA 4.0) and MacTahoe icons (GPL-3.0); an Apple logo on one icon was painted out.

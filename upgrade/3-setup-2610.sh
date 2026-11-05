@@ -6,7 +6,7 @@
 #   - Wi-Fi: power saving off (otherwise the brcmfmac firmware hangs after resume)
 #   - USB controller XHC1 no longer a wakeup source (spurious wakeups)
 #   - sleep hook: unload the Wi-Fi and camera modules before suspend/hibernate, reload them afterwards
-#   - camera: facetimehd via DKMS from GitHub (current state) + firmware with calibration files
+#   - camera: facetimehd via DKMS from a pinned commit plus the kit patch + firmware (upgrade/facetimehd.sh)
 #   - build tools for the kernel build (step 4)
 set -euo pipefail
 KIT=$(cd "$(dirname "$0")/.." && pwd)
@@ -64,27 +64,7 @@ apt-get install -y --no-install-recommends git dkms curl xz-utils cpio build-ess
     "linux-headers-$(uname -r)"
 
 echo "== Camera (facetimehd)"
-for old in facetimehd-dkms facetimehd; do
-    dpkg-query -W -f='${Status}' "$old" 2>/dev/null | grep -q 'ok installed' && apt-get purge -y "$old"
-done
-V=0.7.2
-if ! dkms status -m facetimehd 2>/dev/null | grep -q "$V"; then
-    rm -rf "/usr/src/facetimehd-$V"
-    # pinned commits (tested on the 11,5), shallow
-    git init -q "/usr/src/facetimehd-$V" && git -C "/usr/src/facetimehd-$V" fetch -q --depth 1 \
-        https://github.com/patjak/facetimehd.git 6dc8cd85e87993ff21cb01eb333ff42afb058551 && git -C "/usr/src/facetimehd-$V" checkout -q FETCH_HEAD
-    sed -i "s/^PACKAGE_VERSION=.*/PACKAGE_VERSION=$V/" "/usr/src/facetimehd-$V/dkms.conf"
-    dkms add -m facetimehd -v "$V"
-fi
-dkms install -m facetimehd -v "$V" -k "$(uname -r)" || echo "WARNING: facetimehd build failed (check the dkms make.log)"
-fw=$(mktemp -d)
-git init -q "$fw/fw" && git -C "$fw/fw" fetch -q --depth 1 https://github.com/patjak/facetimehd-firmware.git \
-    60ee21228d9ca00a7bd84fdaefaff00a81f1db91 && git -C "$fw/fw" checkout -q FETCH_HEAD
-make -C "$fw/fw" >/dev/null && make -C "$fw/fw" install >/dev/null && echo "   firmware + calibration files installed"
-rm -rf "$fw"
-echo facetimehd > /etc/modules-load.d/facetimehd.conf
-echo 'blacklist bdc_pci' > /etc/modprobe.d/facetimehd-blacklist.conf
-ls /lib/firmware/facetimehd/
+bash "$KIT/upgrade/facetimehd.sh"
 
 echo "== Release-upgrade leftovers"
 # dpkg keeps the obsolete conffile logrotate.d/cloud-init next to its successor cloud-init-base; logrotate fails on the duplicate
