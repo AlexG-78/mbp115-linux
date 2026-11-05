@@ -179,7 +179,7 @@ This installs a macOS look (variant: $V, follows your light/dark style) for your
    GTK and libadwaita apps            MacTahoe-$V (also writes ~/.config/gtk-4.0)
    top bar, menus, Quick Settings     MacTahoe-Dark in both styles (dark glass, white text)
    icons / cursors                    $ICONS / MacTahoe-cursors
-   system sounds                      elementary
+   system sounds                      elementary (unless you picked another sound theme)
    accent colour                      blue, like macOS (unless you picked another one)
    title bars, Quick Settings         slimmer and more compact, like macOS
    light/dark switch                  a small user service swaps the MacTahoe variant when the style changes
@@ -240,7 +240,10 @@ TXT
     gsettings set $IF gtk-theme "MacTahoe-$V"
     gsettings set $IF icon-theme "$ICONS"
     gsettings set $IF cursor-theme MacTahoe-cursors
-    gsettings set org.gnome.desktop.sound theme-name elementary
+    # elementary instead of Ubuntu's or GNOME's default; a sound theme the user picked stays
+    case $(gsettings get org.gnome.desktop.sound theme-name) in
+        "'Yaru'"|"'freedesktop'") gsettings set org.gnome.desktop.sound theme-name elementary ;;
+    esac
     # blue like macOS instead of Ubuntu's default orange; a colour the user picked stays
     [ "$(gsettings get $IF accent-color)" = "'orange'" ] && gsettings set $IF accent-color blue
     [ $inter = yes ] && { gsettings set $IF font-name 'Inter 11'; gsettings set $IF document-font-name 'Inter 11'; }

@@ -26,6 +26,7 @@ Update with `./setup.sh`; the top-bar menu needs one log-out.
 - `login`: the password screen looks like the lock screen: same avatar, name and field, same size and height; the login screen now uses your display scale (it chose 200 % on its own).
 - `theme`: reloading the shell theme can no longer leave it unset (the menu bar fell back to the default theme once).
 - `theme`: an accent colour you picked stays; setup only replaces Ubuntu's default orange with blue.
+- `theme`: a sound theme you picked stays; setup only replaces Ubuntu's default (Yaru) with elementary.
 - `kernel`: the install no longer reports a failure because the initramfs holds no GPU driver (normal on Ubuntu 26.10).
 - `panel`: notifications no longer turn the locked screen back on (GNOME does that for every one); they wait in the notification list until you unlock. On the lock screen GNOME plays no notification sound anyway.
 
