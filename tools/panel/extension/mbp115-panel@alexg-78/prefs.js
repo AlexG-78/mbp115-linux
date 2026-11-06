@@ -290,9 +290,12 @@ export default class MacBookProControlPrefs extends ExtensionPreferences {
             row.active = c.state === 'kit' || c.state === 'update';
             syncing = false;
             row.sensitive = c.state !== 'na';
+            // the extension it works through: switching on installs it (GNOME asks) or turns it on
+            const ext = {'shell-dark': 'User Themes', 'banners': 'Notification Configurator'}[c.id] ?? 'Blur my Shell';
             row.subtitle = c.state === 'changed' ? _('Changed by you. Switch on to use the kit’s setting again.')
-                : c.state === 'na' ? _('Not available: the extension or theme it needs is missing.')
-                    : (texts[c.id]?.[1] ?? '');
+                : c.state === 'na' ? _('Not available: the theme it needs is missing.')
+                    : c.state === 'missing' ? _('Needs %s: switching on installs or turns it on.').replace('%s', ext)
+                        : (texts[c.id]?.[1] ?? '');
         };
         const refresh = async () => {
             for (const c of parse((await run([UI, 'list'])).out))

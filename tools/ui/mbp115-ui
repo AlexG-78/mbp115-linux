@@ -8,7 +8,9 @@
 #   mbp115-ui ensure <id>...        apply, unless switched off, changed by the user since, or not possible
 #   mbp115-ui ok <id>...            exit 0 if ensure has nothing to do
 # States: kit (kit values set), update (an older kit value: ensure renews it), original (never applied or
-#   reverted), changed (the user changed it after the kit set it), na (the extension or theme it needs is missing).
+#   reverted), changed (the user changed it after the kit set it), missing (its extension is not installed or
+#   switched off: apply installs it, GNOME asks, or turns it on; ensure leaves it, except that it installs
+#   Notification Configurator), na (the theme it needs is missing).
 # A value is never overwritten when the user changed it after the kit: revert and ensure leave it alone.
 set -uo pipefail
 CONF=${XDG_CONFIG_HOME:-$HOME/.config}/mbp115
@@ -71,7 +73,7 @@ keys() {   # keys <id>: "dconf path|kit value" of a settings change, the value w
 }
 css_files() {   # css_files <id>: the stylesheets a CSS change is appended to (empty: not a CSS change)
     case $1 in
-        titlebars) echo "$HOME/.config/gtk-3.0/gtk.css"; readlink -f "$HOME/.config/gtk-4.0/gtk.css" ;;
+        titlebars) local c=${XDG_CONFIG_HOME:-$HOME/.config}; echo "$c/gtk-3.0/gtk.css"; readlink -f "$c/gtk-4.0/gtk.css" ;;
         quick-settings|badges) local v; for v in Light Dark; do echo "$HOME/.themes/MacTahoe-$v/gnome-shell/gnome-shell.css"; done ;;
     esac
 }
@@ -82,10 +84,16 @@ ext_on() { ext_info "$1" | grep -qiE '(State|Zustand): *(ACTIVE|ENABLED|AKTIV)';
 ext_dir() { ext_info "$1" | sed -n 's/^ *Path: //p'; }
 ext_set() { gnome-extensions "$1" "$2" && unset "EXT[$2]"; }   # ext_set enable|disable <uuid>
 spotlight_on() { gsettings get org.gnome.shell enabled-extensions 2>/dev/null | grep -q "'$SPOTLIGHT'"; }
-possible() {   # possible <id>: what the change needs is there
+ext_of() {   # ext_of <id>: the extension a change works through
     case $1 in
-        shell-dark) ext_ok "$UT" && [ -d "$HOME/.themes/MacTahoe-Dark" ] ;;
-        menus-glass|menubar-glass|dock-glass|lock-sharp) ext_ok "$BLUR" ;;
+        shell-dark) echo "$UT" ;;
+        menus-glass|menubar-glass|dock-glass|lock-sharp) echo "$BLUR" ;;
+        banners) echo "$NOTIF" ;;
+    esac
+}
+possible() {   # possible <id>: the theme or Ubuntu part it needs is there (extensions: see ext_of)
+    case $1 in
+        shell-dark) [ -d "$HOME/.themes/MacTahoe-Dark" ] ;;
         dock) gsettings list-keys org.gnome.shell.extensions.dash-to-dock >/dev/null 2>&1 ;;
         quick-settings|badges) [ -f "$HOME/.themes/MacTahoe-Dark/gnome-shell/gnome-shell.css" ] ;;
         *) true ;;
@@ -142,7 +150,8 @@ snapshot() {   # once, before the kit's first write
 # --- states
 state() {
     possible "$1" || { echo na; return; }
-    local p v c a kit=1 seen=0 same=1 files f
+    local p v c a kit=1 seen=0 same=1 files f u
+    u=$(ext_of "$1"); [ -z "$u" ] || ext_on "$u" || { echo missing; return; }
     files=$(css_files "$1")
     if [ -n "$files" ]; then
         local any=0
@@ -163,8 +172,6 @@ state() {
         lookup "$APPLIED" strv:f3f4 >/dev/null && echo changed || echo original
         return
     fi
-    [ "$1" = banners ] && ! ext_on "$NOTIF" && kit=0 && lookup "$APPLIED" "$E/notification-configurator/global" >/dev/null \
-        && same=0 seen=1
     while IFS='|' read -r p v; do
         c=$(cur "$p")
         [ "$c" = "$v" ] || kit=0
@@ -218,15 +225,18 @@ strv() {   # strv add|del <key> <sym>
 
 # --- actions
 apply() {
-    local id=$1 p v
+    local id=$1 p v u
     possible "$id" || { echo "$id: needs $(needs "$id")" >&2; return 1; }
+    u=$(ext_of "$id")
+    if [ -n "$u" ] && ! ext_on "$u"; then
+        # setup (ensure) only installs a missing Notification Configurator; one the user switched off stays off
+        if ext_ok "$u"; then [ "$EXPLICIT" = 1 ] && ext_set enable "$u"
+        else install_ext "$u" || { echo "$id: $u was not installed (cancelled, or no network)" >&2; return 1; }; fi
+    fi
     if [ -n "$(css_files "$id")" ]; then css_write "$id" add
     elif [ "$id" = f3f4 ]; then
         while read -r p v; do strv add "$p" "$v"; done < <(f3f4_pairs); store "$APPLIED" strv:f3f4 1
     else
-        if [ "$id" = banners ] && ! ext_on "$NOTIF"; then
-            if ext_ok "$NOTIF"; then ext_set enable "$NOTIF"; else install_ext "$NOTIF" || return 1; fi
-        fi
         if [ "$id" = lock-sharp ]; then   # the pipeline itself stays when reverted: unused, it changes nothing
             local d s; d=$(ext_dir "$BLUR"); s=$(gsettings --schemadir "$d/schemas" get org.gnome.shell.extensions.blur-my-shell pipelines)
             [[ $s == *"'$SHARP'"* ]] || gsettings --schemadir "$d/schemas" set org.gnome.shell.extensions.blur-my-shell pipelines \
@@ -264,20 +274,23 @@ install_ext() {   # GNOME shows its own dialog; its reply often gets lost althou
 }
 needs() {
     case $1 in
-        shell-dark) echo "the User Themes extension and the MacTahoe theme" ;;
         dock) echo "Ubuntu Dock" ;;
-        quick-settings|badges) echo "the MacTahoe shell theme" ;;
-        *) echo "Blur my Shell" ;;
+        *) echo "the MacTahoe theme" ;;
     esac
 }
 todo() {   # todo <id>: ensure would apply it
     [ -e "$TB/no-banners" ] && [ "$1" = banners ] && ! off banners && choose banners off   # older kits' marker
     off "$1" && return 1
-    case $(state "$1") in original|update) wanted "$1" ;; *) false ;; esac
+    case $(state "$1") in
+        original|update) wanted "$1" ;;
+        missing) [ "$1" = banners ] && ! ext_ok "$NOTIF" ;;   # never Blur my Shell: an extra the user chooses
+        *) false ;;
+    esac
 }
 title() { local i; i=$(info "$1") && echo "${i#*|}"; }
 
 cmd=${1:-list}; shift
+EXPLICIT=0; [ "$cmd" = apply ] && EXPLICIT=1   # the user switched it on: an extension switched off is turned on too
 for u in "$UT" "$BLUR" "$NOTIF"; do ext_info "$u" >/dev/null; done   # fill the cache here: $(state) runs in subshells
 case $cmd in
     list)

@@ -5,6 +5,7 @@
 Update with `./setup.sh`; the top-bar menu needs one log-out.
 
 - Settings window, new page Changes: every change the kit made to your desktop (menu bar, Quick Settings, title bars, Dock, banners, lock screen, F3/F4, accent, sounds), each with a switch. Off brings back your previous setting, and setup then leaves it off; a setting you changed yourself is never overwritten, also not by remove. The login screen, boot logo and keyd still go with their setup steps.
+- Changes page: a change whose extension is missing or switched off (Blur my Shell, User Themes, Notification Configurator) says so; switching it on installs the extension (GNOME asks) or turns it on. setup still never installs Blur my Shell by itself and leaves an extension you switched off alone.
 - Top-bar menu: rows that only show something (header, sensor tiles, values, hints) no longer light up under the pointer.
 - `theme`: the light/dark service no longer forces the MacTahoe shell theme or icons over a theme you picked.
 - `panel`: switching the menu's automatic screen brightness off turns GNOME's own back on if it was on before.

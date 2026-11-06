@@ -115,9 +115,22 @@ t "fresh: elementary instead of Yaru"   "$(r /org/gnome/desktop/sound/theme-name
 # --- Notification Configurator missing, GNOME's dialog cancelled
 rm -f "$T/ext/notification-configurator@exposedcat"
 out=$("$UI" ensure banners); t "cancelled: hint"  "$(grep -c 'Banners stay' <<< "$out")" 1
-t "cancelled: remembered"               "$(st banners)" "original/off"
+t "cancelled: remembered"               "$(st banners)" "missing/off"
 "$UI" ok banners; t "cancelled: setup does not ask again" $? 0
 touch "$T/accept"; "$UI" apply banners; t "switched on later: installed" "$(st banners)" "kit/on"
+
+# --- Blur my Shell switched off by the user: setup leaves it off; switching a change on turns it on
+echo INACTIVE > "$T/ext/blur-my-shell@aunetx"
+t "extension off: shown as missing"     "$(st menus-glass)" "missing/on"
+"$UI" ensure menus-glass >/dev/null; t "setup leaves it off" "$(cat "$T/ext/blur-my-shell@aunetx")" INACTIVE
+"$UI" apply menus-glass; t "switched on: extension on" "$(cat "$T/ext/blur-my-shell@aunetx")" ACTIVE
+# --- not installed: setup never installs it, the switch does (GNOME asks; accepted here)
+rm -f "$T/ext/blur-my-shell@aunetx"
+"$UI" ensure menubar-glass >/dev/null
+t "setup never installs it"             "$([ -e "$T/ext/blur-my-shell@aunetx" ] && echo installed || echo no)" no
+"$UI" apply menubar-glass; t "switch installs it" "$(st menubar-glass)" "kit/on"
+rm -f "$T/accept" "$T/ext/blur-my-shell@aunetx"
+"$UI" apply dock-glass 2>/dev/null; t "cancelled: apply fails" $? 1
 
 echo "$n checks, $([ $fail = 0 ] && echo all passed || echo FAILURES)"
 exit $fail

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-05 10:12+0100\n"
+"POT-Creation-Date: 2026-11-06 08:18+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -51,7 +51,7 @@ msgid "Details"
 msgstr ""
 
 #: tools/panel/extension/mbp115-panel@alexg-78/extension.js:144
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:354
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:357
 msgid "Kernel"
 msgstr ""
 
@@ -65,7 +65,7 @@ msgid "Light Sensor"
 msgstr ""
 
 #: tools/panel/extension/mbp115-panel@alexg-78/extension.js:148
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:380
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:383
 msgid "System Check…"
 msgstr ""
 
@@ -317,8 +317,8 @@ msgstr ""
 #: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:71
 #: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:154
 #: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:244
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:309
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:347
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:312
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:350
 msgid "That did not work."
 msgstr ""
 
@@ -388,7 +388,7 @@ msgid ""
 msgstr ""
 
 #: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:141
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:337
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:340
 msgid "Cancel"
 msgstr ""
 
@@ -657,113 +657,118 @@ msgstr ""
 msgid "Run the kit’s setup (panel or theme step) to see the changes here."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:293
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:295
 msgid "Changed by you. Switch on to use the kit’s setting again."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:294
-msgid "Not available: the extension or theme it needs is missing."
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:296
+msgid "Not available: the theme it needs is missing."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:312
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:297
+#, javascript-format
+msgid "Needs %s: switching on installs or turns it on."
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:315
 msgid "Switched on."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:312
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:315
 msgid "Your previous setting is back."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:312
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:315
 msgid "Undo"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:325
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:328
 msgid ""
 "The login screen, the boot logo and the Mac keyboard (keyd) need "
 "administrator rights: their setup steps undo them, see the README."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:326
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:329
 msgid "Restore All Previous Settings…"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:335
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:338
 msgid "Restore All Previous Settings?"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:336
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:339
 msgid ""
 "Every change listed here is switched off and your previous settings come "
 "back. You can switch each one on again."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:338
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:341
 msgid "Restore"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:347
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:350
 msgid "Your previous settings are back."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:353
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:356
 msgid "Updates"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:354
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:357
 msgid ""
 "The Ubuntu kernel with the MacBook patches. Nothing is built or installed "
 "without asking."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:356
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:359
 msgid "Running"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:356
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:359
 msgid "Patched"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:357
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:360
 msgid "Ubuntu"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:357
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:360
 msgid "Available"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:362
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:365
 msgid "Update Notifications"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:362
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:365
 msgid "Once a day when Ubuntu has a newer kernel."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:364
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:367
 msgid "Build Kernel…"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:378
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:381
 msgid "Diagnostics"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:379
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:382
 msgid "Checks"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:379
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:382
 msgid "Each opens a terminal and shows the report."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:381
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:384
 msgid "Suspend Test…"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:382
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:385
 msgid "Hibernate Test…"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:383
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:386
 msgid "Logs of the Previous Start…"
 msgstr ""
 
