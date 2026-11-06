@@ -4,6 +4,7 @@
 
 Update with `./setup.sh`; the top-bar menu needs one log-out.
 
+- `theme`: the Dock is now Dhruva (extensions.gnome.org) instead of Ubuntu Dock: like the macOS Dock, icons 4 px apart instead of 12 px, light or dark glass with the style, magnifies under the pointer, Launchpad first, Downloads and Trash at the end, its own Magic Lamp into the dock icon (the Magic Lamp extension and Blur my Shell's dock blur go off while it runs); spacing, size and the rest in Dhruva's own settings. Switch it off on the Changes page to get Ubuntu Dock back.
 - `base`: the SD card reader works after sleep; it was gone after every wake-up. Its port is switched off before sleep and the USB controller restarted on wake, so waking up takes ~1 s longer. Skipped while other USB devices are plugged in.
 - Settings window, new page Changes: every change the kit made to your desktop (menu bar, Quick Settings, title bars, Dock, banners, lock screen, F3/F4, accent, sounds), each with a switch. Off brings back your previous setting, and setup then leaves it off; a setting you changed yourself is never overwritten, also not by remove. The login screen, boot logo and keyd still go with their setup steps.
 - Changes page: also the boot logo, the login screen, the Mac keyboard (keyd) and the ISO keys, each on its own. They need administrator rights, so their button opens a terminal that shows what happens and asks; setup then leaves a part you switched off alone. `tools/login/install.sh remove boot|login` removes one of the two.

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Follows GNOME's light/dark style (Quick Settings "Dark Style", Settings → Appearance): switches MacTahoe's
-# fixed light and dark variants for GTK 3 apps and the icons. libadwaita apps follow on their own.
+# fixed light and dark variants for GTK 3 apps and the icons, and Dhruva's dock glass. libadwaita apps follow on their own.
 # Only MacTahoe is switched: another GTK or icon theme the user picked is left alone. The shell theme is not
 # touched here (it stays MacTahoe-Dark in both styles: mbp115-ui shell-dark, can be switched off).
 #   mbp115-appearance          apply now, then follow every change (run by mbp115-appearance.service)
@@ -14,6 +14,10 @@ apply() {
     [[ $(gsettings get $IF icon-theme) == "'MacTahoe"* ]] && [ "$(gsettings get $IF icon-theme)" != "'$icons'" ] \
         && gsettings set $IF icon-theme "$icons"
 }
-apply
+dock() {   # Dhruva's glass too: mbp115-ui renews the kit's light or dark values, never ones picked in Dhruva's settings
+    local ui=$HOME/.local/bin/mbp115-ui
+    [ -x "$ui" ] && gsettings get org.gnome.shell enabled-extensions | grep -q "'dhruva@narkagni'" && "$ui" ensure dhruva >/dev/null
+}
+apply; dock
 [ "${1:-}" = once ] && exit 0
-gsettings monitor $IF color-scheme | while read -r _; do apply; done
+gsettings monitor $IF color-scheme | while read -r _; do apply; dock; done

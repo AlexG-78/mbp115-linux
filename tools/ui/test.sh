@@ -17,6 +17,7 @@ esac
 EOF
     cat > "$T/bin/gdbus" <<'EOF'
 #!/bin/bash
+[ -e "$T/late" ] && { (sleep 2; echo ACTIVE > "$T/ext/${@: -1}") & exit 1; }   # GNOME 51: no reply, the click comes later
 [ -e "$T/accept" ] && echo ACTIVE > "$T/ext/${@: -1}"; [ -e "$T/accept" ]
 EOF
     chmod +x "$T/bin/"*
@@ -25,6 +26,7 @@ EOF
 fi
 
 UI=$kit/tools/ui/mbp115-ui fail=0 n=0
+export MBP115_UI_WAIT=0   # a cancelled install dialog: do not wait for a click
 t() { n=$((n + 1)); if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "FAIL $1: got '$2', want '$3'"; fail=1; fi; }
 st() { "$UI" list | awk -F'\t' -v i="$1" '$1 == i { print $3 "/" $4 }'; }
 r() { dconf read "$1"; }
@@ -37,7 +39,8 @@ printf '%s\n' "org.gnome.desktop.sound theme-name 'MacOS Sounds'" "org.gnome.des
 echo "'WhiteSur-Dark'" > "$TB/user-theme"
 printf '[/]\ndock-position='"'BOTTOM'"'\nintellihide-mode='"'ALL_WINDOWS'"'\n' > "$TB/ubuntu-dock.dconf"
 printf '[dash-to-dock]\nblur=true\nstatic-blur=true\n\n[lockscreen]\npipeline='"'pipeline_default'"'\n' > "$TB/blur-my-shell.dconf"
-for u in user-theme@gnome-shell-extensions.gcampax.github.com blur-my-shell@aunetx notification-configurator@exposedcat; do
+for u in user-theme@gnome-shell-extensions.gcampax.github.com blur-my-shell@aunetx notification-configurator@exposedcat \
+    ubuntu-dock@ubuntu.com compiz-alike-magic-lamp-effect@hermes83.github.com; do
     echo ACTIVE > "$T/ext/$u"; done
 for v in Light Dark; do
     mkdir -p "$HOME/.themes/MacTahoe-$v/gnome-shell"
@@ -129,6 +132,22 @@ rm -f "$T/ext/blur-my-shell@aunetx"
 "$UI" ensure menubar-glass >/dev/null
 t "setup never installs it"             "$([ -e "$T/ext/blur-my-shell@aunetx" ] && echo installed || echo no)" no
 "$UI" apply menubar-glass; t "switch installs it" "$(st menubar-glass)" "kit/on"
+# --- Dhruva replaces Ubuntu Dock; Ubuntu Dock's changes wait until it is back
+"$UI" apply dhruva; t "Dhruva installed and set" "$(st dhruva)" "kit/on"
+t "Ubuntu Dock switched off"            "$(cat "$T/ext/ubuntu-dock@ubuntu.com")" INACTIVE
+t "Ubuntu Dock's changes not available" "$(st dock-glass | cut -d/ -f1)" na
+t "Magic Lamp off: Dhruva's own effect" "$(cat "$T/ext/compiz-alike-magic-lamp-effect@hermes83.github.com")" INACTIVE
+gsettings set org.gnome.desktop.interface color-scheme prefer-dark
+t "dark style: dark glass due"          "$(st dhruva)" "update/on"
+"$UI" ensure dhruva >/dev/null; t "dark glass set" "$(r $E/dhruva/dock-theme)/$(st dhruva)" "'carbon'/kit/on"
+"$UI" revert dhruva; t "Ubuntu Dock back, Dhruva off" "$(cat "$T/ext/ubuntu-dock@ubuntu.com" "$T/ext/dhruva@narkagni" | xargs)" "ACTIVE INACTIVE"
+t "Magic Lamp back on"                  "$(cat "$T/ext/compiz-alike-magic-lamp-effect@hermes83.github.com")" ACTIVE
+t "Dhruva's settings reset"             "$(r $E/dhruva/icon-spacing)$(r $E/dhruva/dock-theme)" ""
+t "Blur my Shell blurs docks again"      "$(r $BMS/dash-to-dock/blur)" true
+gsettings reset org.gnome.desktop.interface color-scheme
+rm -f "$T/ext/dhruva@narkagni"; touch "$T/late"
+MBP115_UI_WAIT=5 "$UI" apply dhruva 2>/dev/null; t "clicked late in GNOME's dialog: installed" "$(st dhruva)" "kit/on"
+rm -f "$T/late"; "$UI" revert dhruva
 rm -f "$T/accept" "$T/ext/blur-my-shell@aunetx"
 "$UI" apply dock-glass 2>/dev/null; t "cancelled: apply fails" $? 1
 

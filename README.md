@@ -76,7 +76,7 @@ Each step asks before it runs. `--status` and `--dry-run` change nothing; more o
 | `touchpad` | trackpad library, three-finger drag | log out |
 | `panel` | top-bar menu; F3/F4 as Mission Control and Launchpad; notifications no longer turn on the locked screen | log out |
 | `keys` ° | Mac keyboard via keyd, GNOME shortcuts | – |
-| `theme` ° | MacTahoe theme, icons, cursors, sounds, blue accent; slim title bars, Quick Settings like the macOS Control Center, window buttons on the left, glass Dock at the bottom with red badges, notification banners top right, frosted dark menu bar, menus and Quick Settings, sharp desktop picture on the lock screen (Blur my Shell); follows light/dark style. Each change can be switched off in the menu's settings (Changes); setup keeps it off and never overwrites a setting you changed | – |
+| `theme` ° | MacTahoe theme, icons, cursors, sounds, blue accent; slim title bars, Quick Settings like the macOS Control Center, window buttons on the left, a Dock like macOS (Dhruva instead of Ubuntu Dock: icons close together, glass, Launchpad, Downloads and Trash, red badges, Magic Lamp), notification banners top right, frosted dark menu bar, menus and Quick Settings, sharp desktop picture on the lock screen (Blur my Shell); follows light/dark style. Each change can be switched off in the menu's settings (Changes); setup keeps it off and never overwrites a setting you changed | – |
 | `login` ° | boot logo with progress bar (Plymouth), login screen with your desktop picture, avatar and password field like the lock screen (GDM) | reboot |
 | `spotlight` ° | Spotlight Search (⌘Space, F4) | log out |
 | `igpu` ° | boot on the Intel GPU; GPU clock floor for smooth scrolling | reboot |
@@ -138,7 +138,7 @@ sudo bash ubuntu/build-kernel-mbp115.sh remove   # patched kernel (boot the -gen
 | [rsms/inter](https://github.com/rsms/inter) (`fonts-inter`) | optional font | OFL-1.1 |
 | [Plymouth](https://gitlab.freedesktop.org/plymouth/plymouth) `two-step`, Ubuntu `plymouth-theme-spinner` | boot splash; the kit ships only the theme file and its own neutral logo, dialog images are copied at install time | GPL-2.0-or-later |
 | [Yaru](https://github.com/ubuntu/yaru) GDM theme | login screen, rebuilt locally with a small kit stylesheet | CC-BY-SA-4.0 / GPL-3.0 |
-| [Compiz alike magic lamp](https://github.com/hermes83/compiz-alike-magic-lamp-effect), [Blur my Shell](https://github.com/aunetx/blur-my-shell), [User Themes](https://gitlab.gnome.org/GNOME/gnome-shell-extensions) | GNOME extensions from extensions.gnome.org | GPL-3.0 / GPL-3.0 / GPL-2.0 |
+| [Compiz alike magic lamp](https://github.com/hermes83/compiz-alike-magic-lamp-effect), [Blur my Shell](https://github.com/aunetx/blur-my-shell), [User Themes](https://gitlab.gnome.org/GNOME/gnome-shell-extensions), [Dhruva](https://github.com/narkagni/dhruva) | GNOME extensions from extensions.gnome.org | GPL-3.0 / GPL-3.0 / GPL-2.0 / GPL-3.0 |
 
 **Own repositories:** Spotlight Search ([AlexG-78/spotlight-search](https://github.com/AlexG-78/spotlight-search)) and the trackpad
 parts ([AlexG-78/maclike-trackpad](https://github.com/AlexG-78/maclike-trackpad)) are separate repositories. The `spotlight` and

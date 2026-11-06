@@ -66,7 +66,7 @@ preset() {   # preset <dconf path> <backup name>: keep the user's values once, b
 ui() { "$HOME/.local/bin/mbp115-ui" "$@"; }
 # the single changes this step makes (tools/ui/mbp115-ui); the Blur my Shell look only if the user chose that extra
 ids() {
-    echo shell-dark menus-glass quick-settings titlebars buttons dock badges banners accent sound
+    echo shell-dark menus-glass quick-settings titlebars buttons dhruva dock badges banners accent sound
     { [ -e "$B/blur-look" ] || grep -qs "installed $BLUR" "$B/changes"; } && echo menubar-glass dock-glass lock-sharp
 }
 look_ok() {   # MacTahoe itself (download and build) is in place
@@ -107,11 +107,12 @@ This installs a macOS look (variant: $V, follows your light/dark style) for your
    icons / cursors                    $ICONS / MacTahoe-cursors
    system sounds                      elementary (unless you picked another sound theme)
    accent colour                      blue, like macOS (unless you picked another one)
-   title bars, Quick Settings         slimmer title bars; Quick Settings like the Control Center; red Dock badges
+   title bars, Quick Settings         slimmer title bars; Quick Settings like the Control Center
    light/dark switch                  a small user service swaps the MacTahoe variant when the style changes
    shell themes                       User Themes extension (installed from extensions.gnome.org if missing)
    Blur my Shell, if present          dark glass behind menus and dialogs, the theme's look on top
-   window buttons, Dock               buttons on the left; Ubuntu Dock at the bottom, hides when a window needs room
+   window buttons, Dock               buttons on the left; Dhruva (extensions.gnome.org) instead of Ubuntu Dock: like the
+                                      macOS Dock, icons close together, hides when a window needs room
    notification banners               top right, gone after 5 s (Notification Configurator, extensions.gnome.org)
    build tools via apt (sudo)         sassc libglib2.0-dev-bin libxml2-utils git, if missing
 Then three optional extras, each asked separately: Inter font, Magic Lamp, Blur my Shell (with it also: frosted
@@ -123,7 +124,7 @@ TXT
     yes_no "Install the macOS theme?" || { echo "Nothing changed."; exit 3; }
     inter=no lamp=no blur=no
     yes_no "Also use the Inter font (free look-alike of SF Pro, apt package fonts-inter)?" && inter=yes
-    yes_no "Also install Magic Lamp (minimize animation like macOS)?" && lamp=yes
+    yes_no "Also install Magic Lamp (minimize animation like macOS; only for Ubuntu Dock, Dhruva has its own)?" && lamp=yes
     yes_no "Also install Blur my Shell (blurred top bar and overview, best seen on a bright, detailed wallpaper; costs some GPU)?" && blur=yes
 
     pkgs=(); for p in sassc libglib2.0-dev-bin libxml2-utils git; do dpkg -s "$p" >/dev/null 2>&1 || pkgs+=("$p"); done

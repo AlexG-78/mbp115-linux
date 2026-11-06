@@ -10,7 +10,7 @@
 # States: kit (kit values set), update (an older kit value: ensure renews it), original (never applied or
 #   reverted), changed (the user changed it after the kit set it), missing (its extension is not installed or
 #   switched off: apply installs it, GNOME asks, or turns it on; ensure leaves it, except that it installs
-#   Notification Configurator), na (the theme it needs is missing).
+#   Notification Configurator and Dhruva), na (the theme it needs is missing, or Ubuntu Dock is off for Dhruva).
 # A value is never overwritten when the user changed it after the kit: revert and ensure leave it alone.
 # Admin changes (boot-logo login-screen mac-keyboard iso-keys) are done by their setup steps with sudo: apply and
 #   revert run the step in this terminal; ensure and ok skip them, the steps check the user's choice themselves.
@@ -23,10 +23,11 @@ TB=$CONF/theme.backup       # older kit versions saved values here: the first sn
 SHARE=${MBP115_UI_SHARE:-$HOME/.local/share/mbp115/ui}
 UT=user-theme@gnome-shell-extensions.gcampax.github.com BLUR=blur-my-shell@aunetx
 NOTIF=notification-configurator@exposedcat SPOTLIGHT=mbp115-spotlight@alexg-78
+DHRUVA=dhruva@narkagni UDOCK=ubuntu-dock@ubuntu.com LAMP=compiz-alike-magic-lamp-effect@hermes83.github.com
 E=/org/gnome/shell/extensions BMS=$E/blur-my-shell DOCK=$E/dash-to-dock
 SHARP=pipeline_mbp115_sharp   # a Blur my Shell pipeline without effects
 NC_GLOBAL='{"display":{"notificationPosition":"right","verticalPosition":"top"},"timeout":{"enabled":true,"notificationTimeout":5000,"ignoreIdle":true},"rateLimiting":{"enabled":false},"colors":{"enabled":false}}'
-IDS=(shell-dark menus-glass menubar-glass quick-settings titlebars buttons dock badges dock-glass banners lock-notify
+IDS=(shell-dark menus-glass menubar-glass quick-settings titlebars buttons dhruva dock badges dock-glass banners lock-notify
     lock-sharp f3f4 accent sound)
 ADMIN=(boot-logo login-screen mac-keyboard iso-keys)
 R=${MBP115_ROOT:-}   # test prefix for the system files the admin changes read
@@ -40,6 +41,7 @@ info() {   # info <id>: group|title
         titlebars)      echo "windows|Slim title bars (36 px instead of 48 px)" ;;
         buttons)        echo "windows|Window buttons on the left" ;;
         dock)           echo "dock|Dock at the bottom, centred, hides when a window needs the room" ;;
+        dhruva)         echo "dock|Dhruva instead of Ubuntu Dock: like the macOS Dock, icons 4 px apart (Dhruva's settings change it)" ;;
         badges)         echo "dock|Red badges on dock icons" ;;
         dock-glass)     echo "dock|Glass dock that blurs what is behind it (Blur my Shell)" ;;
         banners)        echo "notifications|Banners top right, gone after 5 s (Notification Configurator)" ;;
@@ -64,6 +66,19 @@ keys() {   # keys <id>: "dconf path|kit value" of a settings change, the value w
                            "$BMS/panel/override-background|true" "$BMS/panel/style-panel|2" "$BMS/panel/brightness|1.0" \
                            "$BMS/applications/blur|false" ;;   # behind app windows it tracked every window
         buttons)       echo "/org/gnome/desktop/wm/preferences/button-layout|'close,minimize,maximize:'" ;;
+        # Dhruva's own "macOS Dock" preset, then: icons 4 px apart, hides when any window touches it (as Ubuntu Dock did),
+        # glass light or dark with the style (mbp115-appearance renews it), Launchpad first with MacTahoe's icon,
+        # Downloads stack and Trash at the end; its Magic Lamp flies into its own icons (the extension goes off)
+        dhruva)        local glass grid=$HOME/.local/share/icons/MacTahoe/apps/scalable/view-app-grid.svg
+                       if [ "$(gsettings get org.gnome.desktop.interface color-scheme)" = "'prefer-dark'" ]; then
+                           glass=("dock-theme|'carbon'" "blur-tint-color|'#1C1C1E'" "blur-tint-opacity|0.45000000000000001" "blur-brightness|0.25" "blur-vibrancy|2.0")
+                       else glass=("dock-theme|'ash'" "blur-tint-color|'#FFFFFF'" "blur-tint-opacity|0.69999999999999996" "blur-brightness|1.0" "blur-vibrancy|1.6000000000000001"); fi
+                       [ -f "$grid" ] || grid=   # without MacTahoe: the plain grid icon
+                       printf "$E/dhruva/%s\n" "icon-size|48" "dock-margin|6" "border-radius|20" "hover-zoom|true" "hover-zoom-factor|1.6000000000000001" \
+                           "click-effect|'bounce'" "minimize-effect|'magic-lamp'" "icon-spacing|4" "hide-mode|'dodge-all'" "blur-enabled|true" "${glass[@]}" \
+                           "grid-button-position|'START'" "use-old-grid-icon|true" "custom-grid-icon|'$grid'" "custom-grid-icon-scale|100" \
+                           "show-notification-badges|true" "show-downloads|true" "show-trash|true"
+                       echo "$BMS/dash-to-dock/blur|false" ;;   # Blur my Shell knows Dhruva: it would blur it a second time
         dock)          printf "$DOCK/%s\n" "dock-position|'BOTTOM'" "extend-height|false" "dock-fixed|false" \
                            "autohide|true" "intellihide|true" "intellihide-mode|'ALL_WINDOWS'" \
                            "always-center-icons|true" "show-mounts|false" "running-indicator-style|'DOTS'" ;;
@@ -86,7 +101,15 @@ css_files() {   # css_files <id>: the stylesheets a CSS change is appended to (e
     esac
 }
 declare -A EXT   # gnome-extensions info asks the shell over D-Bus: once per extension and run
-ext_info() { [ -n "${EXT[$1]+x}" ] || EXT[$1]=$(gnome-extensions info "$1" 2>/dev/null); [ -n "${EXT[$1]}" ] && echo "${EXT[$1]}"; }
+ext_info() {   # the shell may not answer while it is busy (a light/dark switch): ask again while it is on disk
+    local i
+    [ -n "${EXT[$1]+x}" ] || for i in 1 2 3 4 5; do
+        EXT[$1]=$(gnome-extensions info "$1" 2>/dev/null) && break
+        [ -d "$HOME/.local/share/gnome-shell/extensions/$1" ] || [ -d "/usr/share/gnome-shell/extensions/$1" ] || break
+        sleep 1
+    done
+    [ -n "${EXT[$1]}" ] && echo "${EXT[$1]}"
+}
 ext_ok() { ext_info "$1" >/dev/null; }
 ext_on() { ext_info "$1" | grep -qiE '(State|Zustand): *(ACTIVE|ENABLED|AKTIV)'; }
 ext_dir() { ext_info "$1" | sed -n 's/^ *Path: //p'; }
@@ -97,13 +120,16 @@ ext_of() {   # ext_of <id>: the extension a change works through
         shell-dark) echo "$UT" ;;
         menus-glass|menubar-glass|dock-glass|lock-sharp) echo "$BLUR" ;;
         banners) echo "$NOTIF" ;;
+        dhruva) echo "$DHRUVA" ;;
     esac
 }
 possible() {   # possible <id>: the theme or Ubuntu part it needs is there (extensions: see ext_of)
     case $1 in
         shell-dark) [ -d "$HOME/.themes/MacTahoe-Dark" ] ;;
-        dock) gsettings list-keys org.gnome.shell.extensions.dash-to-dock >/dev/null 2>&1 ;;
-        quick-settings|badges) [ -f "$HOME/.themes/MacTahoe-Dark/gnome-shell/gnome-shell.css" ] ;;
+        # Ubuntu Dock's changes: not while Dhruva replaces it
+        dock|dock-glass) ext_on "$UDOCK" && gsettings list-keys org.gnome.shell.extensions.dash-to-dock >/dev/null 2>&1 ;;
+        badges) ext_on "$UDOCK" && possible quick-settings ;;
+        quick-settings) [ -f "$HOME/.themes/MacTahoe-Dark/gnome-shell/gnome-shell.css" ] ;;
         *) true ;;
     esac
 }
@@ -279,6 +305,10 @@ apply() {
                 "${s%\}}, '$SHARP': {'name': <'Sharp'>, 'effects': <@av []>}}"
         fi
         while IFS='|' read -r p v; do snapshot "$p"; put "$p" "$v"; store "$APPLIED" "$p" "$v"; done < <(keys "$id")
+        if [ "$id" = dhruva ]; then   # one dock, one minimize effect
+            ext_on "$UDOCK" && ext_set disable "$UDOCK"
+            ext_on "$LAMP" && ext_set disable "$LAMP" && store "$APPLIED" ext:lamp 1
+        fi
     fi
     choose "$id" on
 }
@@ -300,17 +330,27 @@ revert() {   # revert <id>: the user's values back, except where the user change
             store "$APPLIED" "$p"
         done < <(keys "$id")
         [ "$id" = banners ] && ext_on "$NOTIF" && ext_set disable "$NOTIF"
+        if [ "$id" = dhruva ]; then
+            ext_on "$DHRUVA" && ext_set disable "$DHRUVA"; ext_ok "$UDOCK" && ext_set enable "$UDOCK"
+            lookup "$APPLIED" ext:lamp >/dev/null && { ext_ok "$LAMP" && ext_set enable "$LAMP"; store "$APPLIED" ext:lamp; }
+        fi
     fi
     return 0
 }
-install_ext() {   # GNOME shows its own dialog; its reply often gets lost although the install worked: check instead
+install_ext() {   # GNOME shows its own dialog; its reply often comes back at once ("Remote peer disconnected")
+    local i               # while the dialog is still open: wait for the user's click (up to MBP115_UI_WAIT s)
     gdbus call --session --dest org.gnome.Shell.Extensions --object-path /org/gnome/Shell/Extensions \
         --method org.gnome.Shell.Extensions.InstallRemoteExtension "$1" >/dev/null 2>&1
-    unset "EXT[$1]"; ext_ok "$1"
+    for ((i = 0; ; i++)); do
+        unset "EXT[$1]"; ext_ok "$1" && return
+        [ "$i" -lt "${MBP115_UI_WAIT:-60}" ] || return 1
+        [ "$i" = 0 ] && echo "   waiting for GNOME's install dialog ($1)..." >&2
+        sleep 1
+    done
 }
 needs() {
     case $1 in
-        dock) echo "Ubuntu Dock" ;;
+        dock|badges|dock-glass) echo "Ubuntu Dock switched on (not while Dhruva replaces it)" ;;
         *) echo "the MacTahoe theme" ;;
     esac
 }
@@ -319,7 +359,7 @@ todo() {   # todo <id>: ensure would apply it
     off "$1" && return 1
     case $(state "$1") in
         original|update) wanted "$1" ;;
-        missing) [ "$1" = banners ] && ! ext_ok "$NOTIF" ;;   # never Blur my Shell: an extra the user chooses
+        missing) case $1 in banners|dhruva) ! ext_ok "$(ext_of "$1")" ;; *) false ;; esac ;;   # never Blur my Shell: an extra the user chooses
         *) false ;;
     esac
 }
@@ -327,7 +367,7 @@ title() { local i; i=$(info "$1") && echo "${i#*|}"; }
 
 cmd=${1:-list}; shift
 EXPLICIT=0; [ "$cmd" = apply ] && EXPLICIT=1   # the user switched it on: an extension switched off is turned on too
-for u in "$UT" "$BLUR" "$NOTIF"; do ext_info "$u" >/dev/null; done   # fill the cache here: $(state) runs in subshells
+for u in "$UT" "$BLUR" "$NOTIF" "$DHRUVA" "$UDOCK" "$LAMP"; do ext_info "$u" >/dev/null; done   # fill the cache here: $(state) runs in subshells
 case $cmd in
     list)
         for id in "${IDS[@]}" "${ADMIN[@]}"; do
@@ -358,9 +398,9 @@ case $cmd in
                     [ "$st" = changed ] && ! off "$id" && echo "   kept your setting: $(title "$id")"
                     todo "$id" || continue
                     if apply "$id"; then echo "   $(title "$id")"
-                    elif [ "$id" = banners ]; then   # cancelled in GNOME's dialog, or no network: do not ask again
-                        choose banners off
-                        echo "   Banners stay as in GNOME. Later: switch them on in MacBook Pro Control's settings (page Changes)."
+                    elif [ "$id" = banners ] || [ "$id" = dhruva ]; then   # cancelled in GNOME's dialog, or no network: do not ask again
+                        choose "$id" off
+                        echo "   $([ "$id" = banners ] && echo "Banners stay as in GNOME" || echo "The Dock stays Ubuntu Dock"). Later: switch it on in MacBook Pro Control's settings (page Changes)."
                     else rc=1; fi ;;
             esac
         done
