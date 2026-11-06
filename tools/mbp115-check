@@ -73,6 +73,7 @@ KNOWN=(
   'Resource conflict.* affecting gpio_ich'     # same ACPI overlap, GPIO driver not needed
   'TDX not supported'                          # Intel TDX is a server feature
   'port power management may be unreliable'    # USB core hint on Apple firmware
+  'bcm5974 .*could not read from device'       # trackpad while 63-mbp115-sdcard rebinds the USB controller on wake
   'device link creation from .* failed'        # thunderbolt: missing ACPI device link, works anyway
   'missing or invalid SUBNQN'                  # NVMe SSD firmware quirk
   'kauditd_printk_skb: .* callbacks suppressed' # audit rate limiting
