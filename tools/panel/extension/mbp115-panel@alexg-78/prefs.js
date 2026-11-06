@@ -254,8 +254,8 @@ export default class MacBookProControlPrefs extends ExtensionPreferences {
             icon_name: 'preferences-desktop-appearance-symbolic'});
         const groups = {
             menubar: _('Menu Bar and Menus'), quicksettings: _('Quick Settings'), windows: _('Windows'), dock: _('Dock'),
-            notifications: _('Notifications'), lockscreen: _('Lock Screen'), keyboard: _('Keyboard'),
-            colours: _('Colours and Sounds'),
+            notifications: _('Notifications'), lockscreen: _('Lock Screen'), startup: _('Startup and Login'),
+            keyboard: _('Keyboard'), colours: _('Colours and Sounds'),
         };
         const texts = {
             'shell-dark': [_('Dark Menus and Quick Settings'), _('White text on dark glass, in the light and the dark style.')],
@@ -273,18 +273,28 @@ export default class MacBookProControlPrefs extends ExtensionPreferences {
             'f3f4': [_('Mission Control and Launchpad Keys'), _('F3 opens the overview, F4 all apps.')],
             'accent': [_('Blue Accent Colour'), _('Only replaces Ubuntu’s orange.')],
             'sound': [_('elementary Sounds'), _('Only replaces the default sounds.')],
+            'boot-logo': [_('Boot Logo'), _('Black with the logo and a thin progress bar.')],
+            'login-screen': [_('Login Screen'), _('Your desktop picture, avatar and field as on the lock screen.')],
+            'mac-keyboard': [_('Mac Keyboard'), _('⌘ for app shortcuts and copy and paste (keyd), Mac shortcuts in GNOME.')],
+            'iso-keys': [_('ISO Keys'), _('^/° and </> where they are printed.')],
         };
         const intro = group(page, null, _('What the kit changed on your desktop. Switch a change off to get your previous setting back; setup then leaves it off.'));
         if (!GLib.file_test(UI, GLib.FileTest.IS_EXECUTABLE)) {
             intro.description = _('Run the kit’s setup (panel or theme step) to see the changes here.');
             return page;
         }
-        const rows = {}, made = {};
+        const rows = {}, admins = {}, applied = {}, made = {};
         let syncing = false;
         const parse = out => out.split('\n').filter(l => l.includes('\t')).map(l => {
-            const [id, grp, state, choice, title] = l.split('\t');
-            return {id, grp, state, choice, title};
+            const [id, grp, state, choice, title, kind] = l.split('\t');
+            return {id, grp, state, choice, title, kind};
         });
+        // changes that need administrator rights: their setup step runs in a terminal, it lists and asks first
+        const showAdmin = ([row, button], c) => {
+            applied[c.id] = c.state === 'kit';
+            button.label = applied[c.id] ? _('Restore…') : _('Apply…');
+            row.subtitle = `${texts[c.id]?.[1] ?? ''} ${_('Needs administrator rights: opens a terminal.')}`;
+        };
         const show = (row, c) => {
             syncing = true;
             row.active = c.state === 'kit' || c.state === 'update';
@@ -298,10 +308,15 @@ export default class MacBookProControlPrefs extends ExtensionPreferences {
                         : (texts[c.id]?.[1] ?? '');
         };
         const refresh = async () => {
-            for (const c of parse((await run([UI, 'list'])).out))
+            for (const c of parse((await run([UI, 'list'])).out)) {
                 if (rows[c.id])
                     show(rows[c.id], c);
+                else if (admins[c.id])
+                    showAdmin(admins[c.id], c);
+            }
         };
+        // a terminal ran: read the states again when the window is back in front
+        window.connect('notify::is-active', () => window.is_active && refresh());
         const toggle = async (row, id) => {
             if (syncing)
                 return;
@@ -318,25 +333,37 @@ export default class MacBookProControlPrefs extends ExtensionPreferences {
         };
         run([UI, 'list']).then(r => {
             for (const c of parse(r.out)) {
+                if (c.kind === 'admin' && c.state === 'na')
+                    continue;
                 made[c.grp] ??= group(page, groups[c.grp] ?? c.grp);
-                const row = new Adw.SwitchRow({title: texts[c.id]?.[0] ?? c.title});
+                if (c.kind === 'admin') {
+                    const row = new Adw.ActionRow({title: texts[c.id]?.[0] ?? c.title, use_markup: false});   // '</>' in a text
+                    const button = new Gtk.Button({valign: Gtk.Align.CENTER});
+                    button.connect('clicked', () => openTerminal(`'${UI}' ${applied[c.id] ? 'revert' : 'apply'} ${c.id}`));
+                    row.add_suffix(button);
+                    admins[c.id] = [row, button];
+                    showAdmin(admins[c.id], c);
+                    made[c.grp].add(row);
+                    continue;
+                }
+                const row = new Adw.SwitchRow({title: texts[c.id]?.[0] ?? c.title, use_markup: false});
                 show(row, c);
                 row.connect('notify::active', () => toggle(row, c.id));
                 made[c.grp].add(row);
                 rows[c.id] = row;
             }
-            const all = group(page, null, _('The login screen, the boot logo and the Mac keyboard (keyd) need administrator rights: their setup steps undo them, see the README.'));
+            const all = group(page, null);
             const restore = new Adw.ButtonRow({title: _('Restore All Previous Settings…')});
             restore.add_css_class('destructive-action');
             restore.connect('activated', () => this._askRestore(window, refresh));
             all.add(restore);
-        });
+        }).catch(e => console.error(`mbp115-panel: Changes page: ${e.message}`));
         return page;
     }
 
     _askRestore(window, refresh) {
         const dialog = new Adw.AlertDialog({heading: _('Restore All Previous Settings?'),
-            body: _('Every change listed here is switched off and your previous settings come back. You can switch each one on again.')});
+            body: _('Every change with a switch goes back to your previous setting. You can switch each one on again. Changes that need administrator rights stay as they are.')});
         dialog.add_response('cancel', _('Cancel'));
         dialog.add_response('restore', _('Restore'));
         dialog.set_response_appearance('restore', Adw.ResponseAppearance.DESTRUCTIVE);

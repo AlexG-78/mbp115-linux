@@ -10,7 +10,8 @@
 #   Super    (keyd declined) ⌘ is Super (hid_apple swap_opt_cmd=0), Option is Alt; only window-manager shortcuts change.
 #   Control  (keyd declined, xkb option altwin:ctrl_win from GNOME Tweaks) ⌘ sends Ctrl and ⌃ becomes Super
 #            (ctrl:swap_lwin_lctl + altwin:ctrl_rwin), so ⌃⌘Q, ⌃⌘F and ⌃←/→/↑ work like on a Mac.
-# Previous values are saved in ~/.config/mbp115/keys.backup.
+# Previous values are saved in ~/.config/mbp115/keys.backup. Switched off in MacBook Pro Control's settings (page
+# Changes, mbp115-ui mac-keyboard), install and status leave the keyboard alone.
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 BACKUP=$HOME/.config/mbp115/keys.backup
@@ -125,9 +126,12 @@ keyd_install() {    # sudo: package, config for the internal keyboard, libinput 
     sudo systemctl enable -q keyd && sudo systemctl restart keyd
 }
 
+off() { grep -qx "mac-keyboard off" "${XDG_CONFIG_HOME:-$HOME/.config}/mbp115/ui-choices" 2>/dev/null; }
+
 make_plan
 case ${1:-install} in
   install)
+    off && { echo "The Mac keyboard is switched off in MacBook Pro Control's settings (page Changes)."; exit 0; }
     if [ $MODE != keyd ] && [ -t 0 ]; then
         echo "Mac keyboard: ⌘ for app shortcuts (⌘C/⌘V/⌘X also in terminals), ⌃ stays Control (⌃C stops a command),"
         echo "   ⌘←/→ line start/end, ⌥←/→ jump words. Needs the key remapper keyd, a system service (sudo)."
@@ -185,6 +189,6 @@ case ${1:-install} in
     rm -f "$BACKUP"
     echo "Previous shortcuts restored."
     ;;
-  status) applied ;;
+  status) off || applied ;;
   *) echo "Usage: $0 [install|remove|status]"; exit 2 ;;
 esac

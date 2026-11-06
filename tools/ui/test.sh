@@ -132,5 +132,34 @@ t "setup never installs it"             "$([ -e "$T/ext/blur-my-shell@aunetx" ] 
 rm -f "$T/accept" "$T/ext/blur-my-shell@aunetx"
 "$UI" apply dock-glass 2>/dev/null; t "cancelled: apply fails" $? 1
 
+# --- admin changes: state from the system files (MBP115_ROOT), the steps run in a terminal (script gives one)
+R=$T/root; export MBP115_ROOT=$R
+hid=$R/sys/bus/hid/devices/0003:05AC:0274.0001
+mkdir -p "$R/etc/alternatives" "$hid"; echo 0d > "$hid/country"
+ln -s /usr/share/plymouth/themes/mbp115/mbp115.plymouth "$R/etc/alternatives/default.plymouth"
+ln -s /usr/share/gnome-shell/theme/Yaru/gnome-shell-theme.gresource "$R/etc/alternatives/gdm-theme.gresource"
+t "boot logo set"                       "$(st boot-logo)" "kit/on"
+t "login screen not set"                "$(st login-screen)" "original/on"
+t "ISO keyboard, fix not set"           "$(st iso-keys)" "original/on"
+echo 21 > "$hid/country"; t "ANSI keyboard: no ISO fix" "$(st iso-keys)" "na/on"; echo 0d > "$hid/country"
+K=$T/kit; mkdir -p "$K/tools/login" "$K/tools/keys" "$K/guard"; export MBP115_UI_KIT=$K
+for f in tools/login/install.sh tools/keys/install.sh guard/install.sh; do
+    printf '#!/bin/bash\necho "%s $*" >> "%s"\n' "$f" "$T/calls" > "$K/$f"; done
+printf '#!/bin/bash\n"$@"\n' > "$T/bin/sudo"; chmod +x "$T/bin/sudo"; : > "$T/calls"
+"$UI" revert boot-logo </dev/null 2>/dev/null; t "no terminal: refused" $? 1
+script -qec "$UI revert boot-logo" /dev/null >/dev/null
+t "revert runs the step's remove"       "$(tail -1 "$T/calls")" "tools/login/install.sh remove boot"
+t "and remembers off"                   "$(st boot-logo)" "kit/off"
+script -qec "$UI apply boot-logo" /dev/null >/dev/null
+t "apply: on again, then the step"      "$(st boot-logo) $(tail -1 "$T/calls")" "kit/on tools/login/install.sh "
+script -qec "$UI revert iso-keys" /dev/null >/dev/null
+t "ISO fix off with sudo"               "$(tail -1 "$T/calls")" "guard/install.sh iso off"
+"$UI" ok boot-logo login-screen mac-keyboard iso-keys; t "setup's ensure skips them" $? 0
+"$UI" revert --all >/dev/null 2>&1; t "restore all leaves them alone" "$(wc -l < "$T/calls")" 3
+# the steps leave a switched-off part alone
+mkdir -p "$HOME/.config/mbp115"; echo "mac-keyboard off" >> "$HOME/.config/mbp115/ui-choices"
+bash "$kit/tools/keys/install.sh" status; t "keys: switched off counts as done" $? 0
+out=$(bash "$kit/tools/keys/install.sh" </dev/null); t "keys: install skips it" "${out%% (*}" "The Mac keyboard is switched off in MacBook Pro Control's settings"
+
 echo "$n checks, $([ $fail = 0 ] && echo all passed || echo FAILURES)"
 exit $fail

@@ -1,7 +1,7 @@
 #!/bin/bash
 # macOS-like boot logo (Plymouth) and login screen (GDM) - run as a REGULAR user; it asks, then uses sudo.
 #   bash tools/login/install.sh [--logo FILE.png] [--wallpaper FILE]   list the changes, ask, install
-#   bash tools/login/install.sh remove     restore the previous boot splash and login screen
+#   bash tools/login/install.sh remove [boot|login]   restore the previous boot splash and/or login screen
 #   bash tools/login/install.sh status     exit 0 if both are installed and up to date
 #   bash tools/login/install.sh preview    show the installed boot splash for a few seconds in a window
 # Boot: the kit's two-step theme (mbp115.plymouth, black, logo, progress bar). Logo: --logo, else the one installed
@@ -10,6 +10,8 @@
 # else your desktop picture) and the lock screen's avatar, name and password field; gdm.dconf drops Ubuntu's logo.
 # Both themes are switched with update-alternatives, so remove falls back cleanly; the previous choices are saved
 # in /var/lib/mbp115/login/. The lock screen's sharp picture comes from the theme step (Blur my Shell).
+# Each part can be switched off in MacBook Pro Control's settings (page Changes, mbp115-ui boot-logo/login-screen):
+# install and status then leave that part alone.
 # Apple's logo and wallpapers are never part of this kit, only copied from this machine.
 set -uo pipefail
 KIT=$(cd "$(dirname "$0")" && pwd)
@@ -24,26 +26,30 @@ MON_SRC=$HOME/.config/monitors.xml   # your display settings; GDM has none and p
 MON=$(getent passwd gdm | cut -d: -f6)/.config/monitors.xml
 [ "$(id -u)" -ne 0 ] || { echo "Run without sudo (it asks first, then uses sudo itself)"; exit 1; }
 
-LOGO="" PICTURE="" cmd=install
+LOGO="" PICTURE="" cmd=install part=""
 while [ $# -gt 0 ]; do
     case $1 in
         --logo) LOGO=${2:?}; shift ;;
         --wallpaper) PICTURE=${2:?}; shift ;;
         install|remove|status|preview) cmd=$1 ;;
-        *) echo "Usage: $0 [install [--logo FILE.png] [--wallpaper FILE]|remove|status|preview]"; exit 2 ;;
+        boot|login) part=$1 ;;
+        *) echo "Usage: $0 [install [--logo FILE.png] [--wallpaper FILE]|remove [boot|login]|status|preview]"; exit 2 ;;
     esac
     shift
 done
 
+off() { grep -qx "$1 off" "${XDG_CONFIG_HOME:-$HOME/.config}/mbp115/ui-choices" 2>/dev/null; }
+boot=yes login=yes; off boot-logo && boot=no; off login-screen && login=no
 alt() { update-alternatives --query "$1" 2>/dev/null | sed -n "s/^$2: //p"; }   # alt <group> Value|Status
 gdm_base() { ls /usr/share/gnome-shell/theme/Yaru/gnome-shell-theme.gresource /usr/share/gnome-shell/gnome-shell-theme.gresource 2>/dev/null | head -1; }
 base_sum() { local b; b=$(gdm_base) && [ -n "$b" ] && cat "$b" "$KIT/gdm.css" | sha256sum | cut -d' ' -f1; }
-applied() {   # a Yaru update or newer kit files mean: install again
-    [ "$(alt default.plymouth Value)" = "$THEME" ] && [ "$(alt gdm-theme.gresource Value)" = "$GDM_RES" ] \
-        && cmp -s "$KIT/mbp115.plymouth" "$THEME" && cmp -s "$KIT/gdm.dconf" "$GDM_DCONF" \
+boot_ok() { [ "$(alt default.plymouth Value)" = "$THEME" ] && cmp -s "$KIT/mbp115.plymouth" "$THEME"; }
+login_ok() {   # a Yaru update or newer kit files mean: install again
+    [ "$(alt gdm-theme.gresource Value)" = "$GDM_RES" ] && cmp -s "$KIT/gdm.dconf" "$GDM_DCONF" \
         && [ "$(cat "$B/base.sha256" 2>/dev/null)" = "$(base_sum)" ] \
         && { [ ! -s "$MON_SRC" ] || cmp -s "$MON_SRC" "$MON"; }
 }
+applied() { { [ $boot = no ] || boot_ok; } && { [ $login = no ] || login_ok; }; }
 first() { local f; for f; do [ -s "$f" ] && { echo "$f"; return; }; done; }
 desktop_picture() {
     local k=picture-uri u
@@ -58,70 +64,89 @@ old_picture() {   # the picture inside the installed login theme, extracted to $
 
 case $cmd in
   install)
+    [ $boot$login = nono ] && { echo "Boot logo and login screen are switched off in MacBook Pro Control's settings (page Changes)."; exit 0; }
     [ -z "$LOGO$PICTURE" ] && applied && { echo "Boot logo and login screen are already installed."; exit 0; }
     for f in "$LOGO" "$PICTURE"; do [ -z "$f" ] || [ -s "$f" ] || { echo "Not found: $f"; exit 1; }; done
     tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
     logo=$(first "$LOGO" "$THEME_DIR/watermark.png" /usr/share/plymouth/themes/mac/boot.png "$KIT/logo.png")
     pic=$(first "$PICTURE" "$(old_picture)" "$(desktop_picture)")
-    [[ ${logo,,} == *.png ]] || { echo "The boot logo must be a PNG (Plymouth reads nothing else): $logo"; exit 1; }
-    case ${pic,,} in *.jpg|*.jpeg|*.png) ;;
-        *) echo "No JPEG or PNG picture for the login screen ('$pic'). Pass one: --wallpaper FILE"; exit 1 ;; esac
-    base=$(gdm_base); [ -n "$base" ] || { echo "No GNOME Shell theme to build the login screen from."; exit 1; }
-    cat <<TXT
-This changes the boot splash and the login screen for all users (as root, via sudo):
+    [ $boot = no ] || [[ ${logo,,} == *.png ]] || { echo "The boot logo must be a PNG (Plymouth reads nothing else): $logo"; exit 1; }
+    if [ $login = yes ]; then
+        case ${pic,,} in *.jpg|*.jpeg|*.png) ;;
+            *) echo "No JPEG or PNG picture for the login screen ('$pic'). Pass one: --wallpaper FILE"; exit 1 ;; esac
+        base=$(gdm_base); [ -n "$base" ] || { echo "No GNOME Shell theme to build the login screen from."; exit 1; }
+    fi
+    echo "This changes the boot splash and the login screen for all users (as root, via sudo):"
+    [ $boot = yes ] && cat <<TXT
    boot splash    now $(alt default.plymouth Value)
                   new: black, logo, thin progress bar (kit theme $THEME)
                   logo: $logo
                   rebuilds the initramfs of every installed kernel when the splash changes (a few minutes)
+TXT
+    [ $login = yes ] && cat <<TXT
    login screen   now $(alt gdm-theme.gresource Value)
                   new: the same theme with a sharp picture, avatar and field as on the lock screen ($GDM_RES)
                   picture: $([[ $pic == "$tmp"/* ]] && echo "the one installed before" || echo "$pic")
                   no Ubuntu logo under the prompt ($GDM_DCONF)
-   lock screen    unchanged here (the theme step makes its picture sharp)
    display scale  the login screen uses your display settings, so it is as big as the lock screen ($MON)
+TXT
+    [ $boot = no ] && echo "   boot splash    switched off in MacBook Pro Control's settings: unchanged"
+    [ $login = no ] && echo "   login screen   switched off in MacBook Pro Control's settings: unchanged"
+    cat <<TXT
+   lock screen    unchanged here (the theme step makes its picture sharp)
 Shows at the next boot and the next login screen. Other files: --logo FILE.png, --wallpaper FILE
-Undo: bash tools/login/install.sh remove
+Undo: bash tools/login/install.sh remove [boot|login], or switch it off in MacBook Pro Control's settings (Changes)
 TXT
     [ -t 0 ] || { echo "Not asking without a terminal - nothing changed."; exit 3; }
     read -r -p "   Install the boot logo and login screen? [Y/n] " a
     [[ ${a:-y} =~ ^[YyJj] ]] || { echo "Nothing changed."; exit 3; }
 
-    pkgs=(); command -v glib-compile-resources >/dev/null || pkgs+=(libglib2.0-dev-bin)
-    [ -e $SPINNER/lock.png ] || pkgs+=(plymouth-theme-spinner)
+    pkgs=(); [ $login = no ] || command -v glib-compile-resources >/dev/null || pkgs+=(libglib2.0-dev-bin)
+    [ $boot = no ] || [ -e $SPINNER/lock.png ] || pkgs+=(plymouth-theme-spinner)
     [ ${#pkgs[@]} -eq 0 ] || sudo apt-get install -y -qq "${pkgs[@]}" >/dev/null || exit 1
 
-    mkdir "$tmp/ply" && cp "$KIT/mbp115.plymouth" "$tmp/ply/" && cp "$logo" "$tmp/ply/watermark.png" \
-        && cp $SPINNER/{lock,entry,bullet,capslock,keyboard,keymap-render}.png "$tmp/ply/" || exit 1
-    ext=${pic##*.}; ext=${ext,,}; r=$tmp/res
-    {   echo '<gresources><gresource prefix="/">'
-        for f in $(gresource list "$base"); do
-            mkdir -p "$r${f%/*}" && gresource extract "$base" "$f" > "$r$f" && echo "<file>${f#/}</file>"
-        done
-        echo "<file>${PIC#/}.$ext</file></gresource></gresources>"
-    } > "$tmp/res.xml"
-    cp "$pic" "$r$PIC.$ext" || exit 1
-    css=$(compgen -G "$r/org/gnome/shell/theme/gdm*.css") || { echo "No gdm.css in $base"; exit 1; }
-    for c in $css; do sed "s|@PICTURE@|resource://$PIC.$ext|" "$KIT/gdm.css" >> "$c" || exit 1; done
-    glib-compile-resources --sourcedir="$r" --target="$tmp/gdm-theme.gresource" "$tmp/res.xml" || exit 1
+    if [ $boot = yes ]; then
+        mkdir "$tmp/ply" && cp "$KIT/mbp115.plymouth" "$tmp/ply/" && cp "$logo" "$tmp/ply/watermark.png" \
+            && cp $SPINNER/{lock,entry,bullet,capslock,keyboard,keymap-render}.png "$tmp/ply/" || exit 1
+    fi
+    if [ $login = yes ]; then
+        ext=${pic##*.}; ext=${ext,,}; r=$tmp/res
+        {   echo '<gresources><gresource prefix="/">'
+            for f in $(gresource list "$base"); do
+                mkdir -p "$r${f%/*}" && gresource extract "$base" "$f" > "$r$f" && echo "<file>${f#/}</file>"
+            done
+            echo "<file>${PIC#/}.$ext</file></gresource></gresources>"
+        } > "$tmp/res.xml"
+        cp "$pic" "$r$PIC.$ext" || exit 1
+        css=$(compgen -G "$r/org/gnome/shell/theme/gdm*.css") || { echo "No gdm.css in $base"; exit 1; }
+        for c in $css; do sed "s|@PICTURE@|resource://$PIC.$ext|" "$KIT/gdm.css" >> "$c" || exit 1; done
+        glib-compile-resources --sourcedir="$r" --target="$tmp/gdm-theme.gresource" "$tmp/res.xml" || exit 1
+    fi
     # the initramfs rebuild takes minutes: skip it when the boot splash stays the same
-    ply_same=no; [ "$(alt default.plymouth Value)" = "$THEME" ] && diff -rq "$tmp/ply" "$THEME_DIR" >/dev/null && ply_same=yes
+    ply_same=yes
+    [ $boot = no ] || { [ "$(alt default.plymouth Value)" = "$THEME" ] && diff -rq "$tmp/ply" "$THEME_DIR" >/dev/null; } || ply_same=no
 
     echo "== Installing (sudo)"
-    sudo mkdir -p "$B" "$THEME_DIR" "${GDM_RES%/*}" || exit 1
+    sudo mkdir -p "$B" "$THEME_DIR" "${GDM_RES%/*}" || exit 1   # THEME_DIR also when the splash is off: harmless
     if [ ! -e "$B/alternatives" ]; then   # only the first install saves: later runs must not overwrite the original choice
         for g in default.plymouth gdm-theme.gresource; do echo "$g $(alt $g Status) $(alt $g Value)"; done \
             | sudo tee "$B/alternatives" >/dev/null || exit 1
     fi
-    sudo cp "$tmp"/ply/* "$THEME_DIR/" && sudo install -m644 "$tmp/gdm-theme.gresource" "$GDM_RES" \
-        && sudo update-alternatives --quiet --install /usr/share/plymouth/themes/default.plymouth default.plymouth "$THEME" 10 \
-        && sudo update-alternatives --quiet --set default.plymouth "$THEME" \
-        && sudo update-alternatives --quiet --install /usr/share/gnome-shell/gdm-theme.gresource gdm-theme.gresource "$GDM_RES" 10 \
-        && sudo update-alternatives --quiet --set gdm-theme.gresource "$GDM_RES" \
-        && sudo install -m644 "$KIT/gdm.dconf" "$GDM_DCONF" && sudo /usr/share/gdm/generate-config || exit 1
-    base_sum | sudo tee "$B/base.sha256" >/dev/null
-    if [ -s "$MON_SRC" ]; then   # the first copy keeps GDM's own file, if it had one
-        [ -e "$B/monitors.saved" ] || { [ ! -e "$MON" ] || sudo cp -a "$MON" "$B/monitors.xml"; sudo touch "$B/monitors.saved"; }
-        sudo install -D -o gdm -g gdm -m644 "$MON_SRC" "$MON" || exit 1
+    if [ $boot = yes ]; then
+        sudo cp "$tmp"/ply/* "$THEME_DIR/" \
+            && sudo update-alternatives --quiet --install /usr/share/plymouth/themes/default.plymouth default.plymouth "$THEME" 10 \
+            && sudo update-alternatives --quiet --set default.plymouth "$THEME" || exit 1
+    fi
+    if [ $login = yes ]; then
+        sudo install -m644 "$tmp/gdm-theme.gresource" "$GDM_RES" \
+            && sudo update-alternatives --quiet --install /usr/share/gnome-shell/gdm-theme.gresource gdm-theme.gresource "$GDM_RES" 10 \
+            && sudo update-alternatives --quiet --set gdm-theme.gresource "$GDM_RES" \
+            && sudo install -m644 "$KIT/gdm.dconf" "$GDM_DCONF" && sudo /usr/share/gdm/generate-config || exit 1
+        base_sum | sudo tee "$B/base.sha256" >/dev/null
+        if [ -s "$MON_SRC" ]; then   # the first copy keeps GDM's own file, if it had one
+            [ -e "$B/monitors.saved" ] || { [ ! -e "$MON" ] || sudo cp -a "$MON" "$B/monitors.xml"; sudo touch "$B/monitors.saved"; }
+            sudo install -D -o gdm -g gdm -m644 "$MON_SRC" "$MON" || exit 1
+        fi
     fi
     if [ $ply_same = no ]; then
         echo "== Rebuilding the initramfs for the boot splash (a few minutes)"
@@ -130,20 +155,30 @@ TXT
     applied && echo "Done. Preview the boot splash: bash tools/login/install.sh preview" \
         || { echo "Files are installed, but not everything took effect (see above)."; exit 1; }
     ;;
-  remove)
+  remove)   # remove [boot|login]: one part, or both
     [ -e "$B/alternatives" ] || { echo "No backup ($B) - nothing to restore."; exit 0; }
-    echo "Restoring the previous boot splash and login screen (sudo), then rebuilding the initramfs."
-    sudo update-alternatives --quiet --remove default.plymouth "$THEME"
-    sudo update-alternatives --quiet --remove gdm-theme.gresource "$GDM_RES"
-    while read -r g mode value; do   # --remove went back to auto; a manual choice comes back if its file still exists
-        [ "$mode" = manual ] && [ -e "$value" ] && sudo update-alternatives --quiet --set "$g" "$value"
-    done < "$B/alternatives"
-    if [ -e "$B/monitors.xml" ]; then sudo install -o gdm -g gdm -m644 "$B/monitors.xml" "$MON"
-    elif [ -e "$B/monitors.saved" ]; then sudo rm -f "$MON"; fi
-    sudo rm -rf "$THEME_DIR" "$GDM_RES" "$GDM_DCONF" "$B"
-    sudo /usr/share/gdm/generate-config
-    sudo update-initramfs -u -k all
-    echo "Previous boot splash and login screen restored."
+    restore() {   # --remove went back to auto; a manual choice comes back if its file still exists
+        local g mode value
+        while read -r g mode value; do
+            [ "$g" = "$1" ] && [ "$mode" = manual ] && [ -e "$value" ] && sudo update-alternatives --quiet --set "$g" "$value"
+        done < "$B/alternatives"; return 0
+    }
+    if [ "$part" != login ]; then
+        echo "Restoring the previous boot splash (sudo), then rebuilding the initramfs."
+        sudo update-alternatives --quiet --remove default.plymouth "$THEME"; restore default.plymouth
+        sudo rm -rf "$THEME_DIR"
+    fi
+    if [ "$part" != boot ]; then
+        echo "Restoring the previous login screen (sudo)."
+        sudo update-alternatives --quiet --remove gdm-theme.gresource "$GDM_RES"; restore gdm-theme.gresource
+        if [ -e "$B/monitors.xml" ]; then sudo install -o gdm -g gdm -m644 "$B/monitors.xml" "$MON"
+        elif [ -e "$B/monitors.saved" ]; then sudo rm -f "$MON"; fi
+        sudo rm -f "$GDM_RES" "$GDM_DCONF" "$B/base.sha256" "$B/monitors.xml" "$B/monitors.saved"
+        sudo /usr/share/gdm/generate-config
+    fi
+    [ -n "$part" ] || sudo rm -rf "$B"   # one part: the saved choices stay for the other
+    [ "$part" = login ] || sudo update-initramfs -u -k all
+    echo "Restored."
     ;;
   status) applied ;;
   preview)   # plymouthd needs root; with DISPLAY set and plymouth-x11 it draws into a window, not on the screen

@@ -2,6 +2,7 @@
 # Install or remove the sleep guard, the kernel check hook and the tools.
 #   sudo bash install.sh          install
 #   sudo bash install.sh remove   remove
+#   sudo bash install.sh iso on|off   the ISO key fix alone (MacBook Pro Control's settings, page Changes)
 # Installs:
 #   /usr/local/sbin/mbp115-sleep-guard     s2idle fallback when amdgpu runs without the fix (udev + systemd)
 #   /etc/kernel/postinst.d/zz-mbp115-kernel-check   reports after every kernel update whether it has the fix
@@ -13,6 +14,19 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 tools=$here/../tools
 [ "$(id -u)" -eq 0 ] || { echo "Run with sudo"; exit 1; }
+ISO=/etc/modprobe.d/mbp115-hid-apple.conf ISO_OFF=/etc/mbp115/iso-off
+# ISO keyboard (HID country code 13): hid_apple's automatic mode misses the internal keyboard of the 11,5
+# (05ac:0274), so ^/° and </> come out swapped. Force the swap there; ANSI keyboards are left alone.
+iso_apply() {
+    [ ! -e $ISO_OFF ] || return 0   # switched off in the settings window
+    grep -qs '^0d$' /sys/bus/hid/devices/*:05AC:*/country || return 0
+    local conf='options hid_apple iso_layout=1'
+    if [ "$(cat $ISO 2>/dev/null)" != "$conf" ]; then
+        echo "$conf" > $ISO
+        echo 1 > /sys/module/hid_apple/parameters/iso_layout 2>/dev/null || true
+        update-initramfs -u >/dev/null      # hid_apple is in the initramfs (disk password prompt)
+    fi
+}
 case ${1:-install} in
   install)
     install -Dm755 "$here/mbp115-sleep-guard"            /usr/local/sbin/mbp115-sleep-guard
@@ -24,16 +38,7 @@ case ${1:-install} in
     install -Dm644 "$here/60-mbp115-power.conf"          /etc/sysctl.d/60-mbp115-power.conf
     sysctl -q -p /etc/sysctl.d/60-mbp115-power.conf
     mkdir -p /etc/mbp115; touch /etc/mbp115/fixed-kernels
-    # ISO keyboard (HID country code 13): hid_apple's automatic mode misses the internal keyboard of the 11,5
-    # (05ac:0274), so ^/° and </> come out swapped. Force the swap there; ANSI keyboards are left alone.
-    if grep -qs '^0d$' /sys/bus/hid/devices/*:05AC:*/country; then
-        conf='options hid_apple iso_layout=1'
-        if [ "$(cat /etc/modprobe.d/mbp115-hid-apple.conf 2>/dev/null)" != "$conf" ]; then
-            echo "$conf" > /etc/modprobe.d/mbp115-hid-apple.conf
-            echo 1 > /sys/module/hid_apple/parameters/iso_layout 2>/dev/null || true
-            update-initramfs -u >/dev/null      # hid_apple is in the initramfs (disk password prompt)
-        fi
-    fi
+    iso_apply
     # XanMod support was dropped: remove the old fix checker from earlier kit versions
     systemctl disable --now mbp115-fixcheck.timer 2>/dev/null || true
     rm -f /usr/local/sbin/mbp115-fixcheck /etc/systemd/system/mbp115-fixcheck.service /etc/systemd/system/mbp115-fixcheck.timer
@@ -61,5 +66,18 @@ case ${1:-install} in
     [ -n "$hid" ] && update-initramfs -u >/dev/null      # drop iso_layout from the initramfs too
     echo "removed (kept: /etc/mbp115/)"
     ;;
-  *) echo "Usage: $0 [install|remove]"; exit 2 ;;
+  iso)
+    case ${2:-} in
+      on) rm -f $ISO_OFF; iso_apply; echo "ISO key fix on." ;;
+      off)
+        mkdir -p /etc/mbp115; touch $ISO_OFF
+        if [ -e $ISO ]; then
+            rm -f $ISO
+            echo -1 > /sys/module/hid_apple/parameters/iso_layout 2>/dev/null || true   # hid_apple's automatic mode
+            update-initramfs -u >/dev/null
+        fi
+        echo "ISO key fix off: hid_apple decides again." ;;
+      *) echo "Usage: $0 iso on|off"; exit 2 ;;
+    esac ;;
+  *) echo "Usage: $0 [install|remove|iso on|off]"; exit 2 ;;
 esac

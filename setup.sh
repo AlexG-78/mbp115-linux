@@ -150,8 +150,9 @@ base_state() {
         && [ -x /usr/local/sbin/mbp115-sleep-guard ] && [ -x /usr/local/bin/mbp115-check ] || { echo todo; return; }
     outdated "${BASE_FILES[@]}" && { echo "update (newer tools in the kit)"; return; }
     bash "$KIT/upgrade/facetimehd.sh" status || { echo "update (camera driver)"; return; }
+    # /etc/mbp115/iso-off: switched off in MacBook Pro Control's settings (page Changes)
     grep -qs '^0d$' /sys/bus/hid/devices/*:05AC:*/country && ! grep -qs 'iso_layout=1' /etc/modprobe.d/mbp115-hid-apple.conf \
-        && { echo "update (ISO keyboard: ^ and < swapped)"; return; }
+        && [ ! -e /etc/mbp115/iso-off ] && { echo "update (ISO keyboard: ^ and < swapped)"; return; }
     grep -qw intel_iommu=off /proc/cmdline && echo "done" || echo pending-reboot
 }
 base_run() {
