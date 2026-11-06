@@ -39,7 +39,8 @@ hardware fixes, a patched kernel and an optional macOS-style desktop.
 | Wi-Fi, audio, camera | ✅ |
 | Keyboard light, brightness, light sensor | ✅ |
 | Bluetooth | ✅ · 🔍 after sleep |
-| SD reader, external displays | ✅ |
+| SD reader | ✅ also after sleep (wake-up ~3 s longer) |
+| External displays | ✅ |
 | Thunderbolt devices | 🔍 |
 
 ✅ tested · 🔍 not tested yet
@@ -103,7 +104,7 @@ Each step asks before it runs. `--status` and `--dry-run` change nothing; more o
 ```bash
 bash tools/<module>/install.sh remove            # spotlight, theme, login, keys (incl. keyd), panel, input
 sudo bash tools/<module>/install.sh remove       # igpu, prochot, mbpfan-hwmon, kernel
-sudo bash guard/install.sh remove                # sleep guard and lid fix, ISO keyboard fix, NMI watchdog setting
+sudo bash guard/install.sh remove                # sleep guard, lid and SD reader fixes, ISO keyboard fix, NMI watchdog setting
 sudo bash ubuntu/build-kernel-mbp115.sh remove   # patched kernel (boot the -generic kernel first)
 ```
 

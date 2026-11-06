@@ -93,6 +93,7 @@ BASE_FILES=("tools/mbp115-check /usr/local/bin/mbp115-check" "guard/mbp115-sleep
     "guard/90-mbp115-guard.rules /etc/udev/rules.d/90-mbp115-guard.rules"
     "guard/zz-mbp115-kernel-check /etc/kernel/postinst.d/zz-mbp115-kernel-check"
     "guard/62-mbp115-lid /usr/lib/systemd/system-sleep/62-mbp115-lid"
+    "guard/63-mbp115-sdcard /usr/lib/systemd/system-sleep/63-mbp115-sdcard"
     "guard/60-mbp115-power.conf /etc/sysctl.d/60-mbp115-power.conf"
     "tools/mbp115-set-default /usr/local/sbin/mbp115-set-default"
     "tools/kernel/mbp115-kernel /usr/local/bin/mbp115-kernel"

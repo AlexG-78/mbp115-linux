@@ -1,0 +1,30 @@
+#!/bin/sh
+# MacBookPro11,5: SD card reader (Apple 05ac:8406, SuperSpeed only, on xHCI root port 2-4) after sleep.
+# It dies when it enters U3 during suspend and is gone after every resume. Measured 2026-11-06:
+#   port off before suspend + port on after: still gone; then rebinding the xHCI driver brings it back.
+#   xhci_hcd.quirks=0x80 (worked on the MBP11,4) left it hanging, and with a 1 s pause the rebind did not help.
+# 3 of 3 cycles worked; the desktop came back 3.5 s after resume instead of 0.75 s (keyboard and trackpad
+# re-enumerate before it thaws). The rebind drops all USB devices, so it only runs when the reader was there
+# before suspend and nothing else is plugged into the USB ports (a mounted stick would be pulled). If the
+# reader hangs anyway, it is gone before the next suspend and the hook does nothing until the next boot.
+M=/run/mbp115-sdcard
+P=/sys/bus/usb/devices/usb2/2-0:1.0/usb2-port4
+X=0000:00:14.0
+[ "$2" = hibernate ] && exit 0
+case "$1" in
+  pre)  rm -f $M
+        [ "$(cat /sys/bus/usb/devices/2-4/idProduct 2>/dev/null)" = 8406 ] || exit 0
+        # internal: 1-8 Bluetooth, 1-12 keyboard/trackpad, 2-4 card reader
+        for d in /sys/bus/usb/devices/[12]-*; do
+            case ${d##*/} in 1-8|1-12|2-4|*:*) ;; *) exit 0 ;; esac
+        done
+        sync    # a mounted card is pulled now, before the kernel's own sync at suspend
+        echo 1 > $P/disable && touch $M ;;
+  post) [ -e $M ] || exit 0
+        rm -f $M
+        echo 0 > $P/disable
+        echo $X > /sys/bus/pci/drivers/xhci_hcd/unbind
+        sleep 3
+        echo $X > /sys/bus/pci/drivers/xhci_hcd/bind ;;
+esac
+exit 0

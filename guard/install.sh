@@ -7,6 +7,7 @@
 #   /usr/local/sbin/mbp115-sleep-guard     s2idle fallback when amdgpu runs without the fix (udev + systemd)
 #   /etc/kernel/postinst.d/zz-mbp115-kernel-check   reports after every kernel update whether it has the fix
 #   /usr/lib/systemd/system-sleep/62-mbp115-lid    sleep with the lid open: no instant wake-up, keys wake it
+#   /usr/lib/systemd/system-sleep/63-mbp115-sdcard SD card reader back after sleep (USB controller reset on wake)
 #   /etc/sysctl.d/60-mbp115-power.conf     NMI watchdog off (saves 0.5-1.6 W idle)
 #   /usr/local/sbin/mbp115-set-default     pins the GRUB default to one kernel
 #   /etc/modprobe.d/mbp115-hid-apple.conf  ISO keyboards only: ^/° and </> in the right place (hid_apple iso_layout=1)
@@ -34,6 +35,7 @@ case ${1:-install} in
     install -Dm644 "$here/90-mbp115-guard.rules"         /etc/udev/rules.d/90-mbp115-guard.rules
     install -Dm755 "$here/zz-mbp115-kernel-check"        /etc/kernel/postinst.d/zz-mbp115-kernel-check
     install -Dm755 "$here/62-mbp115-lid"                 /usr/lib/systemd/system-sleep/62-mbp115-lid
+    install -Dm755 "$here/63-mbp115-sdcard"              /usr/lib/systemd/system-sleep/63-mbp115-sdcard
     install -Dm755 "$tools/mbp115-set-default"           /usr/local/sbin/mbp115-set-default
     install -Dm644 "$here/60-mbp115-power.conf"          /etc/sysctl.d/60-mbp115-power.conf
     sysctl -q -p /etc/sysctl.d/60-mbp115-power.conf
@@ -58,7 +60,8 @@ case ${1:-install} in
     systemctl disable --now mbp115-fixcheck.timer 2>/dev/null || true
     rm -f /usr/local/sbin/mbp115-sleep-guard /etc/systemd/system/mbp115-sleep-guard.service \
           /etc/udev/rules.d/90-mbp115-guard.rules /etc/kernel/postinst.d/zz-mbp115-kernel-check \
-          /usr/lib/systemd/system-sleep/62-mbp115-lid /etc/sysctl.d/60-mbp115-power.conf \
+          /usr/lib/systemd/system-sleep/62-mbp115-lid /usr/lib/systemd/system-sleep/63-mbp115-sdcard \
+          /etc/sysctl.d/60-mbp115-power.conf \
           /usr/local/sbin/mbp115-fixcheck /usr/local/sbin/mbp115-set-default /etc/modprobe.d/mbp115-hid-apple.conf \
           /etc/systemd/system/mbp115-fixcheck.service /etc/systemd/system/mbp115-fixcheck.timer
     systemctl daemon-reload; udevadm control --reload
