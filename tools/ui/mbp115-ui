@@ -68,15 +68,14 @@ keys() {   # keys <id>: "dconf path|kit value" of a settings change, the value w
                            "$BMS/applications/blur|false" ;;   # behind app windows it tracked every window
         buttons)       echo "/org/gnome/desktop/wm/preferences/button-layout|'close,minimize,maximize:'" ;;
         # Dhruva's own "macOS Dock" preset, then: icons 4 px apart, hides when any window touches it (as Ubuntu Dock did),
-        # glass light or dark with the style (mbp115-appearance renews it), Launchpad first with MacTahoe's icon,
-        # Downloads stack and Trash at the end; its Magic Lamp flies into its own icons (the extension goes off)
-        dhruva)        local glass grid=$HOME/.local/share/icons/MacTahoe/apps/scalable/view-app-grid.svg
-                       if [ "$(gsettings get org.gnome.desktop.interface color-scheme)" = "'prefer-dark'" ]; then
-                           glass=("dock-theme|'carbon'" "blur-tint-color|'#1C1C1E'" "blur-tint-opacity|0.45000000000000001" "blur-brightness|0.25" "blur-vibrancy|2.0")
-                       else glass=("dock-theme|'ash'" "blur-tint-color|'#FFFFFF'" "blur-tint-opacity|0.69999999999999996" "blur-brightness|1.0" "blur-vibrancy|1.6000000000000001"); fi
+        # dark glass in both styles like the menu bar (its menus take the dock's tint, but their text is always white),
+        # Launchpad first with MacTahoe's icon, Downloads stack and Trash at the end; its Magic Lamp flies into its own
+        # icons (the extension goes off)
+        dhruva)        local grid=$HOME/.local/share/icons/MacTahoe/apps/scalable/view-app-grid.svg
                        [ -f "$grid" ] || grid=   # without MacTahoe: the plain grid icon
                        printf "$E/dhruva/%s\n" "icon-size|48" "dock-margin|6" "border-radius|20" "hover-zoom|true" "hover-zoom-factor|1.6000000000000001" \
-                           "click-effect|'bounce'" "minimize-effect|'magic-lamp'" "icon-spacing|4" "hide-mode|'dodge-all'" "blur-enabled|true" "${glass[@]}" \
+                           "click-effect|'bounce'" "minimize-effect|'magic-lamp'" "icon-spacing|4" "hide-mode|'dodge-all'" "blur-enabled|true" \
+                           "dock-theme|'carbon'" "blur-tint-color|'#1C1C1E'" "blur-tint-opacity|0.45000000000000001" "blur-brightness|0.25" "blur-vibrancy|2.0" \
                            "grid-button-position|'START'" "use-old-grid-icon|true" "custom-grid-icon|'$grid'" "custom-grid-icon-scale|100" \
                            "show-notification-badges|true" "show-downloads|true" "show-trash|true"
                        echo "$BMS/dash-to-dock/blur|false" ;;   # Blur my Shell knows Dhruva: it would blur it a second time

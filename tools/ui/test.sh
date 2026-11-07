@@ -139,8 +139,7 @@ t "Ubuntu Dock switched off"            "$(cat "$T/ext/ubuntu-dock@ubuntu.com")"
 t "Ubuntu Dock's changes not available" "$(st dock-glass | cut -d/ -f1)" na
 t "Magic Lamp off: Dhruva's own effect" "$(cat "$T/ext/compiz-alike-magic-lamp-effect@hermes83.github.com")" INACTIVE
 gsettings set org.gnome.desktop.interface color-scheme prefer-dark
-t "dark style: dark glass due"          "$(st dhruva)" "update/on"
-"$UI" ensure dhruva >/dev/null; t "dark glass set" "$(r $E/dhruva/dock-theme)/$(st dhruva)" "'carbon'/kit/on"
+t "dark glass in both styles"           "$(r $E/dhruva/dock-theme)/$(st dhruva)" "'carbon'/kit/on"
 "$UI" revert dhruva; t "Ubuntu Dock back, Dhruva off" "$(cat "$T/ext/ubuntu-dock@ubuntu.com" "$T/ext/dhruva@narkagni" | xargs)" "ACTIVE INACTIVE"
 t "Magic Lamp back on"                  "$(cat "$T/ext/compiz-alike-magic-lamp-effect@hermes83.github.com")" ACTIVE
 t "Dhruva's settings reset"             "$(r $E/dhruva/icon-spacing)$(r $E/dhruva/dock-theme)" ""
