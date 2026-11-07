@@ -29,7 +29,7 @@
 #   check     full system check (tools/mbp115-check)
 #
 # Up to two reboots and one logout are needed. setup.sh remembers where it stopped and opens itself
-# in a terminal again after the next login. Log: ~/mbp115-setup.log
+# in a terminal again after the next login. Log: ~/.local/state/mbp115/setup.log
 set -uo pipefail
 KIT=$(cd "$(dirname "$0")" && pwd)
 STATE=/var/lib/mbp115/setup
@@ -56,6 +56,19 @@ done
 c_ok=$'\342\234\205' c_bad=$'\342\235\214' c_wait=$'\342\217\263' c_skip=$'\342\236\226' c_upd=$'\360\237\224\204'
 say()  { printf '\n\033[1m== %s\033[0m\n' "$*"; }
 note() { printf '   %s\n' "$*"; }
+LOG=${XDG_STATE_HOME:-$HOME/.local/state}/mbp115/setup.log   # XDG: logs are state, not documents in ~
+apt_busy() {   # an installation that holds dpkg's lock is running; unattended-upgrade-shutdown waits all session long
+    pgrep -x 'apt|apt-get|aptitude|dpkg' >/dev/null || pgrep -f '^/usr/bin/python3 /usr/bin/unattended-upgrade( |$)' >/dev/null   # and installs nothing
+}
+apt_wait() {   # another software installation (unattended-upgrades after boot, apt) holds dpkg's lock: wait, not fail
+    local i
+    for ((i = 0; i < 120; i++)); do
+        apt_busy || return 0
+        [ "$i" -eq 0 ] && note "$c_wait Waiting for another software installation to finish (apt/dpkg) ..."
+        sleep 5
+    done
+    note "$c_bad Still busy after 10 minutes; trying anyway."
+}
 ask()  {   # ask "question" default(y|n) -> 0 = yes
     local q=$1 d=${2:-y} a
     [ "$YES" = yes ] && { [ "$d" = y ]; return; }
@@ -112,7 +125,7 @@ IGPU_FILES=("tools/igpu/mbp115-gpu /usr/local/sbin/mbp115-gpu" "tools/igpu/61-mb
     "tools/igpu/mbp115-gpu-rescue.service /etc/systemd/system/mbp115-gpu-rescue.service")
 PANEL_FILES=("tools/panel/mbp115-ctl /usr/local/libexec/mbp115/mbp115-ctl"
     "tools/panel/mbp115-bootgpu /usr/local/libexec/mbp115/mbp115-bootgpu"
-    "tools/panel/io.github.alexg78.mbp115.policy /usr/share/polkit-1/actions/io.github.alexg78.mbp115.policy"
+    "tools/panel/io.github.alexg78.mbp115.policy /usr/local/share/polkit-1/actions/io.github.alexg78.mbp115.policy"
     "tools/panel/mbp115-fnmode.service /etc/systemd/system/mbp115-fnmode.service")
 while IFS= read -r f; do
     PANEL_FILES+=("${f#"$KIT"/} $HOME/.local/share/gnome-shell/extensions/mbp115-panel@alexg-78/${f#*/mbp115-panel@alexg-78/}")
@@ -147,12 +160,12 @@ fetch() {   # fetch <dir> <repo> <rev>: exactly that commit into tools/<dir>, sh
 #            <step>_run   does the work and returns 0 on success
 
 base_state() {
-    local g; g=$(grep '^GRUB_CMDLINE_LINUX_DEFAULT=' /etc/default/grub 2>/dev/null)
-    for p in intel_iommu=off amdgpu.ip_block_mask=0x7f mem_sleep_default=deep; do grep -qF -- "$p" <<<"$g" || { echo todo; return; }; done
+    bash "$KIT/upgrade/grub-params.sh" active || { echo todo; return; }
     [ -x /usr/lib/systemd/system-sleep/50-mbp115 ] && [ -e /etc/NetworkManager/conf.d/99-mbp115.conf ] \
         && [ -x /usr/local/sbin/mbp115-sleep-guard ] && [ -x /usr/local/bin/mbp115-check ] || { echo todo; return; }
     outdated "${BASE_FILES[@]}" && { echo "update (newer tools in the kit)"; return; }
     bash "$KIT/upgrade/facetimehd.sh" status || { echo "update (camera driver)"; return; }
+    bash "$KIT/upgrade/grub-params.sh" status || { echo "update (kernel parameters in /etc/default/grub)"; return; }
     # /etc/mbp115/iso-off: switched off in MacBook Pro Control's settings (page Changes)
     grep -qs '^0d$' /sys/bus/hid/devices/*:05AC:*/country && ! grep -qs 'iso_layout=1' /etc/modprobe.d/mbp115-hid-apple.conf \
         && [ ! -e /etc/mbp115/iso-off ] && { echo "update (ISO keyboard: ^ and < swapped)"; return; }
@@ -162,7 +175,8 @@ base_run() {
     if [[ $(base_state) == update* ]]; then       # only refresh the installed tools
         sudo bash "$KIT/guard/install.sh" >/dev/null && sudo install -Dm755 "$KIT/tools/mbp115-check" /usr/local/bin/mbp115-check \
             && sudo bash "$KIT/tools/kernel/install.sh" \
-            && { bash "$KIT/upgrade/facetimehd.sh" status || sudo bash "$KIT/upgrade/facetimehd.sh"; }
+            && { bash "$KIT/upgrade/facetimehd.sh" status || sudo bash "$KIT/upgrade/facetimehd.sh"; } \
+            && { bash "$KIT/upgrade/grub-params.sh" status || sudo bash "$KIT/upgrade/grub-params.sh"; }
         return
     fi
     sudo MBP115_SETUP=1 bash "$KIT/upgrade/3-setup-2610.sh" || return 1
@@ -383,7 +397,11 @@ remove_resume() { rm -f "$AUTOSTART" "$RESUMER"; }
 # ---------------------------------------------------------------------------------------------------
 if [ "$STATUS" = yes ]; then print_status; exit 0; fi
 
-[ "$DRY" = yes ] || exec > >(tee -a "$HOME/mbp115-setup.log") 2>&1
+if [ "$DRY" != yes ]; then
+    mkdir -p "${LOG%/*}"
+    [ -e "$HOME/mbp115-setup.log" ] && [ ! -e "$LOG" ] && mv "$HOME/mbp115-setup.log" "$LOG"   # older kits logged into ~
+    exec > >(tee -a "$LOG") 2>&1
+fi
 echo "=== setup.sh $(date '+%F %T')  kit $KIT$([ "$RESUMED" = yes ] && echo '  (resumed after reboot/logout)')"
 # shellcheck disable=SC1091
 . /etc/os-release
@@ -430,12 +448,13 @@ for s in "${STEPS[@]}"; do
                || { note "skipped"; continue; } ;;
     esac
     f=${s//-/_}_run
+    apt_wait
     if "$f"; then
         st=$(state_of "$s")
         case $st in pending-reboot*) need_reboot=yes ;; pending-logout*) need_logout=yes ;; esac
         note "$c_ok $s: ${st}"
     else
-        failed+=("$s"); note "$c_bad $s failed - see the output above and ~/mbp115-setup.log"
+        failed+=("$s"); note "$c_bad $s failed - see the output above and ${LOG/#"$HOME"/\~}"
         [ "$s" = base ] || [ "$s" = kernel ] && break     # later steps depend on these
     fi
 done

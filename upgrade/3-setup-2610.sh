@@ -2,7 +2,8 @@
 # Step 3 - on Ubuntu 26.10: set up all settings and the camera.
 #   sudo bash upgrade/3-setup-2610.sh
 # Does:
-#   - GRUB: intel_iommu=off amdgpu.ip_block_mask=0x7f mem_sleep_default=deep (+ NVMe APST off with an NVMe SSD)
+#   - GRUB: intel_iommu=off amdgpu.ip_block_mask=0x7f mem_sleep_default=deep (+ NVMe APST off with an NVMe SSD),
+#     in /etc/default/grub, the one file OpenCore's OpenLinuxBoot also reads (upgrade/grub-params.sh)
 #   - Wi-Fi: power saving off (otherwise the brcmfmac firmware hangs after resume)
 #   - USB controller XHC1 no longer a wakeup source (spurious wakeups)
 #   - sleep hook: unload the Wi-Fi and camera modules before suspend/hibernate, reload them afterwards
@@ -16,15 +17,7 @@ KIT=$(cd "$(dirname "$0")/.." && pwd)
 [ "$VERSION_ID" = 26.10 ] || { echo "Expected Ubuntu 26.10, found: $VERSION_ID"; exit 1; }
 
 echo "== GRUB parameters"
-params=(intel_iommu=off amdgpu.ip_block_mask=0x7f mem_sleep_default=deep)
-# retrofitted NVMe SSD (the original is AHCI): APST off, otherwise hangs/errors after suspend
-compgen -G '/sys/class/nvme/nvme*' >/dev/null && params+=(nvme_core.default_ps_max_latency_us=0)
-for p in "${params[@]}"; do
-    grep '^GRUB_CMDLINE_LINUX_DEFAULT=' /etc/default/grub | grep -qF -- "$p" \
-        || sed -i "s/^GRUB_CMDLINE_LINUX_DEFAULT=\"/&$p /" /etc/default/grub
-done
-grep '^GRUB_CMDLINE_LINUX_DEFAULT=' /etc/default/grub
-update-grub 2>&1 | tail -1
+bash "$KIT/upgrade/grub-params.sh"
 
 echo "== GDM: Wayland (GNOME on 26.10 has no X11)"
 [ -f /etc/gdm3/custom.conf ] && sed -i 's/^WaylandEnable=false/#WaylandEnable=false/' /etc/gdm3/custom.conf

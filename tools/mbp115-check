@@ -386,7 +386,7 @@ if [ -d "$HOME/.local/share/gnome-shell/extensions/mbp115-panel@alexg-78" ] || [
     st=$(gnome-extensions info mbp115-panel@alexg-78 2>/dev/null | sed -n 's/^ *State: //p;s/^ *Zustand: //p' | head -1)
     case $st in ACTIVE|ENABLED|AKTIV*) ok "top-bar menu active" ;;
         *) warn "top-bar menu not active (state: ${st:-unknown}) - log out and back in, or: gnome-extensions enable mbp115-panel@alexg-78" ;; esac
-    [ -e /usr/share/polkit-1/actions/io.github.alexg78.mbp115.policy ] || warn "top-bar menu: polkit policy missing (bash tools/panel/install.sh)"
+    pkaction --action-id io.github.alexg78.mbp115.ctl >/dev/null 2>&1 || warn "top-bar menu: polkit policy missing (bash tools/panel/install.sh)"
 fi
 s=$(for f in /sys/devices/platform/applesmc.768/hwmon/hwmon*/temp*_input; do v=$(cat "$f" 2>/dev/null) || continue; [ "$((v/1000))" -le -100 ] && cat "${f%_input}_label"; done 2>/dev/null | tr '\n' ' ')
 [ -n "$s" ] && info "SMC sensors reading -127 °C (not fitted, e.g. 3rd-party SSD): $s"

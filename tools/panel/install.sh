@@ -6,13 +6,16 @@
 #   ~/.local/share/gnome-shell/extensions/mbp115-panel@alexg-78   the menu ("MacBook Pro Control", with a preferences window)
 #   /usr/local/libexec/mbp115/mbp115-ctl                       the few root actions (Radeon, Fn keys, fan profile)
 #   /usr/local/libexec/mbp115/mbp115-bootgpu                   firmware GPU switch (asks for the admin password)
-#   /usr/share/polkit-1/actions/io.github.alexg78.mbp115.policy   mbp115-ctl without a password for the active local user
+#   /usr/local/share/polkit-1/actions/io.github.alexg78.mbp115.policy   mbp115-ctl without a password for the active local user
 #   /etc/systemd/system/mbp115-fnmode.service                  applies the chosen Fn key mode at boot
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 UUID=mbp115-panel@alexg-78
 EXTDIR=$HOME/.local/share/gnome-shell/extensions/$UUID
 OLDDIR=/usr/share/gnome-shell/extensions/$UUID     # before 2026-11: system-wide, hidden in Extension Manager's own list
+POLICY=io.github.alexg78.mbp115.policy
+PK=/usr/local/share/polkit-1/actions                # polkit reads it too; /usr/share belongs to the packages (FHS)
+OLDPK=/usr/share/polkit-1/actions                   # before 2026-11-07
 [ "$(id -u)" -ne 0 ] || { echo "Run without sudo (the extension is enabled for your user)"; exit 1; }
 
 ext_enable() {   # $1 enable|disable; also works before GNOME has seen the extension (needs a re-login then)
@@ -35,7 +38,14 @@ case ${1:-install} in
     cp -r "$here/extension/$UUID/." "$EXTDIR/"
     sudo install -Dm755 "$here/mbp115-ctl" /usr/local/libexec/mbp115/mbp115-ctl
     sudo install -Dm755 "$here/mbp115-bootgpu" /usr/local/libexec/mbp115/mbp115-bootgpu
-    sudo install -Dm644 "$here/io.github.alexg78.mbp115.policy" /usr/share/polkit-1/actions/io.github.alexg78.mbp115.policy
+    sudo install -Dm644 "$here/$POLICY" "$PK/$POLICY"
+    if [ -e "$OLDPK/$POLICY" ]; then   # an older kit's copy: drop it once polkit knows the actions from the new place
+        sudo rm -f "$OLDPK/$POLICY"
+        for _ in 1 2 3 4 5 6 7 8 9 10; do pkaction --action-id io.github.alexg78.mbp115.ctl >/dev/null 2>&1 && break; sleep 1; done
+        pkaction --action-id io.github.alexg78.mbp115.ctl >/dev/null 2>&1 || {
+            sudo install -Dm644 "$here/$POLICY" "$OLDPK/$POLICY"
+            echo "polkit does not watch $PK yet: kept the old copy in $OLDPK; the next run after a restart moves it."; }
+    fi
     sudo install -Dm644 "$here/mbp115-fnmode.service" /etc/systemd/system/mbp115-fnmode.service
     sudo systemctl daemon-reload
     grep -qs '^FNMODE=' /etc/mbp115/mbp115.conf && sudo systemctl enable mbp115-fnmode.service >/dev/null 2>&1
@@ -63,7 +73,7 @@ TXT
     sudo systemctl disable mbp115-fnmode.service >/dev/null 2>&1 || true
     rm -rf "$EXTDIR"; sudo rm -rf "$OLDDIR"
     sudo rm -f /usr/local/libexec/mbp115/mbp115-ctl /usr/local/libexec/mbp115/mbp115-bootgpu \
-               /usr/share/polkit-1/actions/io.github.alexg78.mbp115.policy \
+               "$PK/$POLICY" "$OLDPK/$POLICY" \
                /etc/systemd/system/mbp115-fnmode.service
     sudo systemctl daemon-reload
     echo "removed (log out and back in to drop the icon)"

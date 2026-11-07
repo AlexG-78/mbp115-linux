@@ -3,12 +3,16 @@
 #   sudo mbp115-set-default 7.3.0-9-mbp
 #   sudo mbp115-set-default --running     # the currently running kernel
 #   mbp115-set-default --show
-# Sets GRUB_DEFAULT=saved and writes the entry to /boot/grub/grubenv via grub-set-default.
+# Sets GRUB_DEFAULT=saved in the drop-in /etc/default/grub.d/mbp115-default.cfg and writes the entry to
+# /boot/grub/grubenv via grub-set-default. Only GRUB uses it; OpenCore's OpenLinuxBoot (OCLP without GRUB) lists
+# the newest kernel first and has its own default in the picker.
 set -euo pipefail
 CFG=/boot/grub/grub.cfg
+DROP=/etc/default/grub.d/mbp115-default.cfg
+BAK=/var/lib/mbp115/default-grub.bak            # same first copy as upgrade/grub-params.sh
 
-if [ "${1:-}" = --show ]; then
-    grep -E '^GRUB_DEFAULT=' /etc/default/grub
+if [ "${1:-}" = --show ]; then   # what grub-mkconfig uses: /etc/default/grub, then the drop-ins
+    bash -c '. /etc/default/grub; for f in /etc/default/grub.d/*.cfg; do [ -r "$f" ] && . "$f"; done; echo "GRUB_DEFAULT=$GRUB_DEFAULT"'
     grub-editenv list 2>/dev/null | grep saved_entry || echo "saved_entry: (none)"
     exit 0
 fi
@@ -17,9 +21,12 @@ r=${1:?specify a kernel release, e.g. 7.3.0-9-mbp}
 [ "$r" = --running ] && r=$(uname -r)
 [ -e "/boot/vmlinuz-$r" ] || { echo "Kernel $r is not installed"; exit 1; }
 
-if ! grep -q '^GRUB_DEFAULT=saved' /etc/default/grub; then
-    sed -i 's/^GRUB_DEFAULT=.*/GRUB_DEFAULT=saved/' /etc/default/grub
-    grep -q '^GRUB_DEFAULT=' /etc/default/grub || echo 'GRUB_DEFAULT=saved' >> /etc/default/grub
+mkdir -p "${DROP%/*}"
+printf '# mbp115 kit (mbp115-set-default): boot the pinned kernel\nGRUB_DEFAULT=saved\n' > "$DROP"
+# older kits set it in /etc/default/grub itself (a file ucf tracks): Ubuntu's 0 there again, the drop-in wins
+if grep -q '^GRUB_DEFAULT=saved$' /etc/default/grub; then
+    [ -e "$BAK" ] || install -Dm644 /etc/default/grub "$BAK"
+    sed -i 's/^GRUB_DEFAULT=saved$/GRUB_DEFAULT=0/' /etc/default/grub
 fi
 update-grub >/dev/null 2>&1
 
