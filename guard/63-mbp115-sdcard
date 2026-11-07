@@ -3,11 +3,13 @@
 # It dies when it enters U3 during suspend and is gone after every resume. Measured 2026-11-06:
 #   port off before suspend + port on after: still gone; then rebinding the xHCI driver brings it back.
 #   xhci_hcd.quirks=0x80 (worked on the MBP11,4) left it hanging, and no rebind brought it back.
-# 3 of 3 cycles worked with a 3 s and with a 1 s pause; with 1 s the desktop is back 1.5 s after resume
-# instead of 0.75 s (keyboard and trackpad re-enumerate before it thaws). The rebind drops all USB devices,
-# so it only runs when the reader was there before suspend and nothing else is plugged into the USB ports
-# (a mounted stick would be pulled). If the reader hangs anyway, it is gone before the next suspend and the
-# hook does nothing until the next boot.
+# 3 of 3 cycles worked with a 3 s and with a 1 s pause. The rebind drops all USB devices, so it only runs
+# when the reader was there before suspend and nothing else is plugged into the USB ports (a mounted stick
+# would be pulled). If the reader hangs anyway, it is gone before the next suspend and the hook does nothing
+# until the next boot.
+# The rebind runs as its own unit after the hook returns: post hooks run while the desktop is still frozen,
+# and a rebind in the hook kept the screen dark ~0.8 s longer (resume to thaw 1.6 s instead of 0.75 s).
+# So the screen comes on first, then keyboard and trackpad (at the same time as before), the reader last.
 M=/run/mbp115-sdcard
 P=/sys/bus/usb/devices/usb2/2-0:1.0/usb2-port4
 X=0000:00:14.0
@@ -24,6 +26,10 @@ case "$1" in
   post) [ -e $M ] || exit 0
         rm -f $M
         echo 0 > $P/disable
+        # its own unit: systemd-suspend.service kills what its hooks leave behind; inline if that fails
+        systemd-run --no-block --collect --quiet --unit=mbp115-sdcard-rebind \
+            --description='MacBookPro11,5: SD card reader back after sleep' "$0" rebind 2>/dev/null || "$0" rebind ;;
+  rebind)
         echo $X > /sys/bus/pci/drivers/xhci_hcd/unbind
         sleep 1
         echo $X > /sys/bus/pci/drivers/xhci_hcd/bind ;;
