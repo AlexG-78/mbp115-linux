@@ -178,6 +178,17 @@ script -qec "$UI revert iso-keys" /dev/null >/dev/null
 t "ISO fix off with sudo"               "$(tail -1 "$T/calls")" "guard/install.sh iso off"
 "$UI" ok boot-logo login-screen mac-keyboard iso-keys; t "setup's ensure skips them" $? 0
 "$UI" revert --all >/dev/null 2>&1; t "restore all leaves them alone" "$(wc -l < "$T/calls")" 3
+# the step change mail: Thunderbird's profile, a terminal without sudo; status 4 = no Thunderbird profile
+mkdir -p "$K/tools/mail"
+printf '#!/bin/bash\n[ "$1" = status ] && exit "$(cat "%s")"\necho "tools/mail/install.sh $*" >> "%s"\n' "$T/mailst" "$T/calls" \
+    > "$K/tools/mail/install.sh"
+echo 1 > "$T/mailst"; t "mail: not applied"   "$(st mail)" "original/on"
+echo 4 > "$T/mailst"; t "mail: no Thunderbird" "$(st mail)" "na/on"
+echo 0 > "$T/mailst"; t "mail: applied, a step without sudo" "$(st mail) $("$UI" list | awk -F'\t' '$1 == "mail" { print $6 }')" "kit/on step"
+script -qec "$UI revert mail" /dev/null >/dev/null
+t "mail: revert runs remove, then off"  "$(tail -1 "$T/calls") $(st mail)" "tools/mail/install.sh remove original/off"
+script -qec "$UI apply mail" /dev/null >/dev/null
+t "mail: apply runs the installer"      "$(tail -1 "$T/calls") $(st mail)" "tools/mail/install.sh  kit/on"
 # the steps leave a switched-off part alone
 mkdir -p "$HOME/.config/mbp115"; echo "mac-keyboard off" >> "$HOME/.config/mbp115/ui-choices"
 bash "$kit/tools/keys/install.sh" status; t "keys: switched off counts as done" $? 0

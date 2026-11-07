@@ -18,7 +18,7 @@ hardware fixes, a patched kernel and an optional macOS-style desktop.
 | Devices | Wi-Fi after sleep, FaceTime HD camera, ISO keyboard layout, light sensor |
 | Trackpad | macOS pointer curve, scroll acceleration, three-finger drag |
 | Top-bar menu | **MacBook Pro Control**: sensors, fans, Radeon and automatic brightness at a glance; a settings window for startup GPU, trackpad, keys, kernel updates and diagnostics, and a list of every desktop change the kit made, each one switchable |
-| Desktop *(optional)* | Mac keyboard (⌘ for app shortcuts, ⌃ as Control, via keyd), MacTahoe theme with blue accent, icons, cursors and sounds, boot logo and login screen, Spotlight Search |
+| Desktop *(optional)* | Mac keyboard (⌘ for app shortcuts, ⌃ as Control, via keyd), MacTahoe theme with blue accent, icons, cursors and sounds, boot logo and login screen, Spotlight Search, Thunderbird like Mail |
 | Tools | `mbp115-check` system check, kernel update watcher |
 
 <p align="center">
@@ -79,6 +79,7 @@ Each step asks before it runs. `--status` and `--dry-run` change nothing; more o
 | `theme` ° | MacTahoe theme, icons, cursors, sounds, blue accent; slim title bars, Quick Settings like the macOS Control Center, window buttons on the left, a Dock like macOS (Dhruva instead of Ubuntu Dock: icons close together, glass, Launchpad, Downloads and Trash, red badges, Magic Lamp), app menus in the menu bar (Global Menu), notification banners top right, frosted dark menu bar, menus and Quick Settings, sharp desktop picture on the lock screen (Blur my Shell), memory cards and USB disks on the desktop; follows light/dark style. Each change can be switched off in the menu's settings (Changes); setup keeps it off and never overwrites a setting you changed | – |
 | `login` ° | boot logo with progress bar (Plymouth), login screen with your desktop picture, avatar and password field like the lock screen (GDM) | reboot |
 | `spotlight` ° | Spotlight Search (⌘Space, F4) | log out |
+| `mail` ° | Thunderbird like Apple's Mail (macOS 26 look, also the compose window, contacts, calendar and the dock icon): grey sidebar, plain message list with blue unread dots, toolbar in capsules, traffic-light window buttons, Mail-like toolbar icons, quick actions on hover, ⌫ deletes in the message list, conversations, contact pictures and two-line previews (small kit add-on, turned on once in Thunderbird), light and dark; close Thunderbird first | – |
 | `igpu` ° | boot on the Intel GPU; GPU clock floor for smooth scrolling | reboot |
 | `dgpu-off` ° | Radeon off at boot | – |
 | `lookfeel` ° | saved look & feel profile (skipped until `tools/lookfeel/profile/` exists) | log out |
@@ -102,7 +103,7 @@ Each step asks before it runs. `--status` and `--dry-run` change nothing; more o
 ## Uninstall
 
 ```bash
-bash tools/<module>/install.sh remove            # spotlight, theme, login, keys (incl. keyd), panel, input
+bash tools/<module>/install.sh remove            # spotlight, theme, login, keys (incl. keyd), mail, panel, input
 sudo bash tools/<module>/install.sh remove       # igpu, prochot, mbpfan-hwmon, kernel
 sudo bash guard/install.sh remove                # sleep guard, lid and SD reader fixes, ISO keyboard fix, NMI watchdog setting
 sudo bash ubuntu/build-kernel-mbp115.sh remove   # patched kernel (boot the -generic kernel first)

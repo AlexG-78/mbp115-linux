@@ -12,8 +12,9 @@
 #   switched off: apply installs it, GNOME asks, or turns it on; ensure leaves it, except that it installs
 #   Notification Configurator, Dhruva and Global Menu), na (the theme it needs is missing, or Ubuntu Dock is off for Dhruva).
 # A value is never overwritten when the user changed it after the kit: revert and ensure leave it alone.
-# Admin changes (boot-logo login-screen mac-keyboard iso-keys) are done by their setup steps with sudo: apply and
-#   revert run the step in this terminal; ensure and ok skip them, the steps check the user's choice themselves.
+# Admin changes (boot-logo login-screen mac-keyboard iso-keys) are done by their setup steps with sudo, the step change
+#   mail (Thunderbird's profile) by its step without sudo: apply and revert run the step in this terminal; ensure and
+#   ok skip them, the steps check the user's choice themselves.
 set -uo pipefail
 CONF=${XDG_CONFIG_HOME:-$HOME/.config}/mbp115
 ORIG=$CONF/ui-original      # dconf path <TAB> value before the kit's first write ("-" = not set)
@@ -29,7 +30,7 @@ SHARP=pipeline_mbp115_sharp   # a Blur my Shell pipeline without effects
 NC_GLOBAL='{"display":{"notificationPosition":"right","verticalPosition":"top"},"timeout":{"enabled":true,"notificationTimeout":5000,"ignoreIdle":true},"rateLimiting":{"enabled":false},"colors":{"enabled":false}}'
 IDS=(shell-dark menus-glass menubar-glass global-menu quick-settings titlebars buttons dhruva dock badges dock-glass desk-disks banners lock-notify
     lock-sharp f3f4 accent sound)
-ADMIN=(boot-logo login-screen mac-keyboard iso-keys)
+ADMIN=(boot-logo login-screen mac-keyboard iso-keys mail)
 R=${MBP115_ROOT:-}   # test prefix for the system files the admin changes read
 
 info() {   # info <id>: group|title
@@ -56,6 +57,7 @@ info() {   # info <id>: group|title
         login-screen)   echo "startup|Login screen like the lock screen (GDM)" ;;
         mac-keyboard)   echo "keyboard|Mac keyboard: ⌘ for app shortcuts (keyd) and Mac shortcuts in GNOME" ;;
         iso-keys)       echo "keyboard|ISO keyboard: ^/° and </> where they are printed" ;;
+        mail)           echo "apps|Thunderbird like Mail: grey sidebar, plain message list, icon toolbar" ;;
         *) return 1 ;;
     esac
 }
@@ -186,7 +188,8 @@ snapshot() {   # once, before the kit's first write
 }
 
 # --- admin changes: read-only state here, the work is done by their steps
-admin() { case $1 in boot-logo|login-screen|mac-keyboard|iso-keys) true ;; *) false ;; esac; }
+admin() { case $1 in boot-logo|login-screen|mac-keyboard|iso-keys|mail) true ;; *) false ;; esac; }
+kind() { case $1 in mail) echo step ;; *) admin "$1" && echo admin || echo user ;; esac; }   # step: a terminal, no sudo
 admin_state() {
     case $1 in
         boot-logo) [ "$(readlink "$R/etc/alternatives/default.plymouth")" = /usr/share/plymouth/themes/mbp115/mbp115.plymouth ] ;;
@@ -194,6 +197,10 @@ admin_state() {
         mac-keyboard) [ -e "$R/etc/keyd/mbp115.conf" ] || [ -s "$CONF/keys.backup" ] ;;
         iso-keys) grep -qs '^0d$' "$R"/sys/bus/hid/devices/*:05AC:*/country || { echo na; return; }
                   [ -e "$R/etc/modprobe.d/mbp115-hid-apple.conf" ] ;;
+        mail) local kit=${MBP115_UI_KIT:-$(cat "$SHARE/kit" 2>/dev/null)}   # 4: no Thunderbird profile
+              [ -f "$kit/tools/mail/install.sh" ] || { echo na; return; }
+              off mail && { echo original; return; }   # its status counts "off" as done
+              bash "$kit/tools/mail/install.sh" status; case $? in 0) true ;; 4) echo na; return ;; *) false ;; esac ;;
     esac && echo kit || echo original
 }
 admin_run() {   # admin_run <id> apply|revert: the step lists, asks and uses sudo, so it needs a terminal
@@ -208,6 +215,8 @@ admin_run() {   # admin_run <id> apply|revert: the step lists, asks and uses sud
         mac-keyboard/revert) c=(bash "$kit/tools/keys/install.sh" remove) ;;
         iso-keys/apply) c=(sudo bash "$kit/guard/install.sh" iso on) ;;
         iso-keys/revert) c=(sudo bash "$kit/guard/install.sh" iso off) ;;
+        mail/apply) c=(bash "$kit/tools/mail/install.sh") ;;
+        mail/revert) c=(bash "$kit/tools/mail/install.sh" remove) ;;
     esac
     "${c[@]}"
 }
@@ -377,7 +386,7 @@ case $cmd in
     list)
         for id in "${IDS[@]}" "${ADMIN[@]}"; do
             i=$(info "$id"); printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$id" "${i%%|*}" "$(state "$id")" "$(off "$id" && echo off || echo on)" \
-                "${i#*|}" "$(admin "$id" && echo admin || echo user)"
+                "${i#*|}" "$(kind "$id")"
         done ;;
     apply|revert|undo|ensure|ok)
         [ "${1:-}" = --all ] && set -- "${IDS[@]}"

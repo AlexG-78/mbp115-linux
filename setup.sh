@@ -21,6 +21,7 @@
 #   theme     macOS look: MacTahoe theme, icons, cursors, elementary sounds; lists it and always asks  [optional]
 #   login     Mac-like boot logo (Plymouth) and login screen picture (GDM); lists it and always asks  [optional]
 #   spotlight Spotlight Search on ⌘Space, its app view on F4; lists it and always asks  [optional]
+#   mail      Thunderbird like Apple's Mail: look, toolbar, sidebar; lists it and always asks  [optional]
 #   igpu      desktop on the Intel GPU like macOS (firmware switch), then reboot          [optional]
 #   dgpu-off  keep the Radeon powered off unless needed (games, external displays)       [optional]
 #   lookfeel  apply the look & feel profile in tools/lookfeel/profile/ if present         [optional]
@@ -33,7 +34,7 @@ KIT=$(cd "$(dirname "$0")" && pwd)
 STATE=/var/lib/mbp115/setup
 AUTOSTART=$HOME/.config/autostart/mbp115-setup.desktop
 RESUMER=$HOME/.local/share/mbp115/resume-setup.sh
-STEPS=(base kernel mbpfan prochot touchpad panel keys theme login spotlight igpu dgpu-off lookfeel check)
+STEPS=(base kernel mbpfan prochot touchpad panel keys theme login spotlight mail igpu dgpu-off lookfeel check)
 
 YES=no DRY=no STATUS=no ONLY="" SKIP="" RESUMED=no
 while [ $# -gt 0 ]; do
@@ -269,6 +270,19 @@ login_run() {   # same contract as keys: the installer lists everything and asks
     return $rc
 }
 
+mail_state() {
+    bash "$KIT/tools/mail/install.sh" status; case $? in
+        0) echo "done" ;;
+        4) echo "n/a (no Thunderbird profile)" ;;
+        *) [ -e "$HOME/.config/mbp115/mail.backup.json" ] && echo "update (Mail look)" || echo "todo (optional, asks first)" ;;
+    esac
+}
+mail_run() {   # same contract as keys: the installer lists everything and asks itself; 3 = declined
+    bash "$KIT/tools/mail/install.sh"; local rc=$?
+    [ $rc -eq 3 ] && { note "mail: not changed"; return 0; }
+    return $rc
+}
+
 igpu_state() {
     if [ "$(boot_gpu)" = intel ]; then
         [ -x /usr/local/sbin/mbp115-gpu ] || { echo todo; return; }
@@ -322,6 +336,7 @@ describe() {
         spotlight) echo "Spotlight Search on ⌘Space: apps, files, settings, actions, calculator" ;;
         theme) echo "macOS look: MacTahoe theme, icons, cursors, sounds (+ Inter, Magic Lamp, Blur my Shell)" ;;
         login) echo "boot logo and progress bar (Plymouth), login screen with your picture (GDM)" ;;
+        mail) echo "Thunderbird like Mail: grey sidebar, plain message list, icon toolbar, coloured window buttons" ;;
         igpu) echo "desktop on the Intel GPU like macOS (cooler, longer battery life)" ;;
         dgpu-off) echo "Radeon off unless needed (sudo mbp115-gpu on for games/external displays)" ;;
         lookfeel) echo "look & feel profile (fonts, themes, extensions, settings)" ;;
@@ -407,8 +422,8 @@ for s in "${STEPS[@]}"; do
     if [ "$s" = dgpu-off ] && [ "$need_reboot" = yes ]; then continue; fi
     if [[ $s == touchpad || $s == panel || $s == keys || $s == theme || $s == spotlight || $s == lookfeel ]] && [[ ${XDG_CURRENT_DESKTOP:-} != *GNOME* ]]; then continue; fi
     say "$s - $(describe "$s")"
-    # every change to the system is confirmed first; keys/theme/login/spotlight list their changes and ask themselves
-    case $s in keys|theme|login|spotlight) ;;
+    # every change to the system is confirmed first; keys/theme/login/spotlight/mail list their changes and ask themselves
+    case $s in keys|theme|login|spotlight|mail) ;;
         *) ask "$([[ $st == update* ]] && echo Update || echo Do) this step?" "$([ "$s" = lookfeel ] && echo n || echo y)" \
                || { note "skipped"; continue; } ;;
     esac

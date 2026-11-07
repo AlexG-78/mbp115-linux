@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-07 13:40+0100\n"
+"POT-Creation-Date: 2026-11-07 14:18+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -60,7 +60,7 @@ msgid "Details"
 msgstr ""
 
 #: tools/panel/extension/mbp115-panel@alexg-78/extension.js:147
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:395
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:399
 msgid "Kernel"
 msgstr ""
 
@@ -74,7 +74,7 @@ msgid "Light Sensor"
 msgstr ""
 
 #: tools/panel/extension/mbp115-panel@alexg-78/extension.js:151
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:421
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:425
 msgid "System Check…"
 msgstr ""
 
@@ -326,8 +326,8 @@ msgstr ""
 #: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:71
 #: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:154
 #: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:244
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:338
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:388
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:341
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:392
 msgid "That did not work."
 msgstr ""
 
@@ -398,7 +398,7 @@ msgid ""
 msgstr ""
 
 #: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:141
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:378
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:382
 msgid "Cancel"
 msgstr ""
 
@@ -574,6 +574,10 @@ msgstr ""
 
 #: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:266
 msgid "Colours and Sounds"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:266
+msgid "Apps"
 msgstr ""
 
 #: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:269
@@ -757,139 +761,151 @@ msgstr ""
 msgid "^/° and </> where they are printed."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:292
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:291
+msgid "Thunderbird Like Mail"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:291
+msgid "Grey sidebar, plain message list with blue dots, icon toolbar."
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:293
 msgid ""
 "What the kit changed on your desktop. Switch a change off to get your "
 "previous setting back; setup then leaves it off."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:294
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:295
 msgid "Run the kit’s setup (panel or theme step) to see the changes here."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:306
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:308
 msgid "Restore…"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:306
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:308
 msgid "Apply…"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:307
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:309
+msgid "Quit Thunderbird first: opens a terminal."
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:310
 msgid "Needs administrator rights: opens a terminal."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:316
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:319
 msgid "Changed by you. Switch on to use the kit’s setting again."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:317
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:320
 msgid "Not available while Dhruva replaces Ubuntu Dock."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:317
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:320
 msgid "Not available: the theme it needs is missing."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:318
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:321
 #, javascript-format
 msgid "Needs %s: switching on installs or turns it on."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:341
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:344
 msgid "Switched on."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:341
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:344
 msgid "Your previous setting is back."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:341
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:344
 msgid "Undo"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:367
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:371
 msgid "Restore All Previous Settings…"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:376
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:380
 msgid "Restore All Previous Settings?"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:377
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:381
 msgid ""
 "Every change with a switch goes back to your previous setting. You can "
 "switch each one on again. Changes that need administrator rights stay as "
 "they are."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:379
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:383
 msgid "Restore"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:388
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:392
 msgid "Your previous settings are back."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:394
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:398
 msgid "Updates"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:395
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:399
 msgid ""
 "The Ubuntu kernel with the MacBook patches. Nothing is built or installed "
 "without asking."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:397
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:401
 msgid "Running"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:397
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:401
 msgid "Patched"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:398
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:402
 msgid "Ubuntu"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:398
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:402
 msgid "Available"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:403
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:407
 msgid "Update Notifications"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:403
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:407
 msgid "Once a day when Ubuntu has a newer kernel."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:405
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:409
 msgid "Build Kernel…"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:419
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:423
 msgid "Diagnostics"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:420
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:424
 msgid "Checks"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:420
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:424
 msgid "Each opens a terminal and shows the report."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:422
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:426
 msgid "Suspend Test…"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:423
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:427
 msgid "Hibernate Test…"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:424
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:428
 msgid "Logs of the Previous Start…"
 msgstr ""
 

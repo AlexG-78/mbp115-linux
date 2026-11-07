@@ -263,7 +263,7 @@ export default class MacBookProControlPrefs extends ExtensionPreferences {
         const groups = {
             menubar: _('Menu Bar and Menus'), quicksettings: _('Quick Settings'), windows: _('Windows'), dock: _('Dock'), desktop: _('Desktop'),
             notifications: _('Notifications'), lockscreen: _('Lock Screen'), startup: _('Startup and Login'),
-            keyboard: _('Keyboard'), colours: _('Colours and Sounds'),
+            keyboard: _('Keyboard'), colours: _('Colours and Sounds'), apps: _('Apps'),
         };
         const texts = {
             'shell-dark': [_('Dark Menus and Quick Settings'), _('White text on dark glass, in the light and the dark style.')],
@@ -288,6 +288,7 @@ export default class MacBookProControlPrefs extends ExtensionPreferences {
             'login-screen': [_('Login Screen'), _('Your desktop picture, avatar and field as on the lock screen.')],
             'mac-keyboard': [_('Mac Keyboard'), _('⌘ for app shortcuts and copy and paste (keyd), Mac shortcuts in GNOME.')],
             'iso-keys': [_('ISO Keys'), _('^/° and </> where they are printed.')],
+            'mail': [_('Thunderbird Like Mail'), _('Grey sidebar, plain message list with blue dots, icon toolbar.')],
         };
         const intro = group(page, null, _('What the kit changed on your desktop. Switch a change off to get your previous setting back; setup then leaves it off.'));
         if (!GLib.file_test(UI, GLib.FileTest.IS_EXECUTABLE)) {
@@ -300,11 +301,13 @@ export default class MacBookProControlPrefs extends ExtensionPreferences {
             const [id, grp, state, choice, title, kind] = l.split('\t');
             return {id, grp, state, choice, title, kind};
         });
-        // changes that need administrator rights: their setup step runs in a terminal, it lists and asks first
+        // changes made by a setup step (with administrator rights, or Thunderbird's profile): it runs in a terminal,
+        // lists and asks first
         const showAdmin = ([row, button], c) => {
             applied[c.id] = c.state === 'kit';
             button.label = applied[c.id] ? _('Restore…') : _('Apply…');
-            row.subtitle = `${texts[c.id]?.[1] ?? ''} ${_('Needs administrator rights: opens a terminal.')}`;
+            row.subtitle = `${texts[c.id]?.[1] ?? ''} ${c.kind === 'step' ? _('Quit Thunderbird first: opens a terminal.')
+                : _('Needs administrator rights: opens a terminal.')}`;
         };
         const show = (row, c) => {
             syncing = true;
@@ -344,10 +347,11 @@ export default class MacBookProControlPrefs extends ExtensionPreferences {
         };
         run([UI, 'list']).then(r => {
             for (const c of parse(r.out)) {
-                if (c.kind === 'admin' && c.state === 'na')
+                const step = c.kind === 'admin' || c.kind === 'step';
+                if (step && c.state === 'na')
                     continue;
                 made[c.grp] ??= group(page, groups[c.grp] ?? c.grp);
-                if (c.kind === 'admin') {
+                if (step) {
                     const row = new Adw.ActionRow({title: texts[c.id]?.[0] ?? c.title, use_markup: false});   // '</>' in a text
                     const button = new Gtk.Button({valign: Gtk.Align.CENTER});
                     button.connect('clicked', () => openTerminal(`'${UI}' ${applied[c.id] ? 'revert' : 'apply'} ${c.id}`));
