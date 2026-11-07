@@ -3,9 +3,10 @@
 # Core i7 + Radeon R9 M370X) with everything working the way macOS does it.
 #
 #   ./setup.sh                 run every step that is not done yet; asks before each one
-#   ./setup.sh --yes           confirm the steps up front (keys/theme/spotlight still ask; sudo password needed)
+#   ./setup.sh --yes           confirm the steps up front (keys/theme/spotlight still ask; sudo password needed;
+#                              never reboots or logs out by itself)
 #   ./setup.sh --status        show which steps are done
-#   ./setup.sh --dry-run       show what would run, change nothing
+#   ./setup.sh --dry-run       show what would run, change nothing (no password needed)
 #   ./setup.sh --only kernel,touchpad    run only these steps
 #   ./setup.sh --skip igpu,dgpu-off      skip these steps
 #
@@ -382,7 +383,7 @@ remove_resume() { rm -f "$AUTOSTART" "$RESUMER"; }
 # ---------------------------------------------------------------------------------------------------
 if [ "$STATUS" = yes ]; then print_status; exit 0; fi
 
-exec > >(tee -a "$HOME/mbp115-setup.log") 2>&1
+[ "$DRY" = yes ] || exec > >(tee -a "$HOME/mbp115-setup.log") 2>&1
 echo "=== setup.sh $(date '+%F %T')  kit $KIT$([ "$RESUMED" = yes ] && echo '  (resumed after reboot/logout)')"
 # shellcheck disable=SC1091
 . /etc/os-release
@@ -402,11 +403,12 @@ case $VERSION_ID in
 esac
 [ "${XDG_CURRENT_DESKTOP:-}" = "ubuntu:GNOME" ] || [[ ${XDG_CURRENT_DESKTOP:-} == *GNOME* ]] \
     || note "Not running inside a GNOME session: the touchpad and look & feel steps will be skipped."
+# a dry run needs no password and writes no log
+if [ "$DRY" = yes ]; then print_status; echo; echo "Dry run: nothing changed."; exit 0; fi
 sudo -v || exit 1
 ( while kill -0 $$ 2>/dev/null; do sudo -n true; sleep 50; done ) 2>/dev/null &
 
 print_status
-if [ "$DRY" = yes ]; then echo; echo "Dry run: nothing changed."; exit 0; fi
 
 need_reboot=no need_logout=no failed=()
 for s in "${STEPS[@]}"; do
@@ -445,12 +447,13 @@ if [ ${#failed[@]} -gt 0 ]; then
 fi
 if [ "$need_reboot" = yes ] || [ "$need_logout" = yes ]; then
     install_resume
+    d=y; [ "$YES" = yes ] && d=n   # --yes confirms the steps, never a reboot or log-out
     if [ "$need_reboot" = yes ]; then
         echo; echo "$c_wait A reboot is needed. setup.sh opens itself again after the next login."
-        ask "Reboot now?" y && { sleep 2; sudo systemctl reboot; }
+        ask "Reboot now?" $d && { sleep 2; sudo systemctl reboot; }
     else
         echo; echo "$c_wait Log out and back in (touchpad library). setup.sh opens itself again after the next login."
-        ask "Log out now?" y && gnome-session-quit --logout --no-prompt
+        ask "Log out now?" $d && gnome-session-quit --logout --no-prompt
     fi
     exit 0
 fi

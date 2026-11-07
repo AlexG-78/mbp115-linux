@@ -65,7 +65,7 @@ git clone https://github.com/AlexG-78/mbp115-linux.git && cd mbp115-linux
 ./setup.sh
 ```
 
-Each step asks before it runs. `--status` and `--dry-run` change nothing; more options: `--only a,b`, `--skip a,b`, `--yes`.
+Each step asks before it runs. `--status` and `--dry-run` change nothing and need no password; more options: `--only a,b`, `--skip a,b`, `--yes` (never reboots by itself).
 
 | Step | Content | Then |
 |---|---|---|

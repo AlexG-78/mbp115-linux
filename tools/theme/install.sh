@@ -66,7 +66,7 @@ preset() {   # preset <dconf path> <backup name>: keep the user's values once, b
 ui() { "$HOME/.local/bin/mbp115-ui" "$@"; }
 # the single changes this step makes (tools/ui/mbp115-ui); the Blur my Shell look only if the user chose that extra
 ids() {
-    echo shell-dark menus-glass global-menu quick-settings titlebars buttons dhruva dock badges banners accent sound
+    echo shell-dark menus-glass global-menu quick-settings titlebars buttons dhruva dock badges desk-disks banners accent sound
     { [ -e "$B/blur-look" ] || grep -qs "installed $BLUR" "$B/changes"; } && echo menubar-glass dock-glass lock-sharp
 }
 look_ok() {   # MacTahoe itself (download and build) is in place
@@ -116,6 +116,7 @@ This installs a macOS look (variant: $V, follows your light/dark style) for your
    window buttons, Dock               buttons on the left; Dhruva (extensions.gnome.org) instead of Ubuntu Dock: like the
                                       macOS Dock, icons close together, hides when a window needs room
    notification banners               top right, gone after 5 s (Notification Configurator, extensions.gnome.org)
+   memory cards, USB disks            on the desktop like in the Finder (Desktop Icons); right-click to eject
    build tools via apt (sudo)         sassc libglib2.0-dev-bin libxml2-utils git, if missing
 Then three optional extras, each asked separately: Inter font, Magic Lamp, Blur my Shell (with it also: frosted
 dark menu bar, glass Dock, sharp desktop picture on the lock screen).
