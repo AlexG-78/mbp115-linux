@@ -10,7 +10,7 @@
 # States: kit (kit values set), update (an older kit value: ensure renews it), original (never applied or
 #   reverted), changed (the user changed it after the kit set it), missing (its extension is not installed or
 #   switched off: apply installs it, GNOME asks, or turns it on; ensure leaves it, except that it installs
-#   Notification Configurator and Dhruva), na (the theme it needs is missing, or Ubuntu Dock is off for Dhruva).
+#   Notification Configurator, Dhruva and Global Menu), na (the theme it needs is missing, or Ubuntu Dock is off for Dhruva).
 # A value is never overwritten when the user changed it after the kit: revert and ensure leave it alone.
 # Admin changes (boot-logo login-screen mac-keyboard iso-keys) are done by their setup steps with sudo: apply and
 #   revert run the step in this terminal; ensure and ok skip them, the steps check the user's choice themselves.
@@ -22,12 +22,12 @@ CHOICES=$CONF/ui-choices    # "<id> off": switched off by the user
 TB=$CONF/theme.backup       # older kit versions saved values here: the first snapshot takes them from there
 SHARE=${MBP115_UI_SHARE:-$HOME/.local/share/mbp115/ui}
 UT=user-theme@gnome-shell-extensions.gcampax.github.com BLUR=blur-my-shell@aunetx
-NOTIF=notification-configurator@exposedcat SPOTLIGHT=mbp115-spotlight@alexg-78
+NOTIF=notification-configurator@exposedcat SPOTLIGHT=mbp115-spotlight@alexg-78 GMENU=global-menu@unmade.space
 DHRUVA=dhruva@narkagni UDOCK=ubuntu-dock@ubuntu.com DING=ding@rastersoft.com LAMP=compiz-alike-magic-lamp-effect@hermes83.github.com
 E=/org/gnome/shell/extensions BMS=$E/blur-my-shell DOCK=$E/dash-to-dock
 SHARP=pipeline_mbp115_sharp   # a Blur my Shell pipeline without effects
 NC_GLOBAL='{"display":{"notificationPosition":"right","verticalPosition":"top"},"timeout":{"enabled":true,"notificationTimeout":5000,"ignoreIdle":true},"rateLimiting":{"enabled":false},"colors":{"enabled":false}}'
-IDS=(shell-dark menus-glass menubar-glass quick-settings titlebars buttons dhruva dock badges dock-glass desk-disks banners lock-notify
+IDS=(shell-dark menus-glass menubar-glass global-menu quick-settings titlebars buttons dhruva dock badges dock-glass desk-disks banners lock-notify
     lock-sharp f3f4 accent sound)
 ADMIN=(boot-logo login-screen mac-keyboard iso-keys)
 R=${MBP115_ROOT:-}   # test prefix for the system files the admin changes read
@@ -37,6 +37,7 @@ info() {   # info <id>: group|title
         shell-dark)     echo "menubar|Menu bar, menus and Quick Settings dark with white text (MacTahoe-Dark)" ;;
         menus-glass)    echo "menubar|Dark glass behind menus and Quick Settings (Blur my Shell)" ;;
         menubar-glass)  echo "menubar|Frosted dark menu bar, no blur behind windows (Blur my Shell)" ;;
+        global-menu)    echo "menubar|App menus in the menu bar: File, Edit, View... of the active app (Global Menu)" ;;
         quick-settings) echo "quicksettings|Quick Settings like the Control Center: even 52 px tiles" ;;
         titlebars)      echo "windows|Slim title bars (36 px instead of 48 px)" ;;
         buttons)        echo "windows|Window buttons on the left" ;;
@@ -122,6 +123,7 @@ ext_of() {   # ext_of <id>: the extension a change works through
         menus-glass|menubar-glass|dock-glass|lock-sharp) echo "$BLUR" ;;
         banners) echo "$NOTIF" ;;
         dhruva) echo "$DHRUVA" ;;
+        global-menu) echo "$GMENU" ;;
         desk-disks) echo "$DING" ;;
     esac
 }
@@ -332,6 +334,7 @@ revert() {   # revert <id>: the user's values back, except where the user change
             store "$APPLIED" "$p"
         done < <(keys "$id")
         [ "$id" = banners ] && ext_on "$NOTIF" && ext_set disable "$NOTIF"
+        [ "$id" = global-menu ] && ext_on "$GMENU" && ext_set disable "$GMENU"
         if [ "$id" = dhruva ]; then
             ext_on "$DHRUVA" && ext_set disable "$DHRUVA"; ext_ok "$UDOCK" && ext_set enable "$UDOCK"
             lookup "$APPLIED" ext:lamp >/dev/null && { ext_ok "$LAMP" && ext_set enable "$LAMP"; store "$APPLIED" ext:lamp; }
@@ -361,7 +364,7 @@ todo() {   # todo <id>: ensure would apply it
     off "$1" && return 1
     case $(state "$1") in
         original|update) wanted "$1" ;;
-        missing) case $1 in banners|dhruva) ! ext_ok "$(ext_of "$1")" ;; *) false ;; esac ;;   # never Blur my Shell: an extra the user chooses
+        missing) case $1 in banners|dhruva|global-menu) ! ext_ok "$(ext_of "$1")" ;; *) false ;; esac ;;   # never Blur my Shell: an extra the user chooses
         *) false ;;
     esac
 }
@@ -369,7 +372,7 @@ title() { local i; i=$(info "$1") && echo "${i#*|}"; }
 
 cmd=${1:-list}; shift
 EXPLICIT=0; [ "$cmd" = apply ] && EXPLICIT=1   # the user switched it on: an extension switched off is turned on too
-for u in "$UT" "$BLUR" "$NOTIF" "$DHRUVA" "$UDOCK" "$LAMP"; do ext_info "$u" >/dev/null; done   # fill the cache here: $(state) runs in subshells
+for u in "$UT" "$BLUR" "$NOTIF" "$GMENU" "$DHRUVA" "$UDOCK" "$LAMP"; do ext_info "$u" >/dev/null; done   # fill the cache here: $(state) runs in subshells
 case $cmd in
     list)
         for id in "${IDS[@]}" "${ADMIN[@]}"; do
@@ -400,9 +403,10 @@ case $cmd in
                     [ "$st" = changed ] && ! off "$id" && echo "   kept your setting: $(title "$id")"
                     todo "$id" || continue
                     if apply "$id"; then echo "   $(title "$id")"
-                    elif [ "$id" = banners ] || [ "$id" = dhruva ]; then   # cancelled in GNOME's dialog, or no network: do not ask again
+                    elif [[ " banners dhruva global-menu " == *" $id "* ]]; then   # cancelled in GNOME's dialog, or no network: do not ask again
                         choose "$id" off
-                        echo "   $([ "$id" = banners ] && echo "Banners stay as in GNOME" || echo "The Dock stays Ubuntu Dock"). Later: switch it on in MacBook Pro Control's settings (page Changes)."
+                        case $id in banners) m="Banners stay as in GNOME" ;; dhruva) m="The Dock stays Ubuntu Dock" ;; *) m="No app menus in the menu bar" ;; esac
+                        echo "   $m. Later: switch it on in MacBook Pro Control's settings (page Changes)."
                     else rc=1; fi ;;
             esac
         done

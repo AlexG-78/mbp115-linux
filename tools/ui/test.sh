@@ -40,7 +40,7 @@ echo "'WhiteSur-Dark'" > "$TB/user-theme"
 printf '[/]\ndock-position='"'BOTTOM'"'\nintellihide-mode='"'ALL_WINDOWS'"'\n' > "$TB/ubuntu-dock.dconf"
 printf '[dash-to-dock]\nblur=true\nstatic-blur=true\n\n[lockscreen]\npipeline='"'pipeline_default'"'\n' > "$TB/blur-my-shell.dconf"
 for u in user-theme@gnome-shell-extensions.gcampax.github.com blur-my-shell@aunetx notification-configurator@exposedcat \
-    ubuntu-dock@ubuntu.com compiz-alike-magic-lamp-effect@hermes83.github.com ding@rastersoft.com; do
+    ubuntu-dock@ubuntu.com compiz-alike-magic-lamp-effect@hermes83.github.com ding@rastersoft.com global-menu@unmade.space; do
     echo ACTIVE > "$T/ext/$u"; done
 for v in Light Dark; do
     mkdir -p "$HOME/.themes/MacTahoe-$v/gnome-shell"
@@ -148,6 +148,9 @@ gsettings reset org.gnome.desktop.interface color-scheme
 rm -f "$T/ext/dhruva@narkagni"; touch "$T/late"
 MBP115_UI_WAIT=5 "$UI" apply dhruva 2>/dev/null; t "clicked late in GNOME's dialog: installed" "$(st dhruva)" "kit/on"
 rm -f "$T/late"; "$UI" revert dhruva
+# --- Global Menu: only its extension, no settings of its own
+"$UI" revert global-menu; t "app menus off: extension disabled" "$(cat "$T/ext/global-menu@unmade.space") $(st global-menu)" "INACTIVE missing/off"
+"$UI" apply global-menu; t "app menus on: enabled again"      "$(st global-menu)" "kit/on"
 rm -f "$T/accept" "$T/ext/blur-my-shell@aunetx"
 "$UI" apply dock-glass 2>/dev/null; t "cancelled: apply fails" $? 1
 

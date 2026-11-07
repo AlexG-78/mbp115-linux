@@ -273,6 +273,7 @@ export default class MacBookProControlPrefs extends ExtensionPreferences {
             'titlebars': [_('Slim Title Bars'), _('36 instead of 48 pixels. Apps pick it up after a restart.')],
             'buttons': [_('Window Buttons on the Left'), _('Close, minimize, maximize.')],
             'dock': [_('Dock at the Bottom'), _('Centred; hides when a window needs the room.')],
+            'global-menu': [_('App Menus in the Menu Bar'), _('File, Edit, View… of the active app, like macOS (Global Menu).')],
             'dhruva': [_('Dhruva Dock'), _('Instead of Ubuntu Dock: like the macOS Dock, icons close together. Spacing, size and magnification in Dhruva’s settings.')],
             'badges': [_('Red Badges'), _('Unread counts on dock icons in red.')],
             'dock-glass': [_('Glass Dock'), _('Blurs the windows behind it (Blur my Shell).')],
@@ -311,7 +312,7 @@ export default class MacBookProControlPrefs extends ExtensionPreferences {
             syncing = false;
             row.sensitive = c.state !== 'na';
             // the extension it works through: switching on installs it (GNOME asks) or turns it on
-            const ext = {'shell-dark': 'User Themes', 'banners': 'Notification Configurator', 'dhruva': 'Dhruva'}[c.id] ?? 'Blur my Shell';
+            const ext = {'shell-dark': 'User Themes', 'banners': 'Notification Configurator', 'dhruva': 'Dhruva', 'global-menu': 'Global Menu'}[c.id] ?? 'Blur my Shell';
             row.subtitle = c.state === 'changed' ? _('Changed by you. Switch on to use the kit’s setting again.')
                 : c.state === 'na' ? (c.grp === 'dock' ? _('Not available while Dhruva replaces Ubuntu Dock.') : _('Not available: the theme it needs is missing.'))
                     : c.state === 'missing' ? _('Needs %s: switching on installs or turns it on.').replace('%s', ext)
