@@ -227,9 +227,13 @@ export class Ambient {
         this._destroyed = true;
         if (this._idleId)
             GLib.Source.remove(this._idleId);
-        if (this._activeId)
+        this._idleId = 0;
+        // The shell disables us when the screen locks after idle: the keyboard stays dark and the input watch
+        // turns it back on with the first key or touch on the lock screen, like macOS (it lit up a black screen)
+        const keepDark = this._kbdSaved !== null && this._activeId && Main.sessionMode.isLocked;
+        if (this._activeId && !keepDark)
             global.backend.get_core_idle_monitor().remove_watch(this._activeId);
-        if (this._kbdSaved !== null)   // never leave the keyboard dark
+        if (this._kbdSaved !== null && !keepDark)   // never leave the keyboard dark
             upower('SetBrightness', new GLib.Variant('(i)', [this._kbdSaved])).catch(() => {});
         if (this._timer)
             GLib.Source.remove(this._timer);
