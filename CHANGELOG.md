@@ -4,6 +4,7 @@
 
 Update with `./setup.sh`; the top-bar menu needs one log-out.
 
+- `theme`: the mouse pointer no longer disappears over large pictures (in mails, image viewers, the Claude app) and while an app is busy. MacTahoe's cursors come as SVG files, and some (magnifier, busy, not allowed, crosshair, link and a few more) have no size; GNOME 51 draws SVG cursors at their own size, so those were drawn 0 × 0 pixels. The step gives them the size they are drawn for.
 - `mail`: a two-finger pinch on the trackpad zooms the message and follows the fingers; before, Thunderbird did nothing (its own pinch zoom finds nothing to zoom in the message pane). Ctrl+wheel and the View menu zoom as before. While the message is not at 100 %, a capsule at the right of its header shows the zoom level (Thunderbird shows it nowhere); a click goes back to 100 %, like ⌘0. Comes with the Mail Quick Actions add-on (1.18).
 - `panel`: like macOS, the keyboard light goes off after 10 seconds without typing or touching the trackpad and comes back with the next input. Saves power; Settings → Keyboard sets 5 s to 5 min or never. It stays off when the screen locks after idle (it lit up again under the black screen) and comes back with the first key on the lock screen.
 - `panel`: like macOS, a warning when a memory card or USB disk is pulled out without ejecting it first ("Disk Not Ejected Properly"). It stays quiet around sleep, when the kit's SD card fix disconnects the card itself.

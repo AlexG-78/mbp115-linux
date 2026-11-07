@@ -80,7 +80,35 @@ tweaks_ok() {   # the cheap parts tweaks sets
         && ! grep -qsE "$MIXBUG" "$HOME"/.config/gtk-4.0/gtk-*.css \
         && cmp -s "$here/mbp115-appearance" "$FOLLOW" && systemctl --user is-active -q mbp115-appearance
 }
-applied() { look_ok && tweaks_ok; }
+applied() { look_ok && tweaks_ok && cursors check; }
+# MacTahoe's SVG cursors (cursors_scalable) partly lack width/height. GNOME Shell 51 sizes SVG cursors by them
+# (StCursor: rsvg's intrinsic size), so zoom-in (shrunk pictures in mails, image viewers), progress, not-allowed and
+# others were 0 x 0 px: invisible. cursors fix gives them the size of their viewBox; check fails while any lacks it.
+cursors() {
+    python3 -I - "$1" "$HOME"/.local/share/icons/MacTahoe*-cursors/cursors_scalable <<'PY'
+import pathlib, re, sys
+mode, bad = sys.argv[1], 0
+for root in sys.argv[2:]:
+    for p in pathlib.Path(root).glob('*/*.svg'):
+        s = p.read_text()
+        tag = re.search(r'<svg\b[^>]*>', s)
+        size = tag and not re.search(r'\swidth=', tag[0]) \
+            and re.search(r'viewBox="[-\d.]+[ ,]+[-\d.]+[ ,]+([\d.]+)[ ,]+([\d.]+)"', tag[0])
+        if size:
+            bad += 1
+            if mode == 'fix':
+                tag2 = tag[0].replace('<svg', f'<svg width="{size[1]}" height="{size[2]}"', 1)
+                p.write_text(s[:tag.start()] + tag2 + s[tag.end():])
+sys.exit(1 if mode == 'check' and bad else 0)
+PY
+}
+cursors_fix() {   # the running shell loads its cursors again when the theme name changes
+    cursors check && return 0
+    cursors fix || return 1
+    local c; c=$(gsettings get $IF cursor-theme)
+    [[ $c == "'MacTahoe"*"-cursors'" ]] && gsettings set $IF cursor-theme Adwaita && sleep 1 && gsettings set $IF cursor-theme "$c"
+    cursors check
+}
 tweaks() {
     bash "$here/../ui/install.sh" || return 1
     ext "$UT"   # shell themes; the dark one in both modes, like the dark menu bar (shell-dark)
@@ -97,6 +125,8 @@ case ${1:-install} in
   install)
     applied && { echo "The macOS theme is already installed."; exit 0; }
     if look_ok; then   # MacTahoe is in place, only the quick parts are missing or outdated: no download
+        cursors check || { cursors_fix && echo "MacTahoe's cursors fixed: the magnifier, busy and others were invisible."; }
+        tweaks_ok && cursors check && exit 0
         tweaks && echo "Updated (apps pick up title bar changes after a restart). Each change can be switched off in MacBook Pro Control's settings, page Changes."
         exit 0
     fi
@@ -182,6 +212,7 @@ TXT
     # frosted dark menu bar in light and dark mode (Blur my Shell style 2; MacTahoe's white text and icons stay
     # one colour, a light bar mixed them), glass dock, sharp lock screen: tweaks (mbp115-ui)
     [ $blur = yes ] && ext "$BLUR" && touch "$B/blur-look"
+    cursors_fix
     tweaks
     applied && echo "Done. Open apps pick up the new look after a restart; the top bar changes right away." \
         || { echo "Theme files are installed, but not all settings took effect (see above)."; exit 1; }
