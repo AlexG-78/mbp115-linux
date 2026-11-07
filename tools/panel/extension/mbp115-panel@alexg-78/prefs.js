@@ -253,7 +253,7 @@ export default class MacBookProControlPrefs extends ExtensionPreferences {
         const page = new Adw.PreferencesPage({name: 'changes', title: _('Changes'),
             icon_name: 'preferences-desktop-appearance-symbolic'});
         const groups = {
-            menubar: _('Menu Bar and Menus'), quicksettings: _('Quick Settings'), windows: _('Windows'), dock: _('Dock'),
+            menubar: _('Menu Bar and Menus'), quicksettings: _('Quick Settings'), windows: _('Windows'), dock: _('Dock'), desktop: _('Desktop'),
             notifications: _('Notifications'), lockscreen: _('Lock Screen'), startup: _('Startup and Login'),
             keyboard: _('Keyboard'), colours: _('Colours and Sounds'),
         };
@@ -268,6 +268,7 @@ export default class MacBookProControlPrefs extends ExtensionPreferences {
             'dhruva': [_('Dhruva Dock'), _('Instead of Ubuntu Dock: like the macOS Dock, icons close together. Spacing, size and magnification in Dhruva’s settings.')],
             'badges': [_('Red Badges'), _('Unread counts on dock icons in red.')],
             'dock-glass': [_('Glass Dock'), _('Blurs the windows behind it (Blur my Shell).')],
+            'desk-disks': [_('Disks on the Desktop'), _('Memory cards and USB disks show up on the desktop, like in the Finder. Right-click to eject (Desktop Icons).')],
             'banners': [_('Banners Top Right'), _('Gone after 5 seconds, also when you were away (Notification Configurator).')],
             'lock-notify': [_('No Banners on the Lock Screen'), _('They turned the screen back on. They wait in the list until you unlock.')],
             'lock-sharp': [_('Sharp Desktop Picture'), _('Instead of blurred and darkened (Blur my Shell).')],

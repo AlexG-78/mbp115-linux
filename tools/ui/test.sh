@@ -40,7 +40,7 @@ echo "'WhiteSur-Dark'" > "$TB/user-theme"
 printf '[/]\ndock-position='"'BOTTOM'"'\nintellihide-mode='"'ALL_WINDOWS'"'\n' > "$TB/ubuntu-dock.dconf"
 printf '[dash-to-dock]\nblur=true\nstatic-blur=true\n\n[lockscreen]\npipeline='"'pipeline_default'"'\n' > "$TB/blur-my-shell.dconf"
 for u in user-theme@gnome-shell-extensions.gcampax.github.com blur-my-shell@aunetx notification-configurator@exposedcat \
-    ubuntu-dock@ubuntu.com compiz-alike-magic-lamp-effect@hermes83.github.com; do
+    ubuntu-dock@ubuntu.com compiz-alike-magic-lamp-effect@hermes83.github.com ding@rastersoft.com; do
     echo ACTIVE > "$T/ext/$u"; done
 for v in Light Dark; do
     mkdir -p "$HOME/.themes/MacTahoe-$v/gnome-shell"
@@ -68,6 +68,7 @@ t "after an older kit: Quick Settings"  "$(st quick-settings)" "original/on"
 "$UI" ok quick-settings; t "old CSS block needs an update" $? 1
 "$UI" ensure --all >/dev/null
 "$UI" ok --all; t "ensure leaves nothing to do" $? 0
+t "disks on the desktop"                "$(r $E/ding/show-volumes)/$(st desk-disks)" "true/kit/on"
 s=$HOME/.themes/MacTahoe-Dark/gnome-shell/gnome-shell.css
 t "old compact block gone"              "$(grep -c mbp115-compact "$s")" 0
 t "Quick Settings and badges blocks"    "$(grep -c 'mbp115-.* begin' "$s")" 2

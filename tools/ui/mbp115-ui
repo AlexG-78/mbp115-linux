@@ -23,11 +23,11 @@ TB=$CONF/theme.backup       # older kit versions saved values here: the first sn
 SHARE=${MBP115_UI_SHARE:-$HOME/.local/share/mbp115/ui}
 UT=user-theme@gnome-shell-extensions.gcampax.github.com BLUR=blur-my-shell@aunetx
 NOTIF=notification-configurator@exposedcat SPOTLIGHT=mbp115-spotlight@alexg-78
-DHRUVA=dhruva@narkagni UDOCK=ubuntu-dock@ubuntu.com LAMP=compiz-alike-magic-lamp-effect@hermes83.github.com
+DHRUVA=dhruva@narkagni UDOCK=ubuntu-dock@ubuntu.com DING=ding@rastersoft.com LAMP=compiz-alike-magic-lamp-effect@hermes83.github.com
 E=/org/gnome/shell/extensions BMS=$E/blur-my-shell DOCK=$E/dash-to-dock
 SHARP=pipeline_mbp115_sharp   # a Blur my Shell pipeline without effects
 NC_GLOBAL='{"display":{"notificationPosition":"right","verticalPosition":"top"},"timeout":{"enabled":true,"notificationTimeout":5000,"ignoreIdle":true},"rateLimiting":{"enabled":false},"colors":{"enabled":false}}'
-IDS=(shell-dark menus-glass menubar-glass quick-settings titlebars buttons dhruva dock badges dock-glass banners lock-notify
+IDS=(shell-dark menus-glass menubar-glass quick-settings titlebars buttons dhruva dock badges dock-glass desk-disks banners lock-notify
     lock-sharp f3f4 accent sound)
 ADMIN=(boot-logo login-screen mac-keyboard iso-keys)
 R=${MBP115_ROOT:-}   # test prefix for the system files the admin changes read
@@ -44,6 +44,7 @@ info() {   # info <id>: group|title
         dhruva)         echo "dock|Dhruva instead of Ubuntu Dock: like the macOS Dock, icons 4 px apart (Dhruva's settings change it)" ;;
         badges)         echo "dock|Red badges on dock icons" ;;
         dock-glass)     echo "dock|Glass dock that blurs what is behind it (Blur my Shell)" ;;
+        desk-disks)     echo "desktop|Memory cards and USB disks on the desktop, like the Finder (Desktop Icons)" ;;
         banners)        echo "notifications|Banners top right, gone after 5 s (Notification Configurator)" ;;
         lock-notify)    echo "notifications|No banners on the lock screen (they turned the screen on)" ;;
         lock-sharp)     echo "lockscreen|Sharp desktop picture on the lock screen (Blur my Shell)" ;;
@@ -89,6 +90,7 @@ keys() {   # keys <id>: "dconf path|kit value" of a settings change, the value w
         banners)       echo "$E/notification-configurator/global|'$NC_GLOBAL'" ;;
         # GNOME turns the display on for every notification while locked (unlockDialog.js _wakeUpScreenForSource)
         lock-notify)   echo "/org/gnome/desktop/notifications/show-in-lock-screen|false" ;;
+        desk-disks)    echo "$E/ding/show-volumes|true" ;;
         lock-sharp)    printf '%s\n' "$BMS/lockscreen/blur|true" "$BMS/lockscreen/pipeline|'$SHARP'" ;;
         accent)        echo "/org/gnome/desktop/interface/accent-color|'blue'" ;;
         sound)         echo "/org/gnome/desktop/sound/theme-name|'elementary'" ;;
@@ -121,6 +123,7 @@ ext_of() {   # ext_of <id>: the extension a change works through
         menus-glass|menubar-glass|dock-glass|lock-sharp) echo "$BLUR" ;;
         banners) echo "$NOTIF" ;;
         dhruva) echo "$DHRUVA" ;;
+        desk-disks) echo "$DING" ;;
     esac
 }
 possible() {   # possible <id>: the theme or Ubuntu part it needs is there (extensions: see ext_of)

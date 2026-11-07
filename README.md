@@ -74,9 +74,9 @@ Each step asks before it runs. `--status` and `--dry-run` change nothing; more o
 | `mbpfan` | fan control | – |
 | `prochot` | SMC CPU-brake watcher | – |
 | `touchpad` | trackpad library, three-finger drag | log out |
-| `panel` | top-bar menu; F3/F4 as Mission Control and Launchpad; notifications no longer turn on the locked screen | log out |
+| `panel` | top-bar menu; F3/F4 as Mission Control and Launchpad; notifications no longer turn on the locked screen; a warning when a disk is pulled out without ejecting, like macOS | log out |
 | `keys` ° | Mac keyboard via keyd, GNOME shortcuts | – |
-| `theme` ° | MacTahoe theme, icons, cursors, sounds, blue accent; slim title bars, Quick Settings like the macOS Control Center, window buttons on the left, a Dock like macOS (Dhruva instead of Ubuntu Dock: icons close together, glass, Launchpad, Downloads and Trash, red badges, Magic Lamp), notification banners top right, frosted dark menu bar, menus and Quick Settings, sharp desktop picture on the lock screen (Blur my Shell); follows light/dark style. Each change can be switched off in the menu's settings (Changes); setup keeps it off and never overwrites a setting you changed | – |
+| `theme` ° | MacTahoe theme, icons, cursors, sounds, blue accent; slim title bars, Quick Settings like the macOS Control Center, window buttons on the left, a Dock like macOS (Dhruva instead of Ubuntu Dock: icons close together, glass, Launchpad, Downloads and Trash, red badges, Magic Lamp), notification banners top right, frosted dark menu bar, menus and Quick Settings, sharp desktop picture on the lock screen (Blur my Shell), memory cards and USB disks on the desktop; follows light/dark style. Each change can be switched off in the menu's settings (Changes); setup keeps it off and never overwrites a setting you changed | – |
 | `login` ° | boot logo with progress bar (Plymouth), login screen with your desktop picture, avatar and password field like the lock screen (GDM) | reboot |
 | `spotlight` ° | Spotlight Search (⌘Space, F4) | log out |
 | `igpu` ° | boot on the Intel GPU; GPU clock floor for smooth scrolling | reboot |
