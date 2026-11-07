@@ -12,6 +12,8 @@ tmp=$(mktemp -d "${TMPDIR:-/tmp}/p.XXXX")
 trap 'rm -rf "$tmp" 2>/dev/null || true' EXIT
 rm -rf "$out"; mkdir -p "$out" "$tmp/d/gnome-shell/extensions" "$tmp/c" "$tmp/k" "$tmp/r"; chmod 700 "$tmp/r"
 cp -r "$here/../extension/$ext" "$here/$test_ext" "$tmp/d/gnome-shell/extensions/"
+# the headless shell has no input, so the keyboard-light timer would switch off this Mac's real light (UPower)
+mkdir -p "$tmp/c/mbp115"; echo kbd_idle=0 > "$tmp/c/mbp115/panel.conf"
 
 exts="'$test_ext', '$ext'"
 theme=$(dconf read /org/gnome/shell/extensions/user-theme/name || true)

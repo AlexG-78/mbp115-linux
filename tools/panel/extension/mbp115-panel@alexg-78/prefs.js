@@ -244,6 +244,14 @@ export default class MacBookProControlPrefs extends ExtensionPreferences {
                 window.add_toast(new Adw.Toast({title: lastLines(r.out, 1) || _('That did not work.')}));
         });
         g.add(fn);
+        // like macOS: off after some seconds without typing or pointing, back on with the next input
+        const light = group(page, _('Keyboard Backlight'));
+        const secs = [5, 10, 30, 60, 300, 0];
+        const idle = new Adw.ComboRow({title: _('Turn Off After Inactivity'), subtitle: _('Saves power; any key or touch turns it back on.'),
+            model: Gtk.StringList.new([_('5 Seconds'), _('10 Seconds'), _('30 Seconds'), _('1 Minute'), _('5 Minutes'), _('Never')])});
+        idle.selected = Math.max(0, secs.indexOf(Number(readConf(PANEL_CONF).kbd_idle ?? 10)));
+        idle.connect('notify::selected', () => writeConf(PANEL_CONF, {kbd_idle: secs[idle.selected]}));
+        light.add(idle);
         return page;
     }
 

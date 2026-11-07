@@ -494,7 +494,7 @@ class Indicator extends PanelMenu.Button {
     // ---- panel.conf: automatic brightness
     _applyPanelConf() {
         const c = readConf(PANEL_CONF);
-        this._ambient.configure({screen: c.auto_screen === '1', kbd: c.auto_kbd === '1'});
+        this._ambient.configure({screen: c.auto_screen === '1', kbd: c.auto_kbd === '1', kbdIdle: Number(c.kbd_idle ?? 10)});
         this._refreshLight();
     }
 

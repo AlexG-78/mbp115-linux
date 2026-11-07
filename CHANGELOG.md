@@ -4,6 +4,7 @@
 
 Update with `./setup.sh`; the top-bar menu needs one log-out.
 
+- `panel`: like macOS, the keyboard light goes off after 10 seconds without typing or touching the trackpad and comes back with the next input. Saves power; Settings → Keyboard sets 5 s to 5 min or never.
 - `panel`: like macOS, a warning when a memory card or USB disk is pulled out without ejecting it first ("Disk Not Ejected Properly"). It stays quiet around sleep, when the kit's SD card fix disconnects the card itself.
 - `theme`: memory cards and USB disks show up on the desktop, like in the Finder (Desktop Icons); right-click to eject. Switchable on the Changes page.
 - `theme`: the Dock is now Dhruva (extensions.gnome.org) instead of Ubuntu Dock: like the macOS Dock, icons 4 px apart instead of 12 px, dark glass like the menu bar, magnifies under the pointer, Launchpad first, Downloads and Trash at the end, its own Magic Lamp into the dock icon (the Magic Lamp extension and Blur my Shell's dock blur go off while it runs); spacing, size and the rest in Dhruva's own settings. Switch it off on the Changes page to get Ubuntu Dock back.

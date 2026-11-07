@@ -4,6 +4,8 @@
 //    Settings stays usable and acts as a bias, like on macOS.
 //  - Keyboard: UPower's keyboard backlight interface. A manual change (keys or slider) pauses the
 //    automatic for 15 minutes.
+//  - Keyboard off after inactivity, like macOS (also without the automatic): off after N s without input,
+//    back on with the next input. GNOME dims it itself at idle-dim (gsd-power) and restores its own value then.
 import GLib from 'gi://GLib';
 import Gio from 'gi://Gio';
 
@@ -54,6 +56,10 @@ export class Ambient {
         this._kbdLast = null;
         this._kbdPending = null;
         this._kbdPausedUntil = 0;
+        this._idleSec = 0;
+        this._idleId = 0;
+        this._activeId = 0;
+        this._kbdSaved = null;   // the brightness before the inactivity switched it off
         this.light = null;
         this.kbdAvailable = null;   // null = unknown yet
     }
@@ -62,7 +68,8 @@ export class Ambient {
         return Boolean(this._hw.light);
     }
 
-    configure({screen, kbd}) {
+    configure({screen, kbd, kbdIdle = 0}) {
+        this._setIdle(kbdIdle);
         const wasScreen = this._screen;
         this._screen = Boolean(screen) && screenSupported() && this.available;
         this._kbd = Boolean(kbd) && this.available;
@@ -127,6 +134,8 @@ export class Ambient {
     }
 
     async _kbdTick(light) {
+        if (this._kbdSaved !== null)   // switched off for inactivity
+            return;
         try {
             if (this._kbdMax === null)
                 [this._kbdMax] = await upower('GetMaxBrightness', null, '(i)');
@@ -157,8 +166,71 @@ export class Ambient {
         }
     }
 
+    _setIdle(sec) {
+        if (sec === this._idleSec)
+            return;
+        this._idleSec = sec;
+        this._armIdle();
+    }
+
+    // A timer on the idle time, not Mutter's idle watch: that one stays silent while an app inhibits idle
+    // (video, the Claude app; seen 2026-11-07), macOS's keyboard timer only counts keys and trackpad.
+    _armIdle(waitMs = this._idleSec * 1000) {
+        if (this._idleId)
+            GLib.Source.remove(this._idleId);
+        this._idleId = 0;
+        if (this._idleSec <= 0 || this._destroyed || this._activeId)
+            return;
+        this._idleId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, Math.max(100, waitMs), () => {
+            this._idleId = 0;
+            const left = this._idleSec * 1000 - global.backend.get_core_idle_monitor().get_idletime();
+            if (left > 0)
+                this._armIdle(left);
+            else
+                this._kbdOff().catch(() => {});
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    async _kbdOff() {
+        this._activeId = global.backend.get_core_idle_monitor().add_user_active_watch(() => {
+            this._activeId = 0;
+            this._kbdOn().catch(() => {}).finally(() => this._armIdle());
+        });
+        const [cur] = await upower('GetBrightness', null, '(i)');
+        if (cur <= 0 || this._destroyed || !this._activeId)   // already dark, or input came meanwhile
+            return;
+        this._kbdSaved = cur;
+        await upower('SetBrightness', new GLib.Variant('(i)', [0]));
+    }
+
+    // gsd-power may restore its own value at the same moment (it had dimmed after us): then that one stays
+    async _kbdOn() {
+        const saved = this._kbdSaved;
+        if (saved === null)
+            return;
+        try {
+            await new Promise(r => GLib.timeout_add(GLib.PRIORITY_DEFAULT, 300, () => {
+                r();
+                return GLib.SOURCE_REMOVE;
+            }));
+            const [cur] = await upower('GetBrightness', null, '(i)');
+            if (cur === 0)
+                await upower('SetBrightness', new GLib.Variant('(i)', [saved]));
+            this._kbdLast = cur === 0 ? saved : cur;   // not a change by the user for the automatic
+        } finally {
+            this._kbdSaved = null;
+        }
+    }
+
     destroy() {
         this._destroyed = true;
+        if (this._idleId)
+            GLib.Source.remove(this._idleId);
+        if (this._activeId)
+            global.backend.get_core_idle_monitor().remove_watch(this._activeId);
+        if (this._kbdSaved !== null)   // never leave the keyboard dark
+            upower('SetBrightness', new GLib.Variant('(i)', [this._kbdSaved])).catch(() => {});
         if (this._timer)
             GLib.Source.remove(this._timer);
         this._timer = 0;
