@@ -1,0 +1,47 @@
+From: AlexG-78 <AlexG-78@users.noreply.github.com>
+Subject: [PATCH] ACPI: SBS: ignore an impossible remaining capacity
+Date: 2026-11-08
+License: GPL-2.0 (Linux kernel code). Not upstream. patch(1) and git apply skip this header.
+
+On a MacBookPro11,5 the EC's SMBus apparently can answer the read of
+RemainingCapacity (0x0f) with the word read just before it, the average
+current (0x0b). While the battery discharges that word is negative, so as
+u16 it is a huge capacity. Seen twice within 12 hours, each time at the
+moment the battery state changed to fully charged:
+
+  charge_now 63.944 Ah (raw 0xF9C8 = -1592 mA), battery full at 7.018 Ah;
+  the last power reading before it was 18.861 W = 1.592 A * 11.85 V
+
+One such reading is enough for UPower, which raises its "full" energy to any
+higher current energy and only forgets that when it restarts: GNOME then
+showed 9 % for a battery at 80 %.
+
+Keep the previous value when the new one is more than 10 % above the
+battery's full charge capacity.
+
+--- a/drivers/acpi/sbs.c
++++ b/drivers/acpi/sbs.c
+@@ -356,6 +356,7 @@
+ static int acpi_battery_get_state(struct acpi_battery *battery)
+ {
+ 	int i, result = 0;
++	u16 capacity_now = battery->capacity_now;
+ 
+ 	if (battery->update_time &&
+ 	    time_before(jiffies, battery->update_time +
+@@ -372,6 +373,15 @@
+ 			goto end;
+ 	}
+       end:
++	/*
++	 * Now and then the EC hands back the word read just before instead of
++	 * RemainingCapacity: the negative average current, a huge number as
++	 * u16. No battery holds that much more than its full charge.
++	 */
++	if (battery->full_charge_capacity &&
++	    battery->capacity_now > battery->full_charge_capacity +
++				    battery->full_charge_capacity / 10)
++		battery->capacity_now = capacity_now;
+ 	battery->update_time = jiffies;
+ 	return result;
+ }

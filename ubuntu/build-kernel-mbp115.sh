@@ -6,6 +6,8 @@
 #                                                                       missing in Ubuntu 7.3.0-9 = rc6)
 #   0003 x86/mtrr: expedite cache init if MTRRs change on resume   -> S3 wake ~5 s instead of 15-23 s
 #   0004 vga_switcheroo: wait for GPU after power-up               -> Radeon can be powered on again
+#   0005 applesmc: battery charge limit through SMC key BCLM       -> GNOME's battery health option works
+#   0006 ACPI: SBS: ignore an impossible remaining capacity        -> no false battery percentage
 #   + CONFIG_INTEL_IOMMU_DEFAULT_ON disabled (Ubuntu enables it; it blacks out the panel under amdgpu)
 # Patches that are already in the Ubuntu source are skipped automatically, so the script keeps
 # working while Ubuntu picks the fixes up through stable updates.
