@@ -1,0 +1,89 @@
+# MacBook Pro Setup: help
+
+The app only names things. The explanations are here. Overview and commands: [README](../README.md).
+
+The kit is built and tested for the MacBookPro11,5. Other MacBooks may work, but they are untested. Monterey is the last macOS for this model; with Ubuntu it stays an up-to-date computer.
+
+## Order and duration
+
+| Part | How | Contains |
+|---|---|---|
+| 1 | with you, about 15 min. | all questions, your password once in the terminal (the app never sees it), GNOME's extension dialogs |
+| 2 | without you, 1–1.5 h | fan control, CPU-brake watcher, boot GPU, kernel build (needs the power adapter and 20 GB free) |
+| 3 | after the restart | Radeon off, look and feel profile, system check |
+
+- The Mac does not go to sleep during a run. The kernel build makes it warm and loud; a notification comes when it is done.
+- Nothing restarts or logs out without your click. After the restart or login the app opens by itself and continues.
+- **Stop …** ends after the current step, and the next run continues there. Closing the window, or ⌃C in the terminal, stops the current step at once and can leave it half done.
+- Connect the power adapter before part 2: the kernel build only starts with it.
+- The kernel build folder takes 10–15 GB. Deleting it afterwards means the next build takes the full time again.
+
+## Log out of the desktop
+
+This means your desktop session on this Mac, not an online account. GNOME loads new extensions and the trackpad library only when you log in again. Open apps close, so save your work first.
+
+## If something goes wrong
+
+| Situation | What to do |
+|---|---|
+| A patched kernel does not start | Pick the normal Ubuntu kernel in the GRUB menu. |
+| Black screen after switching to Intel | In GRUB press `e`, add `mbp115.gpu=dgpu` to the `linux` line, press F10. |
+| The kernel build failed | Everything else stays set up. Until the patched kernel runs, the sleep guard allows sleep only as s2idle. |
+| You want a part gone | Each step can be removed on its own: the ⋮ menu in the app, or `./setup.sh --remove STEP`. |
+
+## macOS next to Ubuntu
+
+macOS sets the startup graphics back to the Radeon. The menu and the app then offer **Start on Intel**. The Radeon drives the screen until then: it cannot be turned off, uses more power and makes the Mac warmer.
+
+## Steps
+
+| Step | What it does | Why |
+|---|---|---|
+| System Fixes | boot parameters, Wi-Fi, USB, sleep, camera, ISO keyboard, kernel watcher | the hardware works and survives sleep |
+| Trackpad | pointer curve, scroll speed, three-finger drag | feels like macOS |
+| MacBook Pro Control | sensors, fans, Radeon and brightness in the menu bar, settings window | also brings the F3/F4 keys and "No Banners on the Lock Screen" |
+| Mac Keyboard | ⌘C, ⌘V, ⌘Q and the Mac shortcuts; with keyd in every app, ⌃ stays Control; without keyd ⌘ is Super (or Control with the option from Tweaks) and copy stays ⌃C | Your previous shortcuts are saved. |
+| macOS Look | MacTahoe windows, icons, mouse pointer, sounds; optional Inter (similar to San Francisco) and Blur my Shell | |
+| Boot Logo and Login Screen | black boot logo with a progress bar; login screen with your desktop picture, avatar and field as on the lock screen | |
+| Spotlight Search | ⌘Space for apps, files, settings, calculator; F4 shows all apps | |
+| Thunderbird Like Mail | grey sidebar, plain message list with blue dots, toolbar, quick actions | Turn on the add-on "Mail Quick Actions" in Thunderbird once afterwards. Quit Thunderbird before you start. |
+| Fan Control | mbpfan for the new applesmc interface | stock mbpfan finds no fans on Linux 7.3 |
+| Performance Guard | releases the SMC brake after waking up | otherwise the CPU stays at 800 MHz |
+| Intel Graphics at Startup | sets a firmware variable | cooler, longer battery life, like macOS |
+| Patched Kernel | sleep with the Radeon, fast wake-up, charge limit, mouse pointer | |
+| Radeon Off at Startup | needs Intel graphics and the kernel | turn it on in the menu when needed |
+| System Check | checks graphics, sleep, Wi-Fi, sound and camera | |
+
+## Single changes
+
+Each change has a switch in **MacBook Pro Setup › Single Changes** and in the settings window (page Changes).
+
+- **Off** restores your previous setting. Values you changed yourself stay.
+- **Own settings**: you changed a parameter after the kit set it. The change stays on.
+- **Reset…** goes back to the kit's values. A dialog lists every value first.
+- Without a check in the assistant, a change stays as it is now.
+
+| Change | What it does | Through |
+|---|---|---|
+| Dark Menus and Quick Settings | white text on dark glass, in the light and the dark style | MacTahoe-Dark, User Themes |
+| Glass Behind Menus | keeps the theme's look and uses dark glass | Blur my Shell |
+| Frosted Menu Bar | dark and blurred; no blur behind app windows | Blur my Shell |
+| App Menus in the Menu Bar | File, Edit, View… of the active app, like macOS | Global Menu |
+| Control Center Layout | even tiles with rounded corners | kit CSS |
+| Slim Title Bars | 36 instead of 48 pixels; apps pick it up after a restart | kit CSS |
+| Window Buttons on the Left | close, minimize, maximize | GNOME setting |
+| Dhruva Dock | replaces Ubuntu Dock: like the macOS Dock, magnifies under the pointer, icons close together, own lamp animation; spacing, size and magnification in Dhruva's settings | Dhruva |
+| Dock at the Bottom, Red Badges, Glass Dock | centred, hides when a window needs the room; unread counts in red; blurs the windows behind it. Only with Ubuntu Dock | Ubuntu Dock, Blur my Shell |
+| Magic Lamp | windows shrink into the dock like the genie effect. Only with Ubuntu Dock | Magic Lamp |
+| Disks on the Desktop | memory cards and USB disks show up on the desktop, like in the Finder; right-click to eject | Desktop Icons |
+| Banners Top Right | gone after 5 seconds, also when you were away | Notification Configurator |
+| No Banners on the Lock Screen | banners turned the screen back on; they wait in the list until you unlock | GNOME setting |
+| Sharp Desktop Picture | on the lock screen, instead of blurred and darkened | Blur my Shell |
+| Mission Control and Launchpad Keys | F3 opens the overview, F4 all apps | GNOME shortcuts |
+| Blue Accent Colour | only replaces Ubuntu's orange | GNOME setting |
+| elementary Sounds | only replaces the default sounds | GNOME setting |
+| Boot Logo | black with the logo and a thin progress bar | Plymouth |
+| Login Screen | your desktop picture, avatar and field as on the lock screen | GDM |
+| Mac Keyboard | ⌘ for app shortcuts and copy and paste, Mac shortcuts in GNOME | keyd |
+| ISO Keys | ^/° and </> where they are printed | hid_apple |
+| Thunderbird Like Mail | grey sidebar, plain message list with blue dots, icon toolbar | userChrome, add-on |

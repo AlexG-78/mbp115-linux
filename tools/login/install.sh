@@ -15,6 +15,8 @@
 # Apple's logo and wallpapers are never part of this kit, only copied from this machine.
 set -uo pipefail
 KIT=$(cd "$(dirname "$0")" && pwd)
+# shellcheck source=../answer.sh
+. "$KIT/../answer.sh"
 THEME_DIR=/usr/share/plymouth/themes/mbp115
 THEME=$THEME_DIR/mbp115.plymouth
 GDM_RES=/usr/local/share/mbp115/gdm-theme.gresource
@@ -97,9 +99,11 @@ TXT
 Shows at the next boot and the next login screen. Other files: --logo FILE.png, --wallpaper FILE
 Undo: bash tools/login/install.sh remove [boot|login], or switch it off in MacBook Pro Control's settings (Changes)
 TXT
-    [ -t 0 ] || { echo "Not asking without a terminal - nothing changed."; exit 3; }
-    read -r -p "   Install the boot logo and login screen? [Y/n] " a
-    [[ ${a:-y} =~ ^[YyJj] ]] || { echo "Nothing changed."; exit 3; }
+    if ! answered; then   # with --answers the user chose it in MacBook Pro Setup
+        [ -t 0 ] || { echo "Not asking without a terminal - nothing changed."; exit 3; }
+        read -r -p "   Install the boot logo and login screen? [Y/n] " a
+        [[ ${a:-y} =~ ^[YyJj] ]] || { echo "Nothing changed."; exit 3; }
+    fi
 
     pkgs=(); [ $login = no ] || command -v glib-compile-resources >/dev/null || pkgs+=(libglib2.0-dev-bin)
     [ $boot = no ] || [ -e $SPINNER/lock.png ] || pkgs+=(plymouth-theme-spinner)

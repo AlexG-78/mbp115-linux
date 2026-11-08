@@ -1,14 +1,14 @@
 # SOME DESCRIPTIVE TITLE.
 # Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
-# This file is distributed under the same license as the PACKAGE package.
+# This file is distributed under the same license as the mbp115-panel package.
 # FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
 #
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: PACKAGE VERSION\n"
+"Project-Id-Version: mbp115-panel\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-07 14:18+0100\n"
+"POT-Creation-Date: 2026-11-08 08:54+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -19,7 +19,7 @@ msgstr ""
 
 #: tools/panel/extension/mbp115-panel@alexg-78/extension.js:43
 #: tools/panel/extension/mbp115-panel@alexg-78/extension.js:128
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:106
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:107
 msgid "Discrete Graphics"
 msgstr ""
 
@@ -51,21 +51,22 @@ msgid "Power"
 msgstr ""
 
 #: tools/panel/extension/mbp115-panel@alexg-78/extension.js:135
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:97
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:98
 msgid "Automatic Brightness"
 msgstr ""
 
 #: tools/panel/extension/mbp115-panel@alexg-78/extension.js:143
+#: tools/setup/run.js:251
 msgid "Details"
 msgstr ""
 
 #: tools/panel/extension/mbp115-panel@alexg-78/extension.js:147
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:399
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:379
 msgid "Kernel"
 msgstr ""
 
 #: tools/panel/extension/mbp115-panel@alexg-78/extension.js:147
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:116
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:117
 msgid "Startup GPU"
 msgstr ""
 
@@ -74,7 +75,7 @@ msgid "Light Sensor"
 msgstr ""
 
 #: tools/panel/extension/mbp115-panel@alexg-78/extension.js:151
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:425
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:405
 msgid "System Check…"
 msgstr ""
 
@@ -125,7 +126,7 @@ msgid "Could not change the fan profile"
 msgstr ""
 
 #: tools/panel/extension/mbp115-panel@alexg-78/extension.js:266
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:98
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:99
 msgid "Screen"
 msgstr ""
 
@@ -177,6 +178,7 @@ msgid "Building %s-mbp · %d of ~%d min"
 msgstr ""
 
 #: tools/panel/extension/mbp115-panel@alexg-78/extension.js:368
+#: tools/setup/manage.js:134
 msgid "Building"
 msgstr ""
 
@@ -221,6 +223,7 @@ msgid "Build…"
 msgstr ""
 
 #: tools/panel/extension/mbp115-panel@alexg-78/extension.js:389
+#: tools/setup/manage.js:136 tools/setup/wizard.js:116
 msgid "Update"
 msgstr ""
 
@@ -315,7 +318,8 @@ msgid "Startup GPU: Intel"
 msgstr ""
 
 #: tools/panel/extension/mbp115-panel@alexg-78/extension.js:567
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:165
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:166
+#: tools/setup/manage.js:52
 msgid "Takes effect after the next restart."
 msgstr ""
 
@@ -323,590 +327,630 @@ msgstr ""
 msgid "Startup GPU not changed"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:71
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:154
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:244
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:72
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:155
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:245
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:314
 #: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:341
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:392
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:372
+#: tools/setup/app.js:164 tools/setup/manage.js:43 tools/setup/manage.js:246
+#: tools/setup/manage.js:255 tools/setup/run.js:105
 msgid "That did not work."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:96
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:97
 msgid "General"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:97
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:98
 msgid "Follows the light sensor of the Mac."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:99
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:248
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:100
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:249
 msgid "Keyboard Backlight"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:104
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:105
+#: tools/setup/wizard.js:255
 msgid "Graphics"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:107
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:108
 msgid "Off at Startup"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:107
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:108
 msgid "Saves power; switch it on in the menu when needed."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:113
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:114
 msgid "Hint on Battery"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:113
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:114
 msgid "After 10 minutes on battery with the Radeon on."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:116
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:117
 msgid "The GPU that drives the screen. Takes effect after a restart."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:117
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:118
 msgid "Drive the Screen With"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:117
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:118
 msgid "Intel runs cooler and longer on battery."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:136
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:137
+#: tools/setup/manage.js:27
 msgid "Start on the Radeon?"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:136
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:137
+#: tools/setup/manage.js:27
 msgid "Start on Intel?"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:138
-msgid ""
-"After a restart the Radeon drives the screen. It then cannot be turned off, "
-"uses more power and makes the Mac warmer."
-msgstr ""
-
 #: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:139
-msgid ""
-"After a restart Intel drives the screen: cooler and longer battery life, the "
-"Radeon stays available on demand. If the screen stays black: in the GRUB "
-"menu press e, add mbp115.gpu=dgpu to the linux line and press F10."
+#: tools/setup/manage.js:29
+msgid "Takes effect after a restart. The Radeon then stays on."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:141
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:382
-msgid "Cancel"
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:140
+#: tools/setup/manage.js:30
+msgid ""
+"Takes effect after a restart. If the screen stays black: in GRUB press e, "
+"add mbp115.gpu=dgpu to the linux line, press F10."
 msgstr ""
 
 #: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:142
-msgid "Restart Later"
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:362
+#: tools/setup/manage.js:32 tools/setup/manage.js:65 tools/setup/manage.js:82
+#: tools/setup/run.js:80
+msgid "Cancel"
 msgstr ""
 
 #: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:143
+#: tools/setup/manage.js:33 tools/setup/run.js:319
+msgid "Restart Later"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:144
+#: tools/setup/manage.js:34 tools/setup/run.js:320
 msgid "Restart Now"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:171
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:172
+#: tools/setup/kit.js:32 tools/setup/wizard.js:33
 msgid "Trackpad"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:175
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:176
 msgid "Pointer"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:176
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:177
 msgid "Acceleration"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:176
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:177
 msgid "macOS"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:176
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:177
 msgid "GNOME"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:178
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:179
 msgid "Tracking Speed"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:178
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:179
 msgid "With macOS acceleration; GNOME has its own in Settings."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:200
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:201
 msgid "Scrolling"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:200
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:201
 msgid "The same for every app. Chrome and Electron apps scroll a bit farther."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:201
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:202
 msgid "Scroll Speed"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:206
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:207
 msgid "macOS Scroll Acceleration"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:206
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:207
 msgid "Slow movements scroll precisely, fast ones go farther."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:209
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:210
 msgid "Gestures"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:210
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:211
 msgid "Three-Finger Drag"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:211
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:212
 msgid "Workspace and overview gestures then use four fingers."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:216
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:217
 msgid ""
 "Tap to click, natural scrolling and secondary click are in GNOME Settings."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:217
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:218
 msgid "Trackpad Settings…"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:224
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:266
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:225
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:28
+#: tools/setup/wizard.js:32 tools/setup/wizard.js:267
 msgid "Keyboard"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:225
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:226
 msgid "Function Keys"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:226
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:227
 msgid "F1–F12 Keys"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:227
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:228
 msgid "Media keys first (Fn + F1 for F1)"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:227
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:228
 msgid "F1–F12 first (Fn + F1 for brightness)"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:228
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:229
 msgid "Automatic"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:250
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:251
 msgid "Turn Off After Inactivity"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:250
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:251
 msgid "Saves power; any key or touch turns it back on."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:251
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:252
 msgid "5 Seconds"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:251
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:252
 msgid "10 Seconds"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:251
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:252
 msgid "30 Seconds"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:251
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:252
 msgid "1 Minute"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:251
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:252
 msgid "5 Minutes"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:251
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:252
 msgid "Never"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:261
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:262
 msgid "Changes"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:264
-msgid "Menu Bar and Menus"
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:264
-msgid "Quick Settings"
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:264
-msgid "Windows"
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:264
-msgid "Dock"
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:264
-msgid "Desktop"
-msgstr ""
-
 #: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:265
-msgid "Notifications"
+#: tools/setup/manage.js:214
+msgid "Off restores your previous setting."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:265
-msgid "Lock Screen"
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:265
-msgid "Startup and Login"
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:266
-msgid "Colours and Sounds"
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:266
-msgid "Apps"
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:269
-msgid "Dark Menus and Quick Settings"
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:269
-msgid "White text on dark glass, in the light and the dark style."
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:270
-msgid "Glass Behind Menus"
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:270
-msgid "Blur my Shell keeps the theme’s look and uses dark glass."
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:271
-msgid "Frosted Menu Bar"
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:271
-msgid "Dark and blurred; no blur behind app windows (Blur my Shell)."
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:272
-msgid "Control Center Layout"
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:272
-msgid "Even tiles with rounded corners."
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:273
-msgid "Slim Title Bars"
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:273
-msgid "36 instead of 48 pixels. Apps pick it up after a restart."
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:274
-msgid "Window Buttons on the Left"
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:274
-msgid "Close, minimize, maximize."
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:275
-msgid "Dock at the Bottom"
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:275
-msgid "Centred; hides when a window needs the room."
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:276
-msgid "App Menus in the Menu Bar"
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:276
-msgid "File, Edit, View… of the active app, like macOS (Global Menu)."
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:277
-msgid "Dhruva Dock"
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:277
-msgid ""
-"Instead of Ubuntu Dock: like the macOS Dock, icons close together. Spacing, "
-"size and magnification in Dhruva’s settings."
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:278
-msgid "Red Badges"
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:278
-msgid "Unread counts on dock icons in red."
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:279
-msgid "Glass Dock"
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:279
-msgid "Blurs the windows behind it (Blur my Shell)."
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:280
-msgid "Disks on the Desktop"
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:280
-msgid ""
-"Memory cards and USB disks show up on the desktop, like in the Finder. Right-"
-"click to eject (Desktop Icons)."
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:281
-msgid "Banners Top Right"
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:281
-msgid ""
-"Gone after 5 seconds, also when you were away (Notification Configurator)."
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:282
-msgid "No Banners on the Lock Screen"
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:282
-msgid "They turned the screen back on. They wait in the list until you unlock."
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:283
-msgid "Sharp Desktop Picture"
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:283
-msgid "Instead of blurred and darkened (Blur my Shell)."
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:284
-msgid "Mission Control and Launchpad Keys"
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:284
-msgid "F3 opens the overview, F4 all apps."
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:285
-msgid "Blue Accent Colour"
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:285
-msgid "Only replaces Ubuntu’s orange."
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:286
-msgid "elementary Sounds"
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:286
-msgid "Only replaces the default sounds."
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:287
-msgid "Boot Logo"
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:287
-msgid "Black with the logo and a thin progress bar."
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:288
-msgid "Login Screen"
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:288
-msgid "Your desktop picture, avatar and field as on the lock screen."
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:289
-msgid "Mac Keyboard"
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:289
-msgid "⌘ for app shortcuts and copy and paste (keyd), Mac shortcuts in GNOME."
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:290
-msgid "ISO Keys"
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:290
-msgid "^/° and </> where they are printed."
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:291
-msgid "Thunderbird Like Mail"
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:291
-msgid "Grey sidebar, plain message list with blue dots, icon toolbar."
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:293
-msgid ""
-"What the kit changed on your desktop. Switch a change off to get your "
-"previous setting back; setup then leaves it off."
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:295
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:267
 msgid "Run the kit’s setup (panel or theme step) to see the changes here."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:308
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:280
 msgid "Restore…"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:308
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:280
 msgid "Apply…"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:309
-msgid "Quit Thunderbird first: opens a terminal."
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:281
+msgid "Opens a terminal (quit Thunderbird first)"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:310
-msgid "Needs administrator rights: opens a terminal."
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:282
+#: tools/setup/manage.js:231
+msgid "Opens a terminal (sudo)"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:319
-msgid "Changed by you. Switch on to use the kit’s setting again."
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:292
+#: tools/setup/manage.js:228
+msgid "Own settings"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:320
-msgid "Not available while Dhruva replaces Ubuntu Dock."
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:293
+#: tools/setup/manage.js:229 tools/setup/wizard.js:182
+msgid "Needs Ubuntu Dock"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:320
-msgid "Not available: the theme it needs is missing."
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:293
+#: tools/setup/manage.js:229
+msgid "Needs the MacTahoe theme"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:321
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:294
 #, javascript-format
-msgid "Needs %s: switching on installs or turns it on."
+msgid "Needs %s"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:344
-msgid "Switched on."
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:317
+#: tools/setup/manage.js:255
+msgid "Switched on"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:344
-msgid "Your previous setting is back."
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:317
+#: tools/setup/manage.js:255
+msgid "Previous setting restored"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:344
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:317
 msgid "Undo"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:371
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:338
+msgid "Reset…"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:341
+#: tools/setup/manage.js:246
+msgid "Reset to the kit’s values"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:351
 msgid "Restore All Previous Settings…"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:380
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:360
 msgid "Restore All Previous Settings?"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:381
-msgid ""
-"Every change with a switch goes back to your previous setting. You can "
-"switch each one on again. Changes that need administrator rights stay as "
-"they are."
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:361
+msgid "Changes with a switch go back to your previous settings."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:383
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:363
 msgid "Restore"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:392
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:372
 msgid "Your previous settings are back."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:398
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:378
 msgid "Updates"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:399
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:379
 msgid ""
 "The Ubuntu kernel with the MacBook patches. Nothing is built or installed "
 "without asking."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:401
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:381
 msgid "Running"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:401
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:381
 msgid "Patched"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:402
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:382
 msgid "Ubuntu"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:402
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:382
 msgid "Available"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:407
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:387
 msgid "Update Notifications"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:407
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:387
 msgid "Once a day when Ubuntu has a newer kernel."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:409
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:389
 msgid "Build Kernel…"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:423
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:403
 msgid "Diagnostics"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:424
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:404
 msgid "Checks"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:424
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:404
 msgid "Each opens a terminal and shows the report."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:426
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:406
 msgid "Suspend Test…"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:427
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:407
 msgid "Hibernate Test…"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:428
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:408
 msgid "Logs of the Previous Start…"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:8
+msgid "default"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:13
+#, javascript-format
+msgid "Reset “%s”?"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:14
+msgid "Values to reset:"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:15
+msgid "_Cancel"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:16
+msgid "_Reset"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:26
+msgid "Menu Bar and Menus"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:26
+msgid "Quick Settings"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:26
+msgid "Windows"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:26
+#: tools/setup/wizard.js:313 tools/setup/wizard.js:316
+msgid "Dock"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:26
+msgid "Desktop"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:27
+msgid "Notifications"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:27
+msgid "Lock Screen"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:27
+#: tools/setup/wizard.js:331
+msgid "Startup and Login"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:28
+msgid "Colours and Sounds"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:28
+#: tools/setup/manage.js:21 tools/setup/wizard.js:403
+msgid "Apps"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:31
+msgid "Dark Menus and Quick Settings"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:31
+msgid "MacTahoe-Dark"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:32
+msgid "Glass Behind Menus"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:32
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:33
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:41
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:45
+#: tools/setup/wizard.js:308
+msgid "Blur my Shell"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:33
+msgid "Frosted Menu Bar"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:34
+msgid "Control Center Layout"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:34
+msgid "Even tiles, rounded corners"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:35
+msgid "Slim Title Bars"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:35
+msgid "36 px instead of 48 px"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:36
+msgid "Window Buttons on the Left"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:36
+msgid "Close, minimize, maximize"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:37
+msgid "Dock at the Bottom"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:37
+msgid "Centred, auto-hide"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:38
+msgid "App Menus in the Menu Bar"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:38
+msgid "Global Menu"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:39
+#: tools/setup/wizard.js:466
+msgid "Dhruva Dock"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:39
+msgid "Replaces Ubuntu Dock"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:40
+msgid "Red Badges"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:40
+msgid "Unread counts on dock icons"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:41
+msgid "Glass Dock"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:42
+msgid "Disks on the Desktop"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:42
+msgid "Memory cards and USB disks"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:43
+msgid "Banners Top Right"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:43
+msgid "Hide after 5 s (Notification Configurator)"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:44
+msgid "No Banners on the Lock Screen"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:44
+msgid "Screen stays off"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:45
+msgid "Sharp Desktop Picture"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:46
+msgid "Mission Control and Launchpad Keys"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:46
+msgid "F3: overview, F4: all apps"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:47
+msgid "Blue Accent Colour"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:47
+msgid "Replaces Ubuntu’s orange only"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:48
+msgid "elementary Sounds"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:48
+msgid "Replaces the default sounds only"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:49
+#: tools/setup/wizard.js:333
+msgid "Boot Logo"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:49
+#: tools/setup/wizard.js:333
+msgid "Logo and progress bar"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:50
+#: tools/setup/wizard.js:335
+msgid "Login Screen"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:50
+#: tools/setup/wizard.js:335
+msgid "Same layout as the lock screen"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:51
+#: tools/setup/kit.js:34
+msgid "Mac Keyboard"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:51
+msgid "⌘ shortcuts via keyd"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:52
+msgid "ISO Keys"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:52
+msgid "Swaps ^/° and </>"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:53
+#: tools/setup/kit.js:38
+msgid "Thunderbird Like Mail"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:53
+msgid "Sidebar, message list, toolbar"
 msgstr ""
 
 #: tools/panel/extension/mbp115-panel@alexg-78/lib/hw.js:11
@@ -1007,10 +1051,1135 @@ msgid "Case"
 msgstr ""
 
 #: tools/panel/extension/mbp115-panel@alexg-78/lib/proc.js:35
+#: tools/setup/kit.js:127
 msgid "Press Enter to close"
 msgstr ""
 
 #: tools/panel/extension/mbp115-panel@alexg-78/lib/util.js:75
 #, javascript-format
 msgid "No terminal found. Run: %s"
+msgstr ""
+
+#: tools/setup/app.js:35 tools/setup/app.js:82 tools/setup/app.js:168
+#: tools/setup/manage.js:209 tools/setup/wizard.js:29
+msgid "MacBook Pro Setup"
+msgstr ""
+
+#: tools/setup/app.js:70 tools/setup/manage.js:165
+msgid "Set Up Again …"
+msgstr ""
+
+#: tools/setup/app.js:71 tools/setup/run.js:169
+msgid "Open Log"
+msgstr ""
+
+#: tools/setup/app.js:72 tools/setup/wizard.js:49
+msgid "Welcome"
+msgstr ""
+
+#: tools/setup/app.js:73
+msgid "Help"
+msgstr ""
+
+#: tools/setup/app.js:74
+msgid "About MacBook Pro Setup"
+msgstr ""
+
+#: tools/setup/app.js:75
+msgid "Main Menu"
+msgstr ""
+
+#: tools/setup/app.js:87
+msgid "Checking the Mac …"
+msgstr ""
+
+#: tools/setup/app.js:89
+msgid "Kit Not Found"
+msgstr ""
+
+#: tools/setup/app.js:89
+#, javascript-format
+msgid "%s/setup.sh is missing."
+msgstr ""
+
+#: tools/setup/app.js:97
+msgid "Cannot Read the State of the Mac"
+msgstr ""
+
+#: tools/setup/app.js:98 tools/setup/run.js:287
+msgid "Try Again"
+msgstr ""
+
+#: tools/setup/app.js:138
+#, javascript-format
+msgid "Could not save the choice for “%s”: %s"
+msgstr ""
+
+#: tools/setup/app.js:170
+msgid "Setup kit for Ubuntu on the MacBookPro11,5"
+msgstr ""
+
+#: tools/setup/kit.js:31
+msgid "System Fixes"
+msgstr ""
+
+#: tools/setup/kit.js:31
+msgid ""
+"Boot parameters, Wi-Fi, USB, sleep, camera, ISO keyboard, kernel watcher"
+msgstr ""
+
+#: tools/setup/kit.js:32
+msgid "Pointer curve, scroll speed, three-finger drag"
+msgstr ""
+
+#: tools/setup/kit.js:33
+msgid "MacBook Pro Control"
+msgstr ""
+
+#: tools/setup/kit.js:33
+msgid "Sensors, fans, Radeon, brightness, settings window"
+msgstr ""
+
+#: tools/setup/kit.js:34 tools/setup/wizard.js:32
+msgid "⌘C, ⌘V, ⌘Q and the Mac shortcuts"
+msgstr ""
+
+#: tools/setup/kit.js:35
+msgid "macOS Look"
+msgstr ""
+
+#: tools/setup/kit.js:35
+msgid "Windows, icons, mouse pointer and sounds (MacTahoe)"
+msgstr ""
+
+#: tools/setup/kit.js:36
+msgid "Boot Logo and Login Screen"
+msgstr ""
+
+#: tools/setup/kit.js:36
+msgid "Plymouth and GDM theme"
+msgstr ""
+
+#: tools/setup/kit.js:37
+msgid "Spotlight Search"
+msgstr ""
+
+#: tools/setup/kit.js:37
+msgid "⌘Space: apps, files, settings, calculator"
+msgstr ""
+
+#: tools/setup/kit.js:38
+msgid "Sidebar, message list, toolbar, quick actions"
+msgstr ""
+
+#: tools/setup/kit.js:39
+msgid "Fan Control"
+msgstr ""
+
+#: tools/setup/kit.js:39
+msgid "mbpfan for applesmc on Linux 7.3"
+msgstr ""
+
+#: tools/setup/kit.js:40
+msgid "Performance Guard"
+msgstr ""
+
+#: tools/setup/kit.js:40
+msgid "Clears the SMC clock limit after wake-up"
+msgstr ""
+
+#: tools/setup/kit.js:41
+msgid "Intel Graphics at Startup"
+msgstr ""
+
+#: tools/setup/kit.js:41
+msgid "Sets a firmware variable"
+msgstr ""
+
+#: tools/setup/kit.js:42
+msgid "Patched Kernel"
+msgstr ""
+
+#: tools/setup/kit.js:42
+msgid "Sleep with the Radeon, fast wake-up, charge limit, mouse pointer"
+msgstr ""
+
+#: tools/setup/kit.js:43
+msgid "Radeon Off at Startup"
+msgstr ""
+
+#: tools/setup/kit.js:43
+msgid "Needs Intel graphics and the kernel"
+msgstr ""
+
+#: tools/setup/kit.js:44
+msgid "Look and Feel Profile"
+msgstr ""
+
+#: tools/setup/kit.js:44
+msgid "Only on the command line"
+msgstr ""
+
+#: tools/setup/kit.js:45 tools/setup/manage.js:198 tools/setup/run.js:331
+#: tools/setup/run.js:333
+msgid "System Check"
+msgstr ""
+
+#: tools/setup/kit.js:45
+msgid "Graphics, sleep, Wi-Fi, sound, camera"
+msgstr ""
+
+#: tools/setup/kit.js:52
+#, javascript-format
+msgid "about %d min."
+msgstr ""
+
+#: tools/setup/kit.js:54
+#, javascript-format
+msgid "about %d hr. %d min."
+msgstr ""
+
+#: tools/setup/kit.js:54
+#, javascript-format
+msgid "about %d hr."
+msgstr ""
+
+#: tools/setup/manage.js:19 tools/setup/wizard.js:259
+msgid "System"
+msgstr ""
+
+#: tools/setup/manage.js:20 tools/setup/wizard.js:301
+msgid "Controls"
+msgstr ""
+
+#: tools/setup/manage.js:20 tools/setup/wizard.js:34 tools/setup/wizard.js:346
+msgid "Appearance"
+msgstr ""
+
+#: tools/setup/manage.js:59
+msgid "Remove “Thunderbird Like Mail”?"
+msgstr ""
+
+#: tools/setup/manage.js:59
+msgid "Restores Thunderbird’s previous settings. Your later changes stay."
+msgstr ""
+
+#: tools/setup/manage.js:59
+msgid "Close Thunderbird first."
+msgstr ""
+
+#: tools/setup/manage.js:60
+msgid "Remove the Mac Keyboard?"
+msgstr ""
+
+#: tools/setup/manage.js:60
+msgid "Stops keyd and restores your saved shortcuts, also over later changes."
+msgstr ""
+
+#: tools/setup/manage.js:60
+msgid "Needs a desktop log-out."
+msgstr ""
+
+#: tools/setup/manage.js:61 tools/setup/manage.js:62 tools/setup/manage.js:63
+#, javascript-format
+msgid "Remove “%s”?"
+msgstr ""
+
+#: tools/setup/manage.js:61 tools/setup/manage.js:62
+msgid "Restores your saved settings, also over later changes."
+msgstr ""
+
+#: tools/setup/manage.js:63
+msgid "Opens a terminal."
+msgstr ""
+
+#: tools/setup/manage.js:66
+msgid "Remove"
+msgstr ""
+
+#: tools/setup/manage.js:75 tools/setup/run.js:69
+msgid "No terminal app found (Ptyxis, GNOME Terminal, Console or xterm)."
+msgstr ""
+
+#: tools/setup/manage.js:91 tools/setup/wizard.js:343
+msgid "Logo"
+msgstr ""
+
+#: tools/setup/manage.js:91 tools/setup/wizard.js:344
+msgid "Background"
+msgstr ""
+
+#: tools/setup/manage.js:119
+msgid "Copy Command"
+msgstr ""
+
+#: tools/setup/manage.js:120
+msgid "Remove only on the command line"
+msgstr ""
+
+#: tools/setup/manage.js:124
+#, javascript-format
+msgid "More Actions for %s"
+msgstr ""
+
+#: tools/setup/manage.js:134
+#, javascript-format
+msgid "Building · %d of ~%d min."
+msgstr ""
+
+#: tools/setup/manage.js:138
+msgid "Set Up …"
+msgstr ""
+
+#: tools/setup/manage.js:140 tools/setup/wizard.js:116
+msgid "After Restart"
+msgstr ""
+
+#: tools/setup/manage.js:140 tools/setup/wizard.js:116
+msgid "After Desktop Login"
+msgstr ""
+
+#: tools/setup/manage.js:143 tools/setup/manage.js:144 tools/setup/run.js:324
+#: tools/setup/wizard.js:116
+msgid "Set Up"
+msgstr ""
+
+#: tools/setup/manage.js:152
+msgid "Command copied"
+msgstr ""
+
+#: tools/setup/manage.js:155
+msgid "Rebuild Kernel …"
+msgstr ""
+
+#: tools/setup/manage.js:157
+msgid "Run Again"
+msgstr ""
+
+#: tools/setup/manage.js:159
+msgid "Show Log"
+msgstr ""
+
+#: tools/setup/manage.js:161
+msgid "Start on the Radeon …"
+msgstr ""
+
+#: tools/setup/manage.js:163 tools/setup/manage.js:201 tools/setup/run.js:336
+msgid "Open Settings"
+msgstr ""
+
+#: tools/setup/manage.js:165
+msgid "Set Up the macOS Look Again?"
+msgstr ""
+
+#: tools/setup/manage.js:166
+msgid "Changes you switched off stay off."
+msgstr ""
+
+#: tools/setup/manage.js:166
+msgid "Set Up Again"
+msgstr ""
+
+#: tools/setup/manage.js:168
+msgid "Change Logo …"
+msgstr ""
+
+#: tools/setup/manage.js:169
+msgid "Change Background …"
+msgstr ""
+
+#: tools/setup/manage.js:172
+msgid "Remove …"
+msgstr ""
+
+#: tools/setup/manage.js:185 tools/setup/manage.js:266
+#: tools/setup/wizard.js:326 tools/setup/wizard.js:387
+msgid "Single Changes"
+msgstr ""
+
+#: tools/setup/manage.js:185
+#, javascript-format
+msgid "%d of %d on · Dock: %s"
+msgstr ""
+
+#: tools/setup/manage.js:186 tools/setup/wizard.js:316
+#: tools/setup/wizard.js:466
+msgid "Ubuntu Dock"
+msgstr ""
+
+#: tools/setup/manage.js:196
+msgid "More"
+msgstr ""
+
+#: tools/setup/manage.js:198
+#, javascript-format
+msgid "Last report: %s"
+msgstr ""
+
+#: tools/setup/manage.js:199
+msgid "Start"
+msgstr ""
+
+#: tools/setup/manage.js:206
+#, javascript-format
+msgid "%d update"
+msgstr ""
+
+#: tools/setup/manage.js:206
+#, javascript-format
+msgid "%d updates"
+msgstr ""
+
+#: tools/setup/manage.js:207
+msgid "Update All"
+msgstr ""
+
+#: tools/setup/manage.js:226
+msgid "Restore …"
+msgstr ""
+
+#: tools/setup/manage.js:226
+msgid "Apply …"
+msgstr ""
+
+#: tools/setup/manage.js:230
+msgid "Extension missing or off"
+msgstr ""
+
+#: tools/setup/manage.js:244
+msgid "Reset …"
+msgstr ""
+
+#: tools/setup/run.js:31 tools/setup/run.js:137
+msgid "Stop …"
+msgstr ""
+
+#: tools/setup/run.js:40
+msgid "Setup"
+msgstr ""
+
+#: tools/setup/run.js:78
+msgid "Setup Is Still Running"
+msgstr ""
+
+#: tools/setup/run.js:79
+msgid "Closing the window stops the current step at once."
+msgstr ""
+
+#: tools/setup/run.js:81
+msgid "Close Anyway"
+msgstr ""
+
+#: tools/setup/run.js:93
+msgid "Stop After the Kernel Build?"
+msgstr ""
+
+#: tools/setup/run.js:93
+msgid "Stop Setup?"
+msgstr ""
+
+#: tools/setup/run.js:94
+#, javascript-format
+msgid "“%s” finishes first."
+msgstr ""
+
+#: tools/setup/run.js:94
+msgid "To quit at once: ⌃C in the terminal."
+msgstr ""
+
+#: tools/setup/run.js:96
+msgid "Stop After the Build"
+msgstr ""
+
+#: tools/setup/run.js:96
+msgid "Stop After This Step"
+msgstr ""
+
+#: tools/setup/run.js:97
+msgid "Continue Setup"
+msgstr ""
+
+#: tools/setup/run.js:105
+msgid "Setup stops after this step."
+msgstr ""
+
+#: tools/setup/run.js:126
+msgid "Setup is done"
+msgstr ""
+
+#: tools/setup/run.js:126
+msgid "Setup is almost done"
+msgstr ""
+
+#: tools/setup/run.js:127
+msgid "Setup stopped"
+msgstr ""
+
+#: tools/setup/run.js:129
+msgid "MacBook Pro Setup is waiting for you"
+msgstr ""
+
+#: tools/setup/run.js:129
+msgid "The terminal asks for your password."
+msgstr ""
+
+#: tools/setup/run.js:137
+msgid "Stopping …"
+msgstr ""
+
+#: tools/setup/run.js:155
+msgid "No status yet. See the terminal window."
+msgstr ""
+
+#: tools/setup/run.js:156
+msgid "The terminal is waiting for your password."
+msgstr ""
+
+#: tools/setup/run.js:156
+msgid "The terminal is waiting for you."
+msgstr ""
+
+#: tools/setup/run.js:165
+msgid "Skipped"
+msgstr ""
+
+#: tools/setup/run.js:167
+msgid "Waiting for You"
+msgstr ""
+
+#: tools/setup/run.js:178
+msgid "Welcome Back"
+msgstr ""
+
+#: tools/setup/run.js:178
+#, javascript-format
+msgid "Part %d of %d"
+msgstr ""
+
+#: tools/setup/run.js:179
+msgid "Starting …"
+msgstr ""
+
+#: tools/setup/run.js:179 tools/setup/run.js:308 tools/setup/wizard.js:469
+msgid "After the Restart"
+msgstr ""
+
+#: tools/setup/run.js:180
+#, javascript-format
+msgid "%s · Step %d of %d"
+msgstr ""
+
+#: tools/setup/run.js:188
+msgid "Sleep Is Blocked"
+msgstr ""
+
+#: tools/setup/run.js:188
+msgid "Until the build is done."
+msgstr ""
+
+#: tools/setup/run.js:194
+msgid "Password in the Terminal Window"
+msgstr ""
+
+#: tools/setup/run.js:197
+#, javascript-format
+msgid "Then: Part 2 Without You, %s"
+msgstr ""
+
+#: tools/setup/run.js:208
+#, javascript-format
+msgid "Kernel %s Is Running"
+msgstr ""
+
+#: tools/setup/run.js:211
+msgid "Start on Intel …"
+msgstr ""
+
+#: tools/setup/run.js:219
+msgid "Building the Kernel"
+msgstr ""
+
+#: tools/setup/run.js:220
+msgid "Notification when done"
+msgstr ""
+
+#: tools/setup/run.js:230
+msgid "Estimate: last build, or 75 min. for the first"
+msgstr ""
+
+#: tools/setup/run.js:242
+#, javascript-format
+msgid "Building for %d min."
+msgstr ""
+
+#: tools/setup/run.js:243
+#, javascript-format
+msgid "%s left"
+msgstr ""
+
+#: tools/setup/run.js:243
+msgid "Almost done"
+msgstr ""
+
+#: tools/setup/run.js:251
+msgid "Last lines of the build log"
+msgstr ""
+
+#: tools/setup/run.js:260
+#, javascript-format
+msgid "Last lines of %s"
+msgstr ""
+
+#: tools/setup/run.js:268 tools/setup/run.js:273
+msgid "Setup Stopped"
+msgstr ""
+
+#: tools/setup/run.js:273
+#, javascript-format
+msgid "“%s” Failed"
+msgstr ""
+
+#: tools/setup/run.js:273
+msgid "Setup Ended Unexpectedly"
+msgstr ""
+
+#: tools/setup/run.js:273
+msgid "Setup Did Not Start"
+msgstr ""
+
+#: tools/setup/run.js:274
+msgid "Sleep is s2idle only until the kernel is installed."
+msgstr ""
+
+#: tools/setup/run.js:275
+msgid "See the log."
+msgstr ""
+
+#: tools/setup/run.js:276
+msgid "Terminal closed or setup crashed."
+msgstr ""
+
+#: tools/setup/run.js:277
+msgid "Continues here next time."
+msgstr ""
+
+#: tools/setup/run.js:282
+#, javascript-format
+msgid "Part %d: %d Steps Done"
+msgstr ""
+
+#: tools/setup/run.js:286
+msgid "Later"
+msgstr ""
+
+#: tools/setup/run.js:289
+#, javascript-format
+msgid "A restart is still needed, for %s."
+msgstr ""
+
+#: tools/setup/run.js:295
+msgid "Almost Done"
+msgstr ""
+
+#: tools/setup/run.js:299 tools/setup/run.js:327
+#, javascript-format
+msgid "%d steps done."
+msgstr ""
+
+#: tools/setup/run.js:300
+#, javascript-format
+msgid "After you log in again, %d more follow."
+msgstr ""
+
+#: tools/setup/run.js:300
+#, javascript-format
+msgid "After the restart %d more follow."
+msgstr ""
+
+#: tools/setup/run.js:301
+msgid "Parts 1 and 2 Are Done"
+msgstr ""
+
+#: tools/setup/run.js:301
+msgid "Part 1 Is Done"
+msgstr ""
+
+#: tools/setup/run.js:304
+msgid "Log Out of the Desktop Once"
+msgstr ""
+
+#: tools/setup/run.js:304
+msgid ""
+"Desktop session, not an online account. New extensions load at login. Open "
+"apps close."
+msgstr ""
+
+#: tools/setup/run.js:308
+msgid "After Logging In Again"
+msgstr ""
+
+#: tools/setup/run.js:313
+msgid "Turn On the Add-on in Thunderbird"
+msgstr ""
+
+#: tools/setup/run.js:313
+msgid "Add-ons and Themes › Extensions › “Mail Quick Actions”"
+msgstr ""
+
+#: tools/setup/run.js:315
+msgid "Still to Do"
+msgstr ""
+
+#: tools/setup/run.js:319
+msgid "Log Out Later"
+msgstr ""
+
+#: tools/setup/run.js:319
+msgid "The app opens again after the next login."
+msgstr ""
+
+#: tools/setup/run.js:320
+msgid "Log Out of Desktop Now"
+msgstr ""
+
+#: tools/setup/run.js:326
+msgid "Setup Complete"
+msgstr ""
+
+#: tools/setup/run.js:327
+msgid "Nothing to do."
+msgstr ""
+
+#: tools/setup/run.js:331
+#, javascript-format
+msgid "Report in %s"
+msgstr ""
+
+#: tools/setup/run.js:332
+msgid "Show Report"
+msgstr ""
+
+#: tools/setup/run.js:339 tools/setup/wizard.js:388
+msgid "_Done"
+msgstr ""
+
+#: tools/setup/widgets.js:45
+msgid "Done"
+msgstr ""
+
+#: tools/setup/widgets.js:46
+msgid "Open"
+msgstr ""
+
+#: tools/setup/widgets.js:47
+msgid "Failed"
+msgstr ""
+
+#: tools/setup/widgets.js:48
+msgid "Warning"
+msgstr ""
+
+#: tools/setup/wizard.js:33
+msgid "Pointer speed, scrolling, three-finger drag"
+msgstr ""
+
+#: tools/setup/wizard.js:34
+msgid "Windows, icons, menu bar, dock"
+msgstr ""
+
+#: tools/setup/wizard.js:35
+msgid "Spotlight and Mail"
+msgstr ""
+
+#: tools/setup/wizard.js:35
+msgid "⌘Space search, Thunderbird theme"
+msgstr ""
+
+#: tools/setup/wizard.js:36
+msgid "Hardware"
+msgstr ""
+
+#: tools/setup/wizard.js:36
+msgid "Sleep, fans, camera, charge limit"
+msgstr ""
+
+#: tools/setup/wizard.js:37
+msgid "Reversible"
+msgstr ""
+
+#: tools/setup/wizard.js:37
+msgid "Each change can be undone"
+msgstr ""
+
+#: tools/setup/wizard.js:47
+msgid "Built for the MacBookPro11,5. Other MacBooks are untested."
+msgstr ""
+
+#: tools/setup/wizard.js:48 tools/setup/wizard.js:236 tools/setup/wizard.js:408
+msgid "_Next"
+msgstr ""
+
+#: tools/setup/wizard.js:100
+msgid "Not possible on this Mac."
+msgstr ""
+
+#: tools/setup/wizard.js:102
+msgid "Installed"
+msgstr ""
+
+#: tools/setup/wizard.js:105
+msgid "Restart Needed"
+msgstr ""
+
+#: tools/setup/wizard.js:107
+msgid "Desktop Log-Out Needed"
+msgstr ""
+
+#: tools/setup/wizard.js:110
+msgid "Part 1"
+msgstr ""
+
+#: tools/setup/wizard.js:110
+msgid "Part 2, runs without you"
+msgstr ""
+
+#: tools/setup/wizard.js:110
+msgid "After the restart"
+msgstr ""
+
+#: tools/setup/wizard.js:181
+msgid "Needs Blur my Shell"
+msgstr ""
+
+#: tools/setup/wizard.js:181
+msgid "Needs MacBook Pro Control"
+msgstr ""
+
+#: tools/setup/wizard.js:191
+#, javascript-format
+msgid "%d of %d on"
+msgstr ""
+
+#: tools/setup/wizard.js:203 tools/setup/wizard.js:242
+msgid "This Mac"
+msgstr ""
+
+#: tools/setup/wizard.js:208
+msgid "MacBook Pro (Retina, 15-inch, Mid 2015)"
+msgstr ""
+
+#: tools/setup/wizard.js:209
+msgid "Untested model"
+msgstr ""
+
+#: tools/setup/wizard.js:213
+#, javascript-format
+msgid "Ubuntu %s"
+msgstr ""
+
+#: tools/setup/wizard.js:213
+msgid "GNOME is missing"
+msgstr ""
+
+#: tools/setup/wizard.js:217
+#, javascript-format
+msgid "Battery %s, power adapter connected"
+msgstr ""
+
+#: tools/setup/wizard.js:217
+#, javascript-format
+msgid "Battery %s, no power adapter"
+msgstr ""
+
+#: tools/setup/wizard.js:218
+msgid "Power adapter connected"
+msgstr ""
+
+#: tools/setup/wizard.js:218
+msgid "No power adapter"
+msgstr ""
+
+#: tools/setup/wizard.js:219
+msgid "Needed for the kernel build"
+msgstr ""
+
+#: tools/setup/wizard.js:221
+#, javascript-format
+msgid "%s GB free"
+msgstr ""
+
+#: tools/setup/wizard.js:221
+msgid "Kernel build: 20 GB"
+msgstr ""
+
+#: tools/setup/wizard.js:223
+msgid "Internet Connection"
+msgstr ""
+
+#: tools/setup/wizard.js:223
+msgid "No Internet Connection"
+msgstr ""
+
+#: tools/setup/wizard.js:223
+msgid "Needed for downloads"
+msgstr ""
+
+#: tools/setup/wizard.js:228
+msgid "Set Up Anyway"
+msgstr ""
+
+#: tools/setup/wizard.js:228
+msgid "At your own risk"
+msgstr ""
+
+#: tools/setup/wizard.js:234
+msgid "Duration"
+msgstr ""
+
+#: tools/setup/wizard.js:234
+#, javascript-format
+msgid "%s with you, then %s without you"
+msgstr ""
+
+#: tools/setup/wizard.js:237
+#, javascript-format
+msgid "Needs Ubuntu 26.10, found %s (see README)"
+msgstr ""
+
+#: tools/setup/wizard.js:242 tools/setup/wizard.js:407
+#: tools/setup/wizard.js:487
+#, javascript-format
+msgid "Step %d of %d"
+msgstr ""
+
+#: tools/setup/wizard.js:247
+msgid "Foundation"
+msgstr ""
+
+#: tools/setup/wizard.js:249
+msgid "Delete the Build Folder Afterwards"
+msgstr ""
+
+#: tools/setup/wizard.js:249
+msgid "Frees 10–15 GB"
+msgstr ""
+
+#: tools/setup/wizard.js:264
+msgid "Trackpad and Menu"
+msgstr ""
+
+#: tools/setup/wizard.js:268
+msgid "Mac Keyboard (keyd)"
+msgstr ""
+
+#: tools/setup/wizard.js:268
+msgid "⌘C, ⌘V, ⌘Q in all apps"
+msgstr ""
+
+#: tools/setup/wizard.js:269
+msgid "GNOME Shortcuts Only"
+msgstr ""
+
+#: tools/setup/wizard.js:269
+msgid "⌘ is Super, copy stays ⌃C"
+msgstr ""
+
+#: tools/setup/wizard.js:270
+msgid "Keyboard Mode"
+msgstr ""
+
+#: tools/setup/wizard.js:274
+msgid "Mac Shortcuts in GNOME"
+msgstr ""
+
+#: tools/setup/wizard.js:282
+msgid "New"
+msgstr ""
+
+#: tools/setup/wizard.js:282
+msgid "Freed"
+msgstr ""
+
+#: tools/setup/wizard.js:295
+#, javascript-format
+msgid "%d new, %d freed"
+msgstr ""
+
+#: tools/setup/wizard.js:306
+msgid "Design"
+msgstr ""
+
+#: tools/setup/wizard.js:307
+msgid "Inter Font"
+msgstr ""
+
+#: tools/setup/wizard.js:308
+msgid "Blur behind menus and the menu bar"
+msgstr ""
+
+#: tools/setup/wizard.js:311
+msgid "macOS Look (MacTahoe)"
+msgstr ""
+
+#: tools/setup/wizard.js:311
+msgid "Windows, icons, mouse pointer and sounds"
+msgstr ""
+
+#: tools/setup/wizard.js:314
+msgid "Magnification, minimize animation"
+msgstr ""
+
+#: tools/setup/wizard.js:315
+msgid "Bottom, centred"
+msgstr ""
+
+#: tools/setup/wizard.js:316
+msgid "Dhruva"
+msgstr ""
+
+#: tools/setup/wizard.js:322
+msgid "Magic Lamp"
+msgstr ""
+
+#: tools/setup/wizard.js:322
+msgid "Minimize animation"
+msgstr ""
+
+#: tools/setup/wizard.js:327
+msgid "Customize …"
+msgstr ""
+
+#: tools/setup/wizard.js:343
+msgid "Square PNG"
+msgstr ""
+
+#: tools/setup/wizard.js:344
+msgid "JPG or PNG"
+msgstr ""
+
+#: tools/setup/wizard.js:351
+msgid "Change …"
+msgstr ""
+
+#: tools/setup/wizard.js:387
+msgid "Customize the Appearance"
+msgstr ""
+
+#: tools/setup/wizard.js:393
+msgid "Mail"
+msgstr ""
+
+#: tools/setup/wizard.js:394
+msgid "Thunderbird Is Open"
+msgstr ""
+
+#: tools/setup/wizard.js:394
+msgid "Quit it before you start"
+msgstr ""
+
+#: tools/setup/wizard.js:399
+msgid "Check Again"
+msgstr ""
+
+#: tools/setup/wizard.js:401
+msgid "At the End"
+msgstr ""
+
+#: tools/setup/wizard.js:445
+msgid "Ready to Set Up"
+msgstr ""
+
+#: tools/setup/wizard.js:446
+#, javascript-format
+msgid "%d steps in %d parts, together %s"
+msgstr ""
+
+#: tools/setup/wizard.js:447
+msgid "Nothing selected"
+msgstr ""
+
+#: tools/setup/wizard.js:449
+msgid "Needed"
+msgstr ""
+
+#: tools/setup/wizard.js:451
+msgid "Password"
+msgstr ""
+
+#: tools/setup/wizard.js:451
+msgid "Once, in the terminal"
+msgstr ""
+
+#: tools/setup/wizard.js:456
+#, javascript-format
+msgid "Up to %d Extension Dialogs"
+msgstr ""
+
+#: tools/setup/wizard.js:458
+msgid "Connect the Power Adapter"
+msgstr ""
+
+#: tools/setup/wizard.js:460
+msgid "Restart at the End"
+msgstr ""
+
+#: tools/setup/wizard.js:460
+msgid "Asks first"
+msgstr ""
+
+#: tools/setup/wizard.js:462
+msgid "Log Out of the Desktop at the End"
+msgstr ""
+
+#: tools/setup/wizard.js:462
+msgid "Asks first, open apps close"
+msgstr ""
+
+#: tools/setup/wizard.js:465
+#, javascript-format
+msgid "Mac Keyboard (keyd) and %d Shortcuts"
+msgstr ""
+
+#: tools/setup/wizard.js:465
+#, javascript-format
+msgid "%d Mac Shortcuts in GNOME"
+msgstr ""
+
+#: tools/setup/wizard.js:466
+#, javascript-format
+msgid "macOS Look, %s, %d Changes"
+msgstr ""
+
+#: tools/setup/wizard.js:467
+msgid "Patched Kernel, Build Folder Deleted Afterwards"
+msgstr ""
+
+#: tools/setup/wizard.js:469
+#, javascript-format
+msgid "Part 1 · With You · %s"
+msgstr ""
+
+#: tools/setup/wizard.js:469
+#, javascript-format
+msgid "Part 2 · Without You · %s"
+msgstr ""
+
+#: tools/setup/wizard.js:477 tools/setup/wizard.js:479
+msgid "Your Answers"
+msgstr ""
+
+#: tools/setup/wizard.js:478
+msgid "Show"
+msgstr ""
+
+#: tools/setup/wizard.js:481
+msgid "Close"
+msgstr ""
+
+#: tools/setup/wizard.js:485
+msgid "_Set Up"
+msgstr ""
+
+#: tools/setup/wizard.js:487
+msgid "Summary"
 msgstr ""

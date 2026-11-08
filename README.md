@@ -62,17 +62,19 @@ hardware fixes, a patched kernel and an optional macOS-style desktop.
 
 ```bash
 git clone https://github.com/AlexG-78/mbp115-linux.git && cd mbp115-linux
-./setup.sh
+./setup.sh --gui     # or ./setup.sh in the terminal
 ```
 
+`--gui` opens **MacBook Pro Setup**: a welcome page with what changes, a check of the Mac, every choice up front with checkboxes (steps, theme extras, Dock, single changes, keyboard mode with the full list of shortcuts), a summary, then the run in a terminal (your password goes only there) with its progress; after the reboot it continues by itself. Afterwards it stays in the app grid and opens on Manage: updates, run a step again, remove a step, switch single changes.
+
+What each step and change does: [docs/HELP.md](docs/HELP.md).
+
 Each step asks before it runs. `--status` and `--dry-run` change nothing and need no password; more options: `--only a,b`, `--skip a,b`, `--yes` (never reboots by itself).
+First the steps that need you (questions, GNOME's extension dialogs, about 15 minutes), then the kernel build on its own, then what needs the reboot. More options: `--answers FILE` (answers chosen beforehand), `--list` (state as a table), `--remove STEP`, `--stop` (stop after the current step); only one run at a time, and the Mac does not fall asleep meanwhile.
 
 | Step | Content | Then |
 |---|---|---|
 | `base` | boot parameters, Wi-Fi/USB/sleep fixes, camera, ISO keyboard, NMI watchdog off (saves battery), sleep guard, kernel update watcher | – |
-| `kernel` | patched Ubuntu kernel (`…-mbp`) | reboot |
-| `mbpfan` | fan control | – |
-| `prochot` | SMC CPU-brake watcher | – |
 | `touchpad` | trackpad library, three-finger drag | log out |
 | `panel` | top-bar menu; F3/F4 as Mission Control and Launchpad; notifications no longer turn on the locked screen; a warning when a disk is pulled out without ejecting, like macOS; keyboard light off after 10 s without input (adjustable) | log out |
 | `keys` ° | Mac keyboard via keyd, GNOME shortcuts | – |
@@ -80,7 +82,10 @@ Each step asks before it runs. `--status` and `--dry-run` change nothing and nee
 | `login` ° | boot logo with progress bar (Plymouth), login screen with your desktop picture, avatar and password field like the lock screen (GDM) | reboot |
 | `spotlight` ° | Spotlight Search (⌘Space, F4) | log out |
 | `mail` ° | Thunderbird like Apple's Mail (macOS 26 look, also the compose window, contacts, calendar and the dock icon): grey sidebar, plain message list with blue unread dots, toolbar in capsules, traffic-light window buttons, Mail-like toolbar icons, quick actions on hover, ⌫ deletes in the message list, pinch zooms the message (zoom level shown, a click resets it), conversations, contact pictures and two-line previews (small kit add-on, turned on once in Thunderbird), light and dark; close Thunderbird first | – |
+| `mbpfan` | fan control | – |
+| `prochot` | SMC CPU-brake watcher | – |
 | `igpu` ° | boot on the Intel GPU; GPU clock floor for smooth scrolling | reboot |
+| `kernel` | patched Ubuntu kernel (`…-mbp`) | reboot |
 | `dgpu-off` ° | Radeon off at boot | – |
 | `lookfeel` ° | saved look & feel profile (skipped until `tools/lookfeel/profile/` exists) | log out |
 | `check` | system check | – |
@@ -91,6 +96,7 @@ Each step asks before it runs. `--status` and `--dry-run` change nothing and nee
 
 | Command | Purpose |
 |---|---|
+| `./setup.sh --gui` | MacBook Pro Setup: set up, update, change, remove (also in the app grid) |
 | `mbp115-check` | system check; `--sleep` / `--hibernate` test sleep and wake-up |
 | `sudo mbp115-gpu status\|on\|off` | Radeon power |
 | `sudo mbp115-gpu igpu\|dgpu` | boot GPU (next reboot) |

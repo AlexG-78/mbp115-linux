@@ -9,13 +9,15 @@
 #   ./setup.sh --dry-run       show what would run, change nothing (no password needed)
 #   ./setup.sh --only kernel,touchpad    run only these steps
 #   ./setup.sh --skip igpu,dgpu-off      skip these steps
+#   ./setup.sh --answers FILE  take the answers from FILE (what MacBook Pro Setup writes, ~/.config/mbp115/setup.conf)
+#   ./setup.sh --gui           open MacBook Pro Setup, the app for all of this
+#   ./setup.sh --list          the state of every step, tab separated (for the app; no password)
+#   ./setup.sh --remove STEP   remove what a step installed (where the step can be removed)
+#   ./setup.sh --stop          a running setup.sh stops after its current step
 #
-# Steps (in order):
+# Steps (in order: first the ones that need you, then the long kernel build, then what needs the reboot):
 #   base      boot parameters, Wi-Fi/USB/sleep fixes, FaceTime camera (DKMS), sleep guard, build tools,
 #             kernel update watcher (mbp115-kernel: notifies, builds only when you click/confirm)
-#   kernel    build + install the patched kernel (exact Ubuntu kernel + patches/), ~1-1.5 h, then reboot
-#   mbpfan    fan control that understands the Linux >= 7.3 applesmc interface
-#   prochot   watcher that stops the SMC from pinning the CPU to 800 MHz
 #   touchpad  macOS-like pointer curve, scroll factor, 3-finger drag (log out/in afterwards)
 #   panel     top-bar menu: sensors, fans, Radeon, brightness, kernel updates; settings window (log out/in)
 #   keys      Mac keyboard via keyd (⌘C/⌘V, ⌃ as Control) and shortcuts (⇧⌘3/4/5, ⌘Space, ⌃⌘Q); lists them, always asks  [optional]
@@ -23,21 +25,26 @@
 #   login     Mac-like boot logo (Plymouth) and login screen picture (GDM); lists it and always asks  [optional]
 #   spotlight Spotlight Search on ⌘Space, its app view on F4; lists it and always asks  [optional]
 #   mail      Thunderbird like Apple's Mail: look, toolbar, sidebar; lists it and always asks  [optional]
+#   mbpfan    fan control that understands the Linux >= 7.3 applesmc interface
+#   prochot   watcher that stops the SMC from pinning the CPU to 800 MHz
 #   igpu      desktop on the Intel GPU like macOS (firmware switch), then reboot          [optional]
+#   kernel    build + install the patched kernel (exact Ubuntu kernel + patches/), ~1-1.5 h, then reboot
 #   dgpu-off  keep the Radeon powered off unless needed (games, external displays)       [optional]
 #   lookfeel  apply the look & feel profile in tools/lookfeel/profile/ if present         [optional]
 #   check     full system check (tools/mbp115-check)
 #
-# Up to two reboots and one logout are needed. setup.sh remembers where it stopped and opens itself
+# Up to two reboots and one log-out of the desktop are needed. setup.sh remembers where it stopped and opens itself
 # in a terminal again after the next login. Log: ~/.local/state/mbp115/setup.log
 set -uo pipefail
 KIT=$(cd "$(dirname "$0")" && pwd)
 STATE=/var/lib/mbp115/setup
 AUTOSTART=$HOME/.config/autostart/mbp115-setup.desktop
 RESUMER=$HOME/.local/share/mbp115/resume-setup.sh
-STEPS=(base kernel mbpfan prochot touchpad panel keys theme login spotlight mail igpu dgpu-off lookfeel check)
+# part 1 needs you (questions, GNOME's extension dialogs), part 2 runs alone (the kernel build last), part 3 after the reboot
+STEPS=(base touchpad panel keys theme login spotlight mail mbpfan prochot igpu kernel dgpu-off lookfeel check)
 
-YES=no DRY=no STATUS=no ONLY="" SKIP="" RESUMED=no
+ARGV=("$@")
+YES=no DRY=no STATUS=no ONLY="" SKIP="" RESUMED=no LIST=no GUI=no STOP=no REMOVE="" ANSWERS_FILE=""
 while [ $# -gt 0 ]; do
     case $1 in
         --yes|-y) YES=yes ;;
@@ -46,7 +53,12 @@ while [ $# -gt 0 ]; do
         --only) ONLY=${2:?}; shift ;;
         --skip) SKIP=${2:?}; shift ;;
         --resume) RESUMED=yes ;;       # started by the autostart entry after a reboot/logout
-        -h|--help) sed -n '2,30p' "$0"; exit 0 ;;
+        --answers) ANSWERS_FILE=${2:?}; shift ;;
+        --list) LIST=yes ;;
+        --gui) GUI=yes ;;
+        --stop) STOP=yes ;;
+        --remove) REMOVE=${2:?}; shift ;;
+        -h|--help) sed -n '2,/^set -/{/^#/p}' "$0"; exit 0 ;;
         *) echo "Unknown option: $1 (see --help)"; exit 2 ;;
     esac
     shift
@@ -206,7 +218,9 @@ kernel_run() {
     if grep -q 'Nothing to apply' "$out"; then rm -f "$out"; mark "kernel-stock-ok-$v"; note "Stock kernel $v already contains all fixes."; return 0; fi
     rm -f "$out"; [ "$rc" -eq 0 ] || return 1
     sudo KVER="$v" bash "$KIT/ubuntu/build-kernel-mbp115.sh" install || return 1
-    ask "Delete the kernel build tree now (frees ~10-15 GB; the .debs are kept)?" y && bash "$KIT/tools/mbp115-cleanup.sh" --apply
+    local c; c=$(ans kernel.cleanup)
+    if [ -n "$c" ]; then [ "$c" = yes ]; else ask "Delete the kernel build tree now (frees ~10-15 GB; the .debs are kept)?" y; fi \
+        && bash "$KIT/tools/mbp115-cleanup.sh" --apply
     return 0
 }
 
@@ -280,7 +294,10 @@ theme_run() {   # same contract as keys: the installer lists everything and asks
 
 login_state() { bash "$KIT/tools/login/install.sh" status && echo "done" || echo "todo (optional, asks first)"; }
 login_run() {   # same contract as keys: the installer lists everything and asks itself; 3 = declined
-    bash "$KIT/tools/login/install.sh"; local rc=$?
+    local a=()
+    [ -z "$(ans login.logo)" ] || a+=(--logo "$(ans login.logo)")
+    [ -z "$(ans login.wallpaper)" ] || a+=(--wallpaper "$(ans login.wallpaper)")
+    bash "$KIT/tools/login/install.sh" install "${a[@]}"; local rc=$?
     [ $rc -eq 3 ] && { note "login: not changed"; return 0; }
     return $rc
 }
@@ -369,13 +386,123 @@ print_status() {
     done
 }
 
+# --- answers file (--answers), run status for MacBook Pro Setup, --list, --remove, the app's launcher -------------
+ANSWERS=""
+declare -A ANS=()
+ans() { printf '%s' "${ANS[$1]:-}"; }
+load_answers() {   # key=value lines, read without sourcing; unknown keys warn, wrong values stop (exit 2)
+    local f=$1 line k v s n=0 bad=0
+    [ -r "$f" ] || { echo "Answers file not readable: $f"; exit 2; }
+    while IFS= read -r line || [ -n "$line" ]; do
+        n=$((n+1)); line=${line%%#*}; [[ $line =~ ^[[:space:]]*$ ]] && continue
+        [[ $line =~ ^[[:space:]]*([a-z.]+)[[:space:]]*=[[:space:]]*(.*[^[:space:]])?[[:space:]]*$ ]] \
+            || { echo "$f:$n: not key=value: $line"; bad=1; continue; }
+        k=${BASH_REMATCH[1]} v=${BASH_REMATCH[2]}
+        case $k in
+            version) [ "$v" = 1 ] || { echo "$f:$n: version $v is not supported (1)"; bad=1; } ;;
+            steps) for s in ${v//,/ }; do [[ " ${STEPS[*]} " == *" $s "* ]] || { echo "$f:$n: unknown step $s"; bad=1; }; done ;;
+            kernel.cleanup|theme.inter|theme.lamp|theme.blur|lookfeel.monitors)
+                [[ $v =~ ^(yes|no)$ ]] || { echo "$f:$n: $k must be yes or no"; bad=1; } ;;
+            keys.mode) [[ $v =~ ^(keyd|gnome)$ ]] || { echo "$f:$n: keys.mode must be keyd or gnome"; bad=1; } ;;
+            login.logo|login.wallpaper) [ -z "$v" ] || [ -r "$v" ] || { echo "$f:$n: $k: file not found: $v"; bad=1; } ;;
+            *) echo "$f:$n: unknown key $k (ignored)"; continue ;;
+        esac
+        ANS[$k]=$v
+    done < "$f"
+    [ "${ANS[version]:-}" = 1 ] || { echo "$f: version=1 is missing"; bad=1; }
+    [ $bad -eq 0 ] || exit 2
+    ANSWERS=$(readlink -f "$f"); export MBP115_ANSWERS=$ANSWERS   # the steps' installers read their answers too
+    # the steps the user chose; --only on the command line wins; an empty list means none
+    [ -n "$ONLY" ] || { [ -v 'ANS[steps]' ] && ONLY=${ANS[steps]:-none}; }
+}
+
+STATEDIR=${XDG_STATE_HOME:-$HOME/.local/state}/mbp115
+RUNF=$STATEDIR/setup-run STOPF=$STATEDIR/setup-stop
+declare -A RUN=()
+run_status() {   # run_status key=value ...: the file MacBook Pro Setup watches, replaced atomically
+    local kv tmp
+    for kv; do RUN[${kv%%=*}]=${kv#*=}; done
+    RUN[changed]=$(date +%s)
+    mkdir -p "$STATEDIR" && tmp=$(mktemp "$RUNF.XXXXXX") || return 0
+    for kv in pid started changed phase step 'done' failed skipped waiting log; do printf '%s=%s\n' "$kv" "${RUN[$kv]:-}"; done > "$tmp" \
+        && mv -f "$tmp" "$RUNF"
+}
+running_pid() {   # the pid of a setup.sh run that is still going
+    local p; p=$(sed -n 's/^pid=//p' "$RUNF" 2>/dev/null)
+    [ -n "$p" ] && [ -d "/proc/$p" ] && grep -qsE '^phase=(running|stopping)$' "$RUNF" && echo "$p"
+}
+
+meta() {   # meta <step> -> part sudo after minutes needs (part 1 = needs you, 2 = runs alone, 3 = after the reboot)
+    case $1 in
+        base) echo "1 yes reboot 5 -" ;;           touchpad|panel|keys) echo "1 yes logout 1 -" ;;
+        theme) echo "1 yes - 5 -" ;;               login) echo "1 yes reboot 2 -" ;;
+        spotlight) echo "1 yes - 1 -" ;;           mail) echo "1 no - 1 -" ;;
+        mbpfan) echo "2 yes - 2 -" ;;              prochot) echo "2 yes - 1 -" ;;
+        igpu) echo "2 yes reboot 1 -" ;;           kernel) echo "2 yes reboot 75 base" ;;
+        dgpu-off) echo "3 yes - 1 igpu,kernel" ;;  lookfeel) echo "3 yes - 3 -" ;;
+        check) echo "3 no - 1 -" ;;
+    esac
+}
+battery_percent() {   # like GNOME (charge_now of charge_full), not the kernel's capacity (of the design capacity)
+    local d=/sys/class/power_supply/BAT0 n f
+    n=$(cat "$d/charge_now" 2>/dev/null) f=$(cat "$d/charge_full" 2>/dev/null)
+    if [ -n "$n" ] && [ "${f:-0}" -gt 0 ]; then echo $((n * 100 / f)); else cat "$d/capacity" 2>/dev/null; fi
+}
+print_list() {   # TSV for the app; no sudo, no log
+    local s st first rest p su af mi ne ac
+    # shellcheck disable=SC1091
+    . /etc/os-release
+    case $(cat /sys/class/power_supply/ADP1/online 2>/dev/null) in 1) ac=yes ;; 0) ac=no ;; *) ac=unknown ;; esac
+    printf '#mbp115-list\t1\n#model\t%s\n#ubuntu\t%s\n#free_gb\t%s\n#ac\t%s\n#battery\t%s\n#gnome\t%s\n#kit\t%s\n#running\t%s\n' \
+        "$(cat /sys/class/dmi/id/product_name 2>/dev/null)" "$VERSION_ID" "$(df -BG --output=avail "$HOME" | tail -1 | tr -dc 0-9)" \
+        "$ac" "$(battery_percent)" "$([[ ${XDG_CURRENT_DESKTOP:-} == *GNOME* ]] && echo yes || echo no)" "$KIT" "$(running_pid)"
+    printf 'step\tpart\tstate\tdetail\tsudo\tafter\tminutes\tneeds\n'
+    for s in "${STEPS[@]}"; do
+        st=$(state_of "$s"); first=${st%% *}; rest=${st#"$first"}; rest=${rest# }; rest=${rest#(}; rest=${rest%)}
+        read -r p su af mi ne <<<"$(meta "$s")"
+        printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$s" "$p" "$first" "${rest:--}" "$su" "$af" "$mi" "$ne"
+    done
+}
+
+remove_step() {   # 0 removed, 3 not possible from here, 2 unknown
+    case $1 in
+        touchpad) { fetched input "$TOUCH_REV" || fetch input "$TOUCH_REPO" "$TOUCH_REV"; } && bash "$KIT/tools/input/install.sh" remove ;;
+        spotlight) { fetched spotlight "$SPOT_REV" || fetch spotlight "$SPOT_REPO" "$SPOT_REV"; } && bash "$KIT/tools/spotlight/install.sh" remove ;;
+        panel|keys|theme|login|mail) bash "$KIT/tools/$1/install.sh" remove ;;
+        dgpu-off) sudo /usr/local/sbin/mbp115-gpu auto-off off ;;
+        igpu) echo "To start on the Radeon again: MacBook Pro Control > Settings > Graphics > Startup GPU (or: sudo mbp115-gpu dgpu, then restart)."
+              return 3 ;;
+        base|kernel|mbpfan|prochot|lookfeel|check) echo "$1 cannot be removed from setup.sh; see the README, section Uninstall."; return 3 ;;
+        *) echo "Unknown step: $1 (steps: ${STEPS[*]})"; return 2 ;;
+    esac
+}
+CONF=${XDG_CONFIG_HOME:-$HOME/.config}/mbp115/setup.conf
+unchoose() {   # a removed step leaves the app's answers, so the next run does not set it up again
+    [ -f "$CONF" ] || return 0
+    sed -i -E "/^[[:space:]]*steps[[:space:]]*=/ { s/([=,])$1(,|$)/\1/; s/,,/,/g; s/=,/=/; s/,$// }" "$CONF"
+}
+
+APP_ID=io.github.alexg78.mbp115.Setup
+install_launcher() {   # MacBook Pro Setup in the app grid (for this user), once the app is in the kit
+    [ -f "$KIT/tools/setup/main.js" ] || return 0
+    local d=${XDG_DATA_HOME:-$HOME/.local/share} want
+    want=$(printf '[Desktop Entry]\nType=Application\nName=MacBook Pro Setup\nComment=Set up the MacBook Pro kit and change it later\nExec="%s" --gui\nIcon=%s\nTerminal=false\nCategories=System;Settings;\nStartupNotify=true\nX-Mbp115=setup' \
+        "$KIT/setup.sh" "$APP_ID")
+    [ "$(cat "$d/applications/$APP_ID.desktop" 2>/dev/null)" = "$want" ] \
+        || { mkdir -p "$d/applications" && printf '%s\n' "$want" > "$d/applications/$APP_ID.desktop"; }
+    [ ! -f "$KIT/tools/setup/icon.svg" ] || cmp -s "$KIT/tools/setup/icon.svg" "$d/icons/hicolor/scalable/apps/$APP_ID.svg" \
+        || install -Dm644 "$KIT/tools/setup/icon.svg" "$d/icons/hicolor/scalable/apps/$APP_ID.svg"
+}
+
 # ---------------------------------------------------------------------------------------------------
 install_resume() {   # re-open setup.sh in a terminal after the next login
     mkdir -p "${RESUMER%/*}" "${AUTOSTART%/*}"
+    local resans=""; [ -z "$ANSWERS" ] || resans=" --answers '$ANSWERS'"   # the app's answers, so nothing is asked twice
     cat > "$RESUMER" <<EOF
 #!/bin/bash
-# written by setup.sh: continue the MacBook setup after a reboot/logout
-cmd="'$KIT/setup.sh' --resume; echo; read -r -p 'Press Enter to close' _"
+# written by setup.sh: continue the MacBook setup after a reboot/logout, in MacBook Pro Setup when it can open
+'$KIT/setup.sh' --gui --resume 2>/dev/null && exit 0
+cmd="'$KIT/setup.sh' --resume$resans; echo; read -r -p 'Press Enter to close' _"
 for t in ptyxis gnome-terminal kgx xterm; do
     command -v "\$t" >/dev/null || continue
     case \$t in xterm) exec xterm -e bash -c "\$cmd" ;; *) exec "\$t" -- bash -c "\$cmd" ;; esac
@@ -395,41 +522,80 @@ EOF
 remove_resume() { rm -f "$AUTOSTART" "$RESUMER"; }
 
 # ---------------------------------------------------------------------------------------------------
-if [ "$STATUS" = yes ]; then print_status; exit 0; fi
+# shellcheck source=/dev/null
+[ -z "${MBP115_SETUP_TEST:-}" ] || . "$MBP115_SETUP_TEST"   # tests only: stub steps and sudo (tools/setup/test/setup-test.sh)
 
+if [ "$STATUS" = yes ]; then print_status; exit 0; fi
+if [ "$LIST" = yes ]; then print_list; exit 0; fi
+if [ "$STOP" = yes ]; then
+    mkdir -p "$STATEDIR" && touch "$STOPF"
+    if [ -n "$(running_pid)" ]; then echo "setup.sh stops after its current step."; else echo "No setup.sh is running."; fi
+    exit 0
+fi
+if [ "$GUI" = yes ]; then
+    install_launcher
+    [ -f "$KIT/tools/setup/main.js" ] || { echo "MacBook Pro Setup is not in this kit ($KIT/tools/setup)."; exit 1; }
+    [ -n "${WAYLAND_DISPLAY:-}${DISPLAY:-}" ] && command -v gjs >/dev/null \
+        || { echo "No graphical session: run ./setup.sh in a terminal instead."; exit 1; }
+    a=(); [ "$RESUMED" = yes ] && a=(--resume)
+    exec gjs -m "$KIT/tools/setup/main.js" "${a[@]}"
+fi
+[ -z "$ANSWERS_FILE" ] || load_answers "$ANSWERS_FILE"
+if [ -n "$REMOVE" ]; then
+    remove_step "$REMOVE"; rc=$?
+    [ $rc -ne 0 ] || { unchoose "$REMOVE"; echo "$c_ok $REMOVE removed."; }
+    exit $rc
+fi
+
+# a real run: the Mac does not fall asleep meanwhile (logind inhibitor), and only one run at a time
+if [ "$DRY" != yes ] && [ -z "${MBP115_INHIBITED:-}" ] && systemd-inhibit --what=sleep:idle --mode=block true 2>/dev/null; then
+    export MBP115_INHIBITED=1
+    exec systemd-inhibit --what=sleep:idle --who="MacBook Pro Setup" --why="Setting up the MacBook (setup.sh)" --mode=block \
+        "$KIT/setup.sh" "${ARGV[@]}"
+fi
 if [ "$DRY" != yes ]; then
     mkdir -p "${LOG%/*}"
     [ -e "$HOME/mbp115-setup.log" ] && [ ! -e "$LOG" ] && mv "$HOME/mbp115-setup.log" "$LOG"   # older kits logged into ~
     exec > >(tee -a "$LOG") 2>&1
+    exec 9>"${XDG_RUNTIME_DIR:-/tmp}/mbp115-setup.lock"
+    flock -n 9 || { echo "setup.sh is already running (in another terminal or in MacBook Pro Setup)."; exit 5; }
+    rm -f "$STOPF"
+    run_status pid=$$ started="$(date +%s)" phase=running step= done= failed= skipped= waiting= log="$LOG"
+    trap 'run_status phase=stopped step=; exit 130' INT TERM HUP
+    install_launcher
+    export MBP115_UI_WAIT=${MBP115_UI_WAIT:-300}   # GNOME's extension dialogs: 5 minutes to click (mbp115-ui waits 60 s alone)
 fi
-echo "=== setup.sh $(date '+%F %T')  kit $KIT$([ "$RESUMED" = yes ] && echo '  (resumed after reboot/logout)')"
+echo "=== setup.sh $(date '+%F %T')  kit $KIT$([ "$RESUMED" = yes ] && echo '  (resumed after reboot/logout)')$([ -n "$ANSWERS" ] && echo "  answers $ANSWERS")"
 # shellcheck disable=SC1091
 . /etc/os-release
 model=$(cat /sys/class/dmi/id/product_name 2>/dev/null)
 say "Preflight"
 note "Machine: $model, Ubuntu $VERSION_ID, kernel $k"
 if [ "$model" != MacBookPro11,5 ]; then
-    note "$c_bad This kit is written and tested for the MacBookPro11,5 only."
-    ask "Continue anyway (at your own risk)?" n || exit 1
+    note "$c_bad This kit is written and tested for the MacBookPro11,5 only. Other MacBooks may work, untested."
+    ask "Continue anyway (at your own risk)?" n || { run_status phase=stopped; exit 1; }
 fi
 case $VERSION_ID in
     26.10) ;;
     24.04) note "Upgrade first: sudo bash upgrade/1-prepare-2404.sh, reboot, sudo do-release-upgrade (to 26.04),"
-           note "then sudo bash upgrade/2-after-2604.sh, sudo do-release-upgrade (to 26.10), then run setup.sh again."; exit 1 ;;
-    26.04) note "Upgrade first: sudo bash upgrade/2-after-2604.sh, sudo do-release-upgrade (to 26.10), then run setup.sh again."; exit 1 ;;
-    *) note "$c_bad Ubuntu $VERSION_ID is not supported (needs 26.10)."; exit 1 ;;
+           note "then sudo bash upgrade/2-after-2604.sh, sudo do-release-upgrade (to 26.10), then run setup.sh again."; run_status phase=failed; exit 1 ;;
+    26.04) note "Upgrade first: sudo bash upgrade/2-after-2604.sh, sudo do-release-upgrade (to 26.10), then run setup.sh again."; run_status phase=failed; exit 1 ;;
+    *) note "$c_bad Ubuntu $VERSION_ID is not supported (needs 26.10)."; run_status phase=failed; exit 1 ;;
 esac
 [ "${XDG_CURRENT_DESKTOP:-}" = "ubuntu:GNOME" ] || [[ ${XDG_CURRENT_DESKTOP:-} == *GNOME* ]] \
     || note "Not running inside a GNOME session: the touchpad and look & feel steps will be skipped."
 # a dry run needs no password and writes no log
 if [ "$DRY" = yes ]; then print_status; echo; echo "Dry run: nothing changed."; exit 0; fi
-sudo -v || exit 1
-( while kill -0 $$ 2>/dev/null; do sudo -n true; sleep 50; done ) 2>/dev/null &
+run_status waiting=sudo
+sudo -v || { run_status phase=failed waiting=; exit 1; }
+run_status waiting=
+( while kill -0 $$ 2>/dev/null; do sudo -n true; sleep 50; done ) 2>/dev/null 9>&- &
 
 print_status
 
-need_reboot=no need_logout=no failed=()
+need_reboot=no need_logout=no stopped=no failed=() ok=() skipped=()
 for s in "${STEPS[@]}"; do
+    if [ -e "$STOPF" ]; then rm -f "$STOPF"; stopped=yes; break; fi   # setup.sh --stop (the app's "Stop ...")
     wanted "$s" || continue
     [ "$s" = check ] && continue
     st=$(state_of "$s")
@@ -442,40 +608,54 @@ for s in "${STEPS[@]}"; do
     if [ "$s" = dgpu-off ] && [ "$need_reboot" = yes ]; then continue; fi
     if [[ $s == touchpad || $s == panel || $s == keys || $s == theme || $s == spotlight || $s == lookfeel ]] && [[ ${XDG_CURRENT_DESKTOP:-} != *GNOME* ]]; then continue; fi
     say "$s - $(describe "$s")"
-    # every change to the system is confirmed first; keys/theme/login/spotlight/mail list their changes and ask themselves
+    # every change to the system is confirmed first; keys/theme/login/spotlight/mail list their changes and ask themselves;
+    # with --answers the user chose the steps in the app already
     case $s in keys|theme|login|spotlight|mail) ;;
-        *) ask "$([[ $st == update* ]] && echo Update || echo Do) this step?" "$([ "$s" = lookfeel ] && echo n || echo y)" \
-               || { note "skipped"; continue; } ;;
+        *) [ -n "$ANSWERS" ] || ask "$([[ $st == update* ]] && echo Update || echo Do) this step?" "$([ "$s" = lookfeel ] && echo n || echo y)" \
+               || { note "skipped"; skipped+=("$s"); run_status skipped="${skipped[*]}"; continue; } ;;
     esac
     f=${s//-/_}_run
+    run_status step="$s"
     apt_wait
     if "$f"; then
         st=$(state_of "$s")
         case $st in pending-reboot*) need_reboot=yes ;; pending-logout*) need_logout=yes ;; esac
         note "$c_ok $s: ${st}"
+        ok+=("$s"); run_status done="${ok[*]}"
     else
-        failed+=("$s"); note "$c_bad $s failed - see the output above and ${LOG/#"$HOME"/\~}"
+        failed+=("$s"); run_status failed="${failed[*]}"
+        note "$c_bad $s failed - see the output above and ${LOG/#"$HOME"/\~}"
         [ "$s" = base ] || [ "$s" = kernel ] && break     # later steps depend on these
     fi
 done
+run_status step=
 
 print_status
 if [ ${#failed[@]} -gt 0 ]; then
+    run_status phase=failed
     echo; echo "$c_bad Failed: ${failed[*]}. Fix the cause and run ./setup.sh again (it continues where it stopped)."
     exit 1
 fi
+if [ "$stopped" = yes ]; then
+    run_status phase=stopped
+    echo; echo "$c_wait Stopped on request. Run ./setup.sh again (or MacBook Pro Setup) to continue where it stopped."
+    exit 0
+fi
 if [ "$need_reboot" = yes ] || [ "$need_logout" = yes ]; then
     install_resume
-    d=y; [ "$YES" = yes ] && d=n   # --yes confirms the steps, never a reboot or log-out
+    d=y; [ "$YES" = yes ] && d=n   # --yes confirms the steps, never a reboot or log-out; with --answers the app asks
     if [ "$need_reboot" = yes ]; then
+        run_status phase=reboot
         echo; echo "$c_wait A reboot is needed. setup.sh opens itself again after the next login."
-        ask "Reboot now?" $d && { sleep 2; sudo systemctl reboot; }
+        if [ -z "$ANSWERS" ] && ask "Reboot now?" $d; then sleep 2; sudo systemctl reboot; fi
     else
-        echo; echo "$c_wait Log out and back in (touchpad library). setup.sh opens itself again after the next login."
-        ask "Log out now?" $d && gnome-session-quit --logout --no-prompt
+        run_status phase=logout
+        echo; echo "$c_wait Log out of the desktop and back in (desktop session, not an online account): new extensions load at login."
+        if [ -z "$ANSWERS" ] && ask "Log out of the desktop now?" $d; then gnome-session-quit --logout --no-prompt; fi
     fi
     exit 0
 fi
 remove_resume
-if wanted check; then say "check - $(describe check)"; check_run; fi
+if wanted check; then run_status step=check; say "check - $(describe check)"; check_run; fi
+run_status step= phase=done
 echo; echo "$c_ok Setup complete. Re-run ./setup.sh any time: after kernel updates it rebuilds what is needed."

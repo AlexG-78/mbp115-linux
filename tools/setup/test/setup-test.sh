@@ -1,0 +1,108 @@
+#!/bin/bash
+# setup-test.sh - sandbox test for setup.sh's runner: --list, --answers, the status file MacBook Pro Setup watches,
+# --stop, the lock, --remove and the launcher. The steps and sudo are stubs (MBP115_SETUP_TEST); HOME and every XDG dir
+# are temp dirs. Runs on the MacBookPro11,5 with Ubuntu 26.10 (setup.sh's preflight reads the real model and release).
+#   bash tools/setup/test/setup-test.sh
+set -uo pipefail
+KIT=$(cd "$(dirname "$0")/../../.." && pwd)
+T=$(mktemp -d /tmp/mbpst.XXXXXX); trap 'rm -rf "$T"' EXIT
+n=0 bad=0
+t() { n=$((n+1)); if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "FAIL $1: got '$2', want '$3'"; bad=$((bad+1)); fi; }
+
+cat > "$T/stubs.sh" <<'EOF'
+# every step's state comes from $T/state-<step> (default todo), its run appends to $T/ran and fails if $T/fail-<step> exists
+for _s in "${STEPS[@]}"; do
+    eval "${_s//-/_}_state() { cat \"\$TT/state-$_s\" 2>/dev/null || echo todo; }"
+    eval "${_s//-/_}_run() { echo $_s >> \"\$TT/ran\"; [ ! -e \"\$TT/after-$_s\" ] || cp \"\$TT/after-$_s\" \"\$TT/state-$_s\"; [ ! -e \"\$TT/stop-in-$_s\" ] || touch \"\$STOPF\"; [ ! -e \"\$TT/fail-$_s\" ]; }"
+done
+check_run() { echo check >> "$TT/ran"; }
+sudo() { case $1 in -v|-n) return 0 ;; *) echo "sudo $*" >> "$TT/sudo"; return 0 ;; esac; }
+[ -z "${TEST_REMOVE_OK:-}" ] || remove_step() { echo "removed $1"; return 0; }
+EOF
+export TT=$T MBP115_SETUP_TEST=$T/stubs.sh MBP115_INHIBITED=1 HOME=$T/home XDG_CONFIG_HOME=$T/home/.config \
+    XDG_STATE_HOME=$T/home/.local/state XDG_DATA_HOME=$T/home/.local/share XDG_RUNTIME_DIR=$T/run XDG_CURRENT_DESKTOP=ubuntu:GNOME
+mkdir -p "$HOME" "$XDG_RUNTIME_DIR"
+S=$KIT/setup.sh RUNF=$XDG_STATE_HOME/mbp115/setup-run CONF=$XDG_CONFIG_HOME/mbp115/setup.conf
+st() { sed -n "s/^$1=//p" "$RUNF"; }
+reset() { rm -f "$T"/state-* "$T"/after-* "$T"/fail-* "$T"/stop-in-* "$T/ran" "$T/sudo" "$RUNF"; }
+answers() { mkdir -p "${CONF%/*}"; printf '%s\n' "$@" > "$CONF"; }
+ran() { tr '\n' ' ' < "$T/ran" 2>/dev/null | sed 's/ $//'; }
+
+# --list: header, one row per step in the new order, 8 columns
+out=$("$S" --list)
+t "list: format line" "$(head -1 <<<"$out")" $'#mbp115-list\t1'
+t "list: column header" "$(grep -m1 '^step' <<<"$out")" $'step\tpart\tstate\tdetail\tsudo\tafter\tminutes\tneeds'
+t "list: step order" "$(grep -v '^#' <<<"$out" | tail -n +2 | cut -f1 | tr '\n' ' ')" "base touchpad panel keys theme login spotlight mail mbpfan prochot igpu kernel dgpu-off lookfeel check "
+t "list: 8 columns everywhere" "$(grep -v '^#' <<<"$out" | awk -F'\t' 'NF!=8' | wc -l)" 0
+echo "pending-reboot (installed 7.3.0-10-mbp, running 7.3.0-9-generic)" > "$T/state-kernel"
+t "list: state and detail split" "$("$S" --list | awk -F'\t' '$1=="kernel"{print $3"|"$4"|"$2"|"$6"|"$7}')" "pending-reboot|installed 7.3.0-10-mbp, running 7.3.0-9-generic|2|reboot|75"
+reset
+
+# answers file: checked before anything runs
+answers 'steps=base'; "$S" --answers "$CONF" --dry-run >/dev/null 2>&1; t "answers: version missing stops" $? 2
+answers 'version=1' 'theme.blur=maybe'; "$S" --answers "$CONF" --dry-run >/dev/null 2>&1; t "answers: wrong value stops" $? 2
+answers 'version=1' 'steps=base,nonsense'; "$S" --answers "$CONF" --dry-run >/dev/null 2>&1; t "answers: unknown step stops" $? 2
+answers 'version=1' 'colour=red' 'steps=base'; out=$("$S" --answers "$CONF" --dry-run 2>&1); t "answers: unknown key only warns" "$(grep -c 'unknown key colour' <<<"$out")" 1
+
+# a run with answers: only the chosen steps, in order, no questions, status file follows
+reset; answers 'version=1' 'steps=base,theme,kernel,check' '# a comment' 'kernel.cleanup=no'
+out=$("$S" --answers "$CONF" </dev/null 2>&1); rc=$?
+t "run: exit 0" $rc 0
+t "run: chosen steps in order, check last" "$(ran)" "base theme kernel check"
+t "run: no step questions" "$(grep -c 'this step?' <<<"$out")" 0
+t "run: phase done" "$(st phase)" 'done'
+t "run: done list" "$(st 'done')" "base theme kernel"
+t "run: pid of the run" "$([ -n "$(st pid)" ] && echo set)" set
+t "run: log path" "$(st log)" "$XDG_STATE_HOME/mbp115/setup.log"
+t "run: log written" "$(grep -c 'answers' "$XDG_STATE_HOME/mbp115/setup.log")" 1
+
+# a step that needs a reboot: phase reboot, the autostart continues with the same answers, nothing reboots by itself
+reset; echo "pending-reboot" > "$T/after-base"
+"$S" --answers "$CONF" </dev/null >/dev/null 2>&1
+t "reboot: phase" "$(st phase)" reboot
+t "reboot: no reboot by itself" "$(grep -c reboot "$T/sudo" 2>/dev/null || echo 0)" 0
+t "reboot: resume opens the app first" "$(grep -c -- '--gui --resume' "$HOME/.local/share/mbp115/resume-setup.sh")" 1
+t "reboot: resume keeps the answers" "$(grep -c -- "--answers '$CONF'" "$HOME/.local/share/mbp115/resume-setup.sh")" 1
+t "reboot: check waits for the reboot" "$(ran)" "base theme kernel"
+
+# failures: a failed theme is listed and the rest goes on; a failed base stops everything
+reset; touch "$T/fail-theme"; "$S" --answers "$CONF" </dev/null >/dev/null 2>&1; rc=$?
+t "fail: exit 1" $rc 1
+t "fail: phase failed" "$(st phase)" failed
+t "fail: failed list" "$(st failed)" theme
+t "fail: later steps still ran" "$(ran)" "base theme kernel"
+reset; touch "$T/fail-base"; "$S" --answers "$CONF" </dev/null >/dev/null 2>&1
+t "fail: base stops the run" "$(ran)" base
+
+# --stop: the run ends after the current step
+reset; touch "$T/stop-in-base"; "$S" --answers "$CONF" </dev/null >/dev/null 2>&1; rc=$?
+t "stop: exit 0" $rc 0
+t "stop: phase stopped" "$(st phase)" stopped
+t "stop: only the current step ran" "$(ran)" base
+t "stop: stop file gone" "$([ -e "$XDG_STATE_HOME/mbp115/setup-stop" ] && echo yes || echo no)" no
+reset; out=$("$S" --stop); t "stop: without a run" "$out" "No setup.sh is running."
+rm -f "$XDG_STATE_HOME/mbp115/setup-stop"
+
+# only one run at a time
+reset; exec 8>"$XDG_RUNTIME_DIR/mbp115-setup.lock"; flock -n 8
+"$S" --answers "$CONF" </dev/null >/dev/null 2>&1; t "lock: second run refused" $? 5
+exec 8>&-
+
+# --remove
+"$S" --remove igpu >/dev/null 2>&1; t "remove: igpu only through the settings" $? 3
+"$S" --remove kernel >/dev/null 2>&1; t "remove: kernel only by hand" $? 3
+"$S" --remove nonsense >/dev/null 2>&1; t "remove: unknown step" $? 2
+answers 'version=1' 'steps=base,mail,check'
+TEST_REMOVE_OK=1 "$S" --remove mail >/dev/null 2>&1; t "remove: ok" $? 0
+t "remove: step taken out of the answers" "$(sed -n 's/^steps=//p' "$CONF")" "base,check"
+answers 'version=1' 'steps=mail,base'; TEST_REMOVE_OK=1 "$S" --remove mail >/dev/null 2>&1
+t "remove: first step taken out" "$(sed -n 's/^steps=//p' "$CONF")" "base"
+
+# the app's launcher, once the app is in the kit
+if [ -f "$KIT/tools/setup/main.js" ]; then
+    d=$XDG_DATA_HOME/applications/io.github.alexg78.mbp115.Setup.desktop
+    t "launcher: written by a run" "$(sed -n 's/^Exec=//p' "$d")" "\"$KIT/setup.sh\" --gui"
+else echo "skip launcher: tools/setup/main.js not there yet"; fi
+
+echo "$n checks, $([ $bad -eq 0 ] && echo "all passed" || echo "$bad failed")"
+[ $bad -eq 0 ]

@@ -26,6 +26,8 @@ B=$HOME/.config/mbp115/theme.backup
 IF=org.gnome.desktop.interface
 [ "$(id -u)" -ne 0 ] || { echo "Run without sudo (the theme is installed for your user)"; exit 1; }
 here=$(cd "$(dirname "$0")" && pwd)
+# shellcheck source=../answer.sh
+. "$here/../answer.sh"
 FOLLOW=$HOME/.local/bin/mbp115-appearance FOLLOW_UNIT=$HOME/.config/systemd/user/mbp115-appearance.service
 
 dark() { [ "$(gsettings get $IF color-scheme)" = "'prefer-dark'" ]; }
@@ -153,12 +155,18 @@ dark menu bar, glass Dock, sharp desktop picture on the lock screen).
 Your current settings are saved first. Each change can be switched off later, one by one: MacBook Pro Control's
 settings, page Changes. Undo everything: bash tools/theme/install.sh remove
 TXT
-    [ -t 0 ] || { echo "Not asking without a terminal - nothing changed."; exit 3; }
-    yes_no "Install the macOS theme?" || { echo "Nothing changed."; exit 3; }
     inter=no lamp=no blur=no
-    yes_no "Also use the Inter font (free look-alike of SF Pro, apt package fonts-inter)?" && inter=yes
-    yes_no "Also install Magic Lamp (minimize animation like macOS; only for Ubuntu Dock, Dhruva has its own)?" && lamp=yes
-    yes_no "Also install Blur my Shell (blurred top bar and overview, best seen on a bright, detailed wallpaper; costs some GPU)?" && blur=yes
+    if answered; then   # chosen in MacBook Pro Setup (setup.sh --answers); a missing key = the question's default
+        inter=$(answer theme.inter) lamp=$(answer theme.lamp) blur=$(answer theme.blur)
+        inter=${inter:-yes} lamp=${lamp:-yes} blur=${blur:-yes}
+        echo "   Extras: Inter $inter, Magic Lamp $lamp, Blur my Shell $blur"
+    else
+        [ -t 0 ] || { echo "Not asking without a terminal - nothing changed."; exit 3; }
+        yes_no "Install the macOS theme?" || { echo "Nothing changed."; exit 3; }
+        yes_no "Also use the Inter font (free look-alike of SF Pro, apt package fonts-inter)?" && inter=yes
+        yes_no "Also install Magic Lamp (minimize animation like macOS; only for Ubuntu Dock, Dhruva has its own)?" && lamp=yes
+        yes_no "Also install Blur my Shell (blurred top bar and overview, best seen on a bright, detailed wallpaper; costs some GPU)?" && blur=yes
+    fi
 
     pkgs=(); for p in sassc libglib2.0-dev-bin libxml2-utils git; do dpkg -s "$p" >/dev/null 2>&1 || pkgs+=("$p"); done
     [ $inter = yes ] && ! dpkg -s fonts-inter >/dev/null 2>&1 && pkgs+=(fonts-inter)

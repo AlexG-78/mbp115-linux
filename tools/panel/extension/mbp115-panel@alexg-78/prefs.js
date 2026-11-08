@@ -10,6 +10,7 @@ import Gtk from 'gi://Gtk';
 import {ExtensionPreferences, gettext as _} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 import {INPUT_CONF, PANEL_CONF, readConf, writeConf} from './lib/conf.js';
 import {BIN, LIBEXEC, STATE_DIR, lastLines, openTerminal, run} from './lib/proc.js';
+import {askReset, changes} from './lib/changes.js';
 
 const CTL = `${LIBEXEC}/mbp115-ctl`;
 const BOOTGPU = `${LIBEXEC}/mbp115-bootgpu`;
@@ -135,8 +136,8 @@ export default class MacBookProControlPrefs extends ExtensionPreferences {
         const dialog = new Adw.AlertDialog({
             heading: toRadeon ? _('Start on the Radeon?') : _('Start on Intel?'),
             body: toRadeon
-                ? _('After a restart the Radeon drives the screen. It then cannot be turned off, uses more power and makes the Mac warmer.')
-                : _('After a restart Intel drives the screen: cooler and longer battery life, the Radeon stays available on demand. If the screen stays black: in the GRUB menu press e, add mbp115.gpu=dgpu to the linux line and press F10.'),
+                ? _('Takes effect after a restart. The Radeon then stays on.')
+                : _('Takes effect after a restart. If the screen stays black: in GRUB press e, add mbp115.gpu=dgpu to the linux line, press F10.'),
         });
         dialog.add_response('cancel', _('Cancel'));
         dialog.add_response('later', _('Restart Later'));
@@ -260,37 +261,8 @@ export default class MacBookProControlPrefs extends ExtensionPreferences {
     _changes(window) {
         const page = new Adw.PreferencesPage({name: 'changes', title: _('Changes'),
             icon_name: 'preferences-desktop-appearance-symbolic'});
-        const groups = {
-            menubar: _('Menu Bar and Menus'), quicksettings: _('Quick Settings'), windows: _('Windows'), dock: _('Dock'), desktop: _('Desktop'),
-            notifications: _('Notifications'), lockscreen: _('Lock Screen'), startup: _('Startup and Login'),
-            keyboard: _('Keyboard'), colours: _('Colours and Sounds'), apps: _('Apps'),
-        };
-        const texts = {
-            'shell-dark': [_('Dark Menus and Quick Settings'), _('White text on dark glass, in the light and the dark style.')],
-            'menus-glass': [_('Glass Behind Menus'), _('Blur my Shell keeps the theme’s look and uses dark glass.')],
-            'menubar-glass': [_('Frosted Menu Bar'), _('Dark and blurred; no blur behind app windows (Blur my Shell).')],
-            'quick-settings': [_('Control Center Layout'), _('Even tiles with rounded corners.')],
-            'titlebars': [_('Slim Title Bars'), _('36 instead of 48 pixels. Apps pick it up after a restart.')],
-            'buttons': [_('Window Buttons on the Left'), _('Close, minimize, maximize.')],
-            'dock': [_('Dock at the Bottom'), _('Centred; hides when a window needs the room.')],
-            'global-menu': [_('App Menus in the Menu Bar'), _('File, Edit, View… of the active app, like macOS (Global Menu).')],
-            'dhruva': [_('Dhruva Dock'), _('Instead of Ubuntu Dock: like the macOS Dock, icons close together. Spacing, size and magnification in Dhruva’s settings.')],
-            'badges': [_('Red Badges'), _('Unread counts on dock icons in red.')],
-            'dock-glass': [_('Glass Dock'), _('Blurs the windows behind it (Blur my Shell).')],
-            'desk-disks': [_('Disks on the Desktop'), _('Memory cards and USB disks show up on the desktop, like in the Finder. Right-click to eject (Desktop Icons).')],
-            'banners': [_('Banners Top Right'), _('Gone after 5 seconds, also when you were away (Notification Configurator).')],
-            'lock-notify': [_('No Banners on the Lock Screen'), _('They turned the screen back on. They wait in the list until you unlock.')],
-            'lock-sharp': [_('Sharp Desktop Picture'), _('Instead of blurred and darkened (Blur my Shell).')],
-            'f3f4': [_('Mission Control and Launchpad Keys'), _('F3 opens the overview, F4 all apps.')],
-            'accent': [_('Blue Accent Colour'), _('Only replaces Ubuntu’s orange.')],
-            'sound': [_('elementary Sounds'), _('Only replaces the default sounds.')],
-            'boot-logo': [_('Boot Logo'), _('Black with the logo and a thin progress bar.')],
-            'login-screen': [_('Login Screen'), _('Your desktop picture, avatar and field as on the lock screen.')],
-            'mac-keyboard': [_('Mac Keyboard'), _('⌘ for app shortcuts and copy and paste (keyd), Mac shortcuts in GNOME.')],
-            'iso-keys': [_('ISO Keys'), _('^/° and </> where they are printed.')],
-            'mail': [_('Thunderbird Like Mail'), _('Grey sidebar, plain message list with blue dots, icon toolbar.')],
-        };
-        const intro = group(page, null, _('What the kit changed on your desktop. Switch a change off to get your previous setting back; setup then leaves it off.'));
+        const {groups, texts} = changes(_);
+        const intro = group(page, null, _('Off restores your previous setting.'));
         if (!GLib.file_test(UI, GLib.FileTest.IS_EXECUTABLE)) {
             intro.description = _('Run the kit’s setup (panel or theme step) to see the changes here.');
             return page;
@@ -306,19 +278,20 @@ export default class MacBookProControlPrefs extends ExtensionPreferences {
         const showAdmin = ([row, button], c) => {
             applied[c.id] = c.state === 'kit';
             button.label = applied[c.id] ? _('Restore…') : _('Apply…');
-            row.subtitle = `${texts[c.id]?.[1] ?? ''} ${c.kind === 'step' ? _('Quit Thunderbird first: opens a terminal.')
-                : _('Needs administrator rights: opens a terminal.')}`;
+            row.subtitle = `${texts[c.id]?.[1] ?? ''} ${c.kind === 'step' ? _('Opens a terminal (quit Thunderbird first)')
+                : _('Opens a terminal (sudo)')}`;
         };
         const show = (row, c) => {
             syncing = true;
-            row.active = c.state === 'kit' || c.state === 'update';
+            row.active = ['kit', 'update', 'changed'].includes(c.state);   // parameters the user changed: still on
             syncing = false;
             row.sensitive = c.state !== 'na';
+            row.reset.visible = c.state === 'changed';
             // the extension it works through: switching on installs it (GNOME asks) or turns it on
             const ext = {'shell-dark': 'User Themes', 'banners': 'Notification Configurator', 'dhruva': 'Dhruva', 'global-menu': 'Global Menu'}[c.id] ?? 'Blur my Shell';
-            row.subtitle = c.state === 'changed' ? _('Changed by you. Switch on to use the kit’s setting again.')
-                : c.state === 'na' ? (c.grp === 'dock' ? _('Not available while Dhruva replaces Ubuntu Dock.') : _('Not available: the theme it needs is missing.'))
-                    : c.state === 'missing' ? _('Needs %s: switching on installs or turns it on.').replace('%s', ext)
+            row.subtitle = c.state === 'changed' ? _('Own settings')
+                : c.state === 'na' ? (c.grp === 'dock' ? _('Needs Ubuntu Dock') : _('Needs the MacTahoe theme'))
+                    : c.state === 'missing' ? _('Needs %s').replace('%s', ext)
                         : (texts[c.id]?.[1] ?? '');
         };
         const refresh = async () => {
@@ -341,7 +314,7 @@ export default class MacBookProControlPrefs extends ExtensionPreferences {
                 window.add_toast(new Adw.Toast({title: lastLines(r.out, 1) || _('That did not work.')}));
                 return;
             }
-            const toast = new Adw.Toast({title: on ? _('Switched on.') : _('Your previous setting is back.'), button_label: _('Undo')});
+            const toast = new Adw.Toast({title: on ? _('Switched on') : _('Previous setting restored'), button_label: _('Undo')});
             toast.connect('button-clicked', () => (row.active = !on));
             window.add_toast(toast);
         };
@@ -362,6 +335,13 @@ export default class MacBookProControlPrefs extends ExtensionPreferences {
                     continue;
                 }
                 const row = new Adw.SwitchRow({title: texts[c.id]?.[0] ?? c.title, use_markup: false});
+                row.reset = new Gtk.Button({label: _('Reset…'), valign: Gtk.Align.CENTER, css_classes: ['flat']});
+                row.reset.connect('clicked', () => askReset(_, window, UI, run, c.id, row.title, async r => {
+                    await refresh();
+                    window.add_toast(new Adw.Toast({title: r.ok ? _('Reset to the kit’s values') : lastLines(r.out, 1) || _('That did not work.')}));
+                }));
+                row.add_suffix(row.reset);
+                row.reset.get_parent().reorder_child_after(row.reset, null);   // left of the switch, so the switches stay in line
                 show(row, c);
                 row.connect('notify::active', () => toggle(row, c.id));
                 made[c.grp].add(row);
@@ -378,7 +358,7 @@ export default class MacBookProControlPrefs extends ExtensionPreferences {
 
     _askRestore(window, refresh) {
         const dialog = new Adw.AlertDialog({heading: _('Restore All Previous Settings?'),
-            body: _('Every change with a switch goes back to your previous setting. You can switch each one on again. Changes that need administrator rights stay as they are.')});
+            body: _('Changes with a switch go back to your previous settings.')});
         dialog.add_response('cancel', _('Cancel'));
         dialog.add_response('restore', _('Restore'));
         dialog.set_response_appearance('restore', Adw.ResponseAppearance.DESTRUCTIVE);

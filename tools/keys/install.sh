@@ -14,6 +14,8 @@
 # Changes, mbp115-ui mac-keyboard), install and status leave the keyboard alone.
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
+# shellcheck source=../answer.sh
+. "$here/../answer.sh"
 BACKUP=$HOME/.config/mbp115/keys.backup
 R=${MBP115_ROOT:-}    # test prefix, like the panel's
 KEYD_CONF=$R/etc/keyd/mbp115.conf QUIRKS=$R/etc/libinput/local-overrides.quirks
@@ -89,6 +91,14 @@ make_plan() {    # keyd if its config is installed or $1 = keyd, otherwise Contr
 
 has_key() { gsettings writable "$1" "$2" >/dev/null 2>&1; }      # schema missing (e.g. no Ubuntu Dock) -> skip
 has() { gsettings get "$1" "$2" | grep -qF "'$3'"; }
+plan_lines() {   # what the plan changes, as the step lists it: op<TAB>text (no drop of a value that is not there)
+    local p op s k a
+    for p in "${PLAN[@]}"; do
+        read -r op s k a <<<"${p%|*}"; has_key "$s" "$k" && [ -n "${p##*|}" ] || continue
+        [ "$op" = drop ] && ! has "$s" "$k" "$a" && continue
+        printf '%s\t%s\n' "$op" "${p##*|}"
+    done
+}
 strv_add() {
     local cur; cur=$(gsettings get "$1" "$2")
     case $cur in *"'$3'"*) ;; "@as []"|"[]") gsettings set "$1" "$2" "['$3']" ;; *) gsettings set "$1" "$2" "${cur%]}, '$3']" ;; esac
@@ -132,7 +142,9 @@ make_plan
 case ${1:-install} in
   install)
     off && { echo "The Mac keyboard is switched off in MacBook Pro Control's settings (page Changes)."; exit 0; }
-    if [ $MODE != keyd ] && [ -t 0 ]; then
+    if [ $MODE != keyd ] && answered; then   # chosen in MacBook Pro Setup (setup.sh --answers)
+        [ "$(answer keys.mode)" = keyd ] && make_plan keyd
+    elif [ $MODE != keyd ] && [ -t 0 ]; then
         echo "Mac keyboard: ⌘ for app shortcuts (⌘C/⌘V/⌘X also in terminals), ⌃ stays Control (⌃C stops a command),"
         echo "   ⌘←/→ line start/end, ⌥←/→ jump words. Needs the key remapper keyd, a system service (sudo)."
         read -r -p "   Use the Mac keyboard? [Y/n] " a
@@ -142,11 +154,7 @@ case ${1:-install} in
     echo "These changes will be made (⌘ = Command, ⌥ = Option, ⌃ = Control; existing shortcuts are kept):"
     [ $MODE = keyd ] && echo "   keyd (apt, sudo) with $KEYD_CONF for the internal keyboard, and a libinput rule in $QUIRKS" \
         && echo "        so the trackpad still ignores touches while typing (after logging out once)"
-    for p in "${PLAN[@]}"; do     # list what changes: no drop of a value that is not there
-        read -r op s k a <<<"${p%|*}"; has_key "$s" "$k" && [ -n "${p##*|}" ] || continue
-        [ "$op" = drop ] && ! has "$s" "$k" "$a" && continue
-        echo "   ${p##*|}"
-    done
+    plan_lines | cut -f2 | sed 's/^/   /'
     case $MODE in
       super) echo "   Already like macOS: ⌘Tab apps, ⌘\` windows of an app, ⌘H hide, F3 Mission Control, F4 Launchpad." ;;
       control) echo "   ⌘ is Ctrl and ⌃ is Super then: ⌘C/⌘V/⌘Q/⌘W work in apps, ⌘C stops a terminal command (⌃C no longer does); ⌥Tab switches apps." ;;
@@ -154,9 +162,11 @@ case ${1:-install} in
             echo "   Terminal tabs stay on ⇧⌘T/⇧⌘W (⌘W there is the shell's delete-word). Panic exit: ⌫+Esc+⏎ stops keyd." ;;
     esac
     echo "   Undo: bash tools/keys/install.sh remove"
-    [ -t 0 ] || { echo "Not asking without a terminal - nothing changed."; exit 3; }
-    read -r -p "   Apply these changes? [Y/n] " a
-    [[ ${a:-y} =~ ^[YyJj] ]] || { echo "Nothing changed."; exit 3; }
+    if ! answered; then   # with --answers the user saw this list in MacBook Pro Setup and chose it there
+        [ -t 0 ] || { echo "Not asking without a terminal - nothing changed."; exit 3; }
+        read -r -p "   Apply these changes? [Y/n] " a
+        [[ ${a:-y} =~ ^[YyJj] ]] || { echo "Nothing changed."; exit 3; }
+    fi
     # save each key the first time the plan touches it: later runs must not overwrite the original values
     mkdir -p "${BACKUP%/*}"; touch "$BACKUP"
     for p in "${PLAN[@]}"; do
@@ -190,5 +200,6 @@ case ${1:-install} in
     echo "Previous shortcuts restored."
     ;;
   status) off || applied ;;
-  *) echo "Usage: $0 [install|remove|status]"; exit 2 ;;
+  plan) [ "${2:-}" = keyd ] && make_plan keyd; plan_lines | sed -E 's/\t +/\t/' ;;   # for MacBook Pro Setup: plan [keyd|gnome]
+  *) echo "Usage: $0 [install|remove|status|plan [keyd|gnome]]"; exit 2 ;;
 esac

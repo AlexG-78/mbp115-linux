@@ -2,11 +2,14 @@
 # The kit's desktop changes, one by one: what each one sets, the user's value before, and the user's choice.
 # The install steps call "ensure"; the settings window (page Changes) calls list, apply and revert.
 #   mbp115-ui list                  id, group, state, choice, title of every change (tab separated)
-#   mbp115-ui apply <id>...         set the kit's values (the user's values are saved first, once)
+#   mbp115-ui apply <id>...         set the kit's values (the user's values are saved first, once); keeps what the user set since
+#   mbp115-ui reset <id>...         the same, but also writes over what the user set since
+#   mbp115-ui diff <id>             what a reset would change: setting, value now, kit value (tab separated, read-only)
 #   mbp115-ui revert <id>...|--all  put the user's values back and remember "off", so setup leaves it alone
 #   mbp115-ui undo <id>...          the same without remembering (used by the steps' remove)
 #   mbp115-ui ensure <id>...        apply, unless switched off, changed by the user since, or not possible
 #   mbp115-ui ok <id>...            exit 0 if ensure has nothing to do
+#   mbp115-ui choose <id> on|off    only remember the choice (MacBook Pro Setup, before setup runs: the steps skip what is off)
 # States: kit (kit values set), update (an older kit value: ensure renews it), original (never applied or
 #   reverted), changed (the user changed it after the kit set it), missing (its extension is not installed or
 #   switched off: apply installs it, GNOME asks, or turns it on; ensure leaves it, except that it installs
@@ -255,6 +258,7 @@ state() {
     if [ $kit = 1 ]; then echo kit
     elif [ $seen = 0 ]; then echo original
     elif [ $same = 1 ]; then echo update
+    elif off "$1"; then echo original   # switched off: the user's own values stay, but the change is off
     else echo changed; fi
 }
 block() { sed -n "\|^/\* mbp115-$1 begin|,\|^/\* mbp115-$1 end|p" | sed '1d;$d'; }
@@ -299,6 +303,20 @@ strv() {   # strv add|del <key> <sym>
 }
 
 # --- actions
+own() {   # own <path> <kit value>: the user set this key after the kit wrote it (only reset writes over that)
+    local a c; [ "$cmd" != reset ] && a=$(lookup "$APPLIED" "$1") && c=$(cur "$1") && [ "$c" != "$2" ] && [ "$c" != "$a" ]
+}
+differs() {   # differs <id>: every setting that is not the kit's value: name, value now ("-" = default), kit value
+    local p v c
+    if [ "$1" = f3f4 ]; then
+        while read -r p v; do has "$p" "$v" || printf '%s\t-\t%s\n' "$p" "$v"; done < <(f3f4_pairs)
+        return
+    fi
+    while IFS='|' read -r p v; do
+        c=$(cur "$p"); [ "$c" = "$v" ] && continue
+        p=${p#/org/gnome/shell/extensions/}; printf '%s\t%s\t%s\n' "${p#/org/gnome/}" "$c" "$v"
+    done < <(keys "$1")
+}
 apply() {
     local id=$1 p v u
     possible "$id" || { echo "$id: needs $(needs "$id")" >&2; return 1; }
@@ -317,7 +335,10 @@ apply() {
             [[ $s == *"'$SHARP'"* ]] || gsettings --schemadir "$d/schemas" set org.gnome.shell.extensions.blur-my-shell pipelines \
                 "${s%\}}, '$SHARP': {'name': <'Sharp'>, 'effects': <@av []>}}"
         fi
-        while IFS='|' read -r p v; do snapshot "$p"; put "$p" "$v"; store "$APPLIED" "$p" "$v"; done < <(keys "$id")
+        while IFS='|' read -r p v; do
+            own "$p" "$v" && continue
+            snapshot "$p"; put "$p" "$v"; store "$APPLIED" "$p" "$v"
+        done < <(keys "$id")
         if [ "$id" = dhruva ]; then   # one dock, one minimize effect
             ext_on "$UDOCK" && ext_set disable "$UDOCK"
             ext_on "$LAMP" && ext_set disable "$LAMP" && store "$APPLIED" ext:lamp 1
@@ -339,8 +360,8 @@ revert() {   # revert <id>: the user's values back, except where the user change
                 # the same as the kit's (set by hand before): the change can only be undone with the default
                 [ "$o" = "$v" ] && o=-
                 put "$p" "$o"
+                store "$APPLIED" "$p"   # a value the user set stays on record, so switching on again keeps it too
             fi
-            store "$APPLIED" "$p"
         done < <(keys "$id")
         [ "$id" = banners ] && ext_on "$NOTIF" && ext_set disable "$NOTIF"
         [ "$id" = global-menu ] && ext_on "$GMENU" && ext_set disable "$GMENU"
@@ -380,7 +401,15 @@ todo() {   # todo <id>: ensure would apply it
 title() { local i; i=$(info "$1") && echo "${i#*|}"; }
 
 cmd=${1:-list}; shift
-EXPLICIT=0; [ "$cmd" = apply ] && EXPLICIT=1   # the user switched it on: an extension switched off is turned on too
+if [ "$cmd" = choose ]; then   # no extension calls needed: fast, also before anything is installed
+    info "${1:-}" >/dev/null && [[ ${2:-} =~ ^(on|off)$ ]] || { echo "Usage: $0 choose <id> on|off" >&2; exit 2; }
+    choose "$1" "$2"; exit 0
+fi
+if [ "$cmd" = diff ]; then   # no extension calls either
+    info "${1:-}" >/dev/null || { echo "Usage: $0 diff <id>" >&2; exit 2; }
+    differs "$1"; exit 0
+fi
+EXPLICIT=0; [[ $cmd =~ ^(apply|reset)$ ]] && EXPLICIT=1   # the user switched it on: an extension switched off is turned on too
 for u in "$UT" "$BLUR" "$NOTIF" "$GMENU" "$DHRUVA" "$UDOCK" "$LAMP"; do ext_info "$u" >/dev/null; done   # fill the cache here: $(state) runs in subshells
 case $cmd in
     list)
@@ -388,7 +417,7 @@ case $cmd in
             i=$(info "$id"); printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$id" "${i%%|*}" "$(state "$id")" "$(off "$id" && echo off || echo on)" \
                 "${i#*|}" "$(kind "$id")"
         done ;;
-    apply|revert|undo|ensure|ok)
+    apply|reset|revert|undo|ensure|ok)
         [ "${1:-}" = --all ] && set -- "${IDS[@]}"
         [ $# -gt 0 ] || { echo "Usage: $0 $cmd <id>... (ids: ${IDS[*]})" >&2; exit 2; }
         rc=0
@@ -403,7 +432,7 @@ case $cmd in
                 continue
             fi
             case $cmd in
-                apply) apply "$id" || rc=1 ;;
+                apply|reset) apply "$id" || rc=1 ;;
                 revert) revert "$id" && choose "$id" off ;;
                 undo) revert "$id" && choose "$id" on ;;
                 ok) todo "$id" && rc=1 ;;

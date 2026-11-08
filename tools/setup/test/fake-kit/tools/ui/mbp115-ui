@@ -1,0 +1,43 @@
+#!/bin/bash
+# Fake mbp115-ui: list (id group state choice title kind), choose/apply/revert record into ui-choices.
+CHOICES=${XDG_CONFIG_HOME:-$HOME/.config}/mbp115/ui-choices
+choice() { grep -q "^$1 off$" "$CHOICES" 2>/dev/null && echo off || echo on; }
+case ${1:-} in
+    list)
+        while IFS='|' read -r id grp st kind title; do
+            printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$id" "$grp" "$st" "$(choice "$id")" "$title" "$kind"
+        done <<'L'
+shell-dark|menubar|kit|user|Menu bar, menus and Quick Settings dark with white text (MacTahoe-Dark)
+menus-glass|menubar|kit|user|Dark glass behind menus and Quick Settings (Blur my Shell)
+menubar-glass|menubar|kit|user|Frosted dark menu bar, no blur behind windows (Blur my Shell)
+global-menu|menubar|kit|user|App menus in the menu bar (Global Menu)
+quick-settings|quicksettings|kit|user|Quick Settings like the Control Center
+titlebars|windows|kit|user|Slim title bars (36 px instead of 48 px)
+buttons|windows|kit|user|Window buttons on the left
+dhruva|dock|kit|user|Dhruva instead of Ubuntu Dock
+dock|dock|na|user|Dock at the bottom, centred
+badges|dock|na|user|Red badges on dock icons
+dock-glass|dock|na|user|Glass dock (Blur my Shell)
+desk-disks|desktop|kit|user|Memory cards and USB disks on the desktop
+banners|notifications|changed|user|Banners top right, gone after 5 s (Notification Configurator)
+lock-notify|notifications|kit|user|No banners on the lock screen
+lock-sharp|lockscreen|kit|user|Sharp desktop picture on the lock screen (Blur my Shell)
+f3f4|keyboard|kit|user|F3 opens the overview, F4 all apps
+accent|colours|kit|user|Blue accent colour
+sound|colours|original|user|elementary system sounds
+boot-logo|startup|kit|admin|Boot logo with a progress bar (Plymouth)
+login-screen|startup|kit|admin|Login screen like the lock screen (GDM)
+mac-keyboard|keyboard|kit|admin|Mac keyboard
+iso-keys|keyboard|kit|admin|ISO keyboard
+mail|apps|kit|step|Thunderbird like Mail
+L
+        ;;
+    diff) printf 'notification-configurator/global\t%s\t%s\n' "'{\"position\":\"left\",\"timeout\":3000,\"ignoreIdle\":true,\"colors\":false}'" "'{\"position\":\"right\"}'"
+        printf 'notification-configurator/enabled\t-\ttrue\n' ;;
+    choose|apply|revert|reset)
+        id=$2 v=$3; [ "$1" = apply ] && v=on; [ "$1" = revert ] && v=off
+        mkdir -p "$(dirname "$CHOICES")"; touch "$CHOICES"
+        sed -i "/^$id /d" "$CHOICES"; [ "$v" = off ] && echo "$id off" >> "$CHOICES"
+        echo "$1 $id $v" >> "${CHOICES%/*}/ui-calls" ;;
+    *) echo "fake mbp115-ui: unknown $1"; exit 2 ;;
+esac

@@ -89,6 +89,13 @@ gsettings set org.gnome.desktop.wm.preferences button-layout 'appmenu:close'
 t "changed by the user"                 "$(st buttons)" "changed/on"
 "$UI" ensure buttons >/dev/null; "$UI" revert buttons
 t "user's own value never overwritten"  "$(r /org/gnome/desktop/wm/preferences/button-layout)" "'appmenu:close'"
+t "switched off counts as off"          "$(st buttons)" "original/off"
+"$UI" apply buttons; t "on again: own value kept" "$(r /org/gnome/desktop/wm/preferences/button-layout)" "'appmenu:close'"
+t "on again: still the user's"          "$(st buttons)" "changed/on"
+t "diff: lists the user's value"        "$("$UI" diff buttons)" "desktop/wm/preferences/button-layout	'appmenu:close'	'close,minimize,maximize:'"
+"$UI" reset buttons; t "reset: kit value" "$(r /org/gnome/desktop/wm/preferences/button-layout)" "'close,minimize,maximize:'"
+t "reset: state kit"                    "$(st buttons)" "kit/on"
+t "diff: nothing left"                  "$("$UI" diff buttons)" ""
 
 if [ "$dock" = kit ]; then
     "$UI" revert dock; t "dock: same as saved, so default" "$(r $DOCK/dock-position)" ""

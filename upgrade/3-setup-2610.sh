@@ -55,6 +55,8 @@ apt-get update -qq
 apt-get install -y --no-install-recommends git dkms curl xz-utils cpio build-essential bc bison flex \
     libssl-dev libelf-dev libdw-dev gawk zstd kmod rsync fakeroot dpkg-dev debhelper python3 \
     "linux-headers-$(uname -r)"
+# the terminal inside MacBook Pro Setup (GTK 4 VTE for GJS, 18 KB; libvte-2.91-gtk4 comes with Ptyxis)
+apt-get install -y --no-install-recommends gir1.2-vte-3.91 || echo "   gir1.2-vte-3.91 missing: MacBook Pro Setup opens its own terminal window instead"
 
 echo "== Camera (facetimehd)"
 bash "$KIT/upgrade/facetimehd.sh"
