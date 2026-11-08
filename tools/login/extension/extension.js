@@ -1,10 +1,14 @@
 // The login screen's user list laid out like the lock screen; password field first on the lock screen.
 import Clutter from 'gi://Clutter';
+import GLib from 'gi://GLib';
 
 import * as LoginManager from 'resource:///org/gnome/shell/misc/loginManager.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {LoginDialog} from 'resource:///org/gnome/shell/gdm/loginDialog.js';
 import {Extension, InjectionManager} from 'resource:///org/gnome/shell/extensions/extension.js';
+
+const QUESTION_MS = 2000;   // a healthy start asks for the password within milliseconds
+const RESTARTS = 3;
 
 export default class MacBookProLogin extends Extension {
     enable() {
@@ -16,6 +20,7 @@ export default class MacBookProLogin extends Extension {
     }
 
     disable() {
+        this._stopWaiting();
         this._injections.clear();
         this._injections = null;
         Main.screenShield.disconnectObject(this);
@@ -49,11 +54,48 @@ export default class MacBookProLogin extends Extension {
 
     // the shell opens on the clock page, also after every wake-up (suspending cancels the prompt)
     _promptFirst() {
-        const show = () => Main.screenShield.locked && Main.screenShield._dialog?.activate();
-        Main.screenShield.connectObject('locked-changed', show, this);
-        LoginManager.getLoginManager().connectObject('prepare-for-sleep', (_manager, aboutToSuspend) => {
-            if (!aboutToSuspend)
-                show();
+        const start = () => {
+            this._stopWaiting();
+            const dialog = Main.screenShield._dialog;
+            if (!Main.screenShield.locked || !dialog)
+                return;
+            dialog.activate();
+            this._awaitQuestion(dialog, RESTARTS);
+        };
+        Main.screenShield.connectObject('locked-changed', () => {
+            if (!this._sleeping)   // started as the lid closes, its conversation is gone after the sleep
+                start();
         }, this);
+        LoginManager.getLoginManager().connectObject('prepare-for-sleep', (_manager, aboutToSuspend) => {
+            this._sleeping = aboutToSuspend;
+            this._stopWaiting();
+            if (!aboutToSuspend && Main.screenShield.locked) {
+                Main.screenShield._dialog?.cancel();
+                start();
+            }
+        }, this);
+    }
+
+    // After a wake-up the shell can end up without a password conversation: no field, or a field whose answer goes
+    // nowhere (GDM: 'non-existent conversation'). Esc and a key helped, so do the same. 'prompted' won't tell: any
+    // message emits it, and a message alone shows the field.
+    // shortcut: restarts without knowing why the shell lost it, drop this once the cause is found
+    _awaitQuestion(dialog, restarts) {
+        this._questionTimer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, QUESTION_MS, () => {
+            this._questionTimer = 0;
+            if (restarts > 0 && Main.screenShield.locked && !dialog._authPrompt?._queryingService) {
+                console.log('mbp115-login: no password question, starting over');
+                dialog.cancel();
+                dialog.activate();
+                this._awaitQuestion(dialog, restarts - 1);
+            }
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+
+    _stopWaiting() {
+        if (this._questionTimer)
+            GLib.source_remove(this._questionTimer);
+        this._questionTimer = 0;
     }
 }

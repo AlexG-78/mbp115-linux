@@ -3,6 +3,7 @@ import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Shell from 'gi://Shell';
+import {AuthPrompt} from 'resource:///org/gnome/shell/gdm/authPrompt.js';
 import * as LoginManager from 'resource:///org/gnome/shell/misc/loginManager.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
@@ -72,5 +73,37 @@ export default class Check extends Extension {
         manager.emit('prepare-for-sleep', false);
         await later(1500);
         say(prompt(), 'password field after waking up');
+
+        // the failure seen after a real wake-up: no question comes
+        const d = Main.screenShield._dialog;
+        const ask = AuthPrompt.prototype._onAskQuestion;
+        AuthPrompt.prototype._onAskQuestion = () => {};
+        let cancels = 0, activates = 0;
+        const [cancel, activate] = [d.cancel, d.activate];
+        d.cancel = function () {
+            cancels++;
+            cancel.call(this);
+        };
+        d.activate = function () {
+            activates++;
+            activate.call(this);
+        };
+        manager.emit('prepare-for-sleep', true);
+        Main.screenShield.emit('locked-changed');
+        await later(2500);
+        say(activates === 0, 'nothing starts while going to sleep');
+        cancels = 0;   // the shell's own cancel at sleep
+        manager.emit('prepare-for-sleep', false);
+        say(cancels === 1 && activates === 1, `waking up starts fresh (cancel ${cancels}, activate ${activates})`);
+        await later(9000);
+        say(cancels === 4 && activates === 4, `no question: three restarts, then it stops (${cancels}, ${activates})`);
+        say(prompt(), 'password page after the restarts');
+        AuthPrompt.prototype._onAskQuestion = ask;
+        manager.emit('prepare-for-sleep', true);
+        manager.emit('prepare-for-sleep', false);
+        cancels = 0;
+        d._authPrompt._queryingService = 'gdm-password';
+        await later(2500);
+        say(cancels === 0, 'a question ends the waiting');
     }
 }
