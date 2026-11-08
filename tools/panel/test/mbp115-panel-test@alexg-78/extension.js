@@ -4,6 +4,7 @@ import GLib from 'gi://GLib';
 import Shell from 'gi://Shell';
 
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
+import * as LoginManager from 'resource:///org/gnome/shell/misc/loginManager.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {EndSessionDialog} from 'resource:///org/gnome/shell/ui/endSessionDialog.js';
@@ -122,14 +123,22 @@ export default class TestExtension extends Extension {
         // the shell disables the extension at every lock: nothing of it may stay, and an unlock must not restore
         const boxCount = dialog._messageDialogContent.get_n_children();
         const injected = EndSessionDialog.prototype._confirm;
+        ind._setPanelConf({reopen: 1});
+        await wait(300);
+        const saved2 = () => JSON.parse(new TextDecoder().decode(GLib.file_get_contents(snapshot)[1])).length === 2;
+        LoginManager.getLoginManager().emit('prepare-for-sleep', true);
+        this._check(saved2(), 'saved before sleep');
+        LoginManager.getLoginManager().emit('prepare-for-sleep', false);
+        this._check(!GLib.file_test(snapshot, GLib.FileTest.EXISTS), 'dropped after waking up');
+        Main.sessionMode.isLocked = true;
         Main.extensionManager.disableExtension(UUID);
         await wait(300);
+        Main.sessionMode.isLocked = false;
+        this._check(saved2(), 'saved at a lock');
         this._check(dialog._messageDialogContent.get_n_children() === boxCount - 1 && EndSessionDialog.prototype._confirm !== injected, 'disable takes it out');
-        GLib.file_set_contents(snapshot, '[]');
         Main.extensionManager.enableExtension(UUID);
         await wait(1000);
-        this._check(GLib.file_test(snapshot, GLib.FileTest.EXISTS), 'enable after unlock does not restore');
-        GLib.unlink(snapshot);
+        this._check(!GLib.file_test(snapshot, GLib.FileTest.EXISTS) && !Main.panel.statusArea[UUID]._reopen._places, 'unlock drops it and does not restore');
         return Main.panel.statusArea[UUID];
     }
 
@@ -159,6 +168,10 @@ export default class TestExtension extends Extension {
     }
 
     async _run() {
+        // enabled after the startup animation: that is when the restore used to be skipped
+        while (Main.layoutManager._startingUp)
+            await wait(100);
+        Main.extensionManager.enableExtension(UUID);
         await wait(2000);
         let ind = Main.panel.statusArea[UUID];
         if (!ind)

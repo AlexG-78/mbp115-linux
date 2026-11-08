@@ -21,7 +21,7 @@ place='"app":"org.mbp115.TestWindow.desktop","fullscreen":false,"minimized":fals
 echo "[{$place,\"workspace\":1,\"x\":200,\"y\":120,\"width\":500,\"height\":400,\"maximized\":false},
       {$place,\"workspace\":0,\"x\":0,\"y\":0,\"width\":300,\"height\":200,\"maximized\":true}]" > "$tmp/s/mbp115/reopen.json"
 
-exts="'$test_ext', '$ext'"
+exts="'$test_ext'"   # the test enables $ext itself, after the startup animation
 theme=$(dconf read /org/gnome/shell/extensions/user-theme/name || true)
 ut=$(find "$HOME/.local/share/gnome-shell/extensions" -maxdepth 1 -name 'user-theme@*' 2>/dev/null | head -1)
 if [ -n "$theme" ] && [ -n "$ut" ]; then
@@ -39,6 +39,7 @@ export XDG_DATA_HOME=$tmp/d XDG_CONFIG_HOME=$tmp/c XDG_CACHE_HOME=$tmp/k XDG_STA
 dbus-run-session -- bash -c "
     gsettings set org.gnome.shell enabled-extensions \"[$exts]\"
     gsettings set org.gnome.shell disable-user-extensions false
+    gsettings set org.gnome.desktop.screensaver ubuntu-lock-on-suspend false   # the test emits PrepareForSleep; a real lock would disable the menu
     gsettings set org.gnome.shell welcome-dialog-last-shown-version '999'
     $look
     ${theme:+dconf write /org/gnome/shell/extensions/user-theme/name \"$theme\"}

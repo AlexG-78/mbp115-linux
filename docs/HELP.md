@@ -72,7 +72,8 @@ The dialog for Log Out, Restart and Power Off has a box for reopening your windo
 - The content is up to each app. Firefox needs *Open previous windows and tabs*, Brave *Continue where you left off*.
 - Files opens one window in its start folder. Apps without their own restore start empty.
 - Two windows of one app can swap places.
-- Nothing is saved after a crash, `systemctl reboot`, or a restart from the lock screen.
+- Windows are also saved at every lock and before sleep, so they come back if the session is lost there.
+- Nothing is saved if an unlocked desktop crashes, or after `systemctl reboot`.
 
 ## Single changes
 

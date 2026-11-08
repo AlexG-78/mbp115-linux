@@ -1,11 +1,14 @@
 // Reopen windows at the next login: a check box in GNOME's end-session dialog (private shell API), a snapshot
-// when the dialog is confirmed, the apps and their window places back at the next login. GNOME 51 has no session
-// restore of its own; what is inside a window is up to the app (browsers, terminals and editors restore it themselves).
+// when the dialog is confirmed, the apps and their window places back at the next login. Also a snapshot at every
+// lock and before sleep, dropped again when the session comes back, for a session lost there (crash, empty battery).
+// GNOME 51 has no session restore of its own; what is inside a window is up to the app (browsers, terminals and
+// editors restore it themselves).
 import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 
 import {InjectionManager, gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
+import * as LoginManager from 'resource:///org/gnome/shell/misc/loginManager.js';
 import {CheckBox} from 'resource:///org/gnome/shell/ui/checkBox.js';
 import {EndSessionDialog} from 'resource:///org/gnome/shell/ui/endSessionDialog.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -19,6 +22,7 @@ const WAIT_S = 120;   // a snap's first start after a boot can take most of a mi
 const appId = win => Shell.WindowTracker.get_default().get_window_app(win)?.get_id();
 const restorable = win => win.get_window_type() === Meta.WindowType.NORMAL && !win.is_skip_taskbar() && !win.get_transient_for();
 const wanted = () => readConf(PANEL_CONF).reopen !== '0';
+let firstEnable = true;   // a module outlives disable/enable: the extension comes back after every unlock
 
 function guarded(fn) {   // an error here must never keep the Mac from restarting
     try {
@@ -52,13 +56,27 @@ export class Reopen {
             guarded(() => self._save());
             return confirm.apply(this, args);
         });
-        if (Main.layoutManager._startingUp)   // once per login: the extension is enabled again after every unlock
+        LoginManager.getLoginManager().connectObject('prepare-for-sleep', (_manager, sleeping) => guarded(() => {
+            if (sleeping)
+                this._write();
+            else
+                GLib.unlink(SNAPSHOT);
+        }), this);
+        if (!firstEnable)
+            GLib.unlink(SNAPSHOT);   // back from the lock screen: the session and its windows are still there
+        else if (Main.layoutManager._startingUp)
             Main.layoutManager.connectObject('startup-complete', () => guarded(() => this._restore()), this);
+        else   // extensions can finish loading after the startup animation
+            guarded(() => this._restore());
+        firstEnable = false;
     }
 
     destroy() {
+        if (Main.sessionMode.isLocked)   // the shell disables the extension at every lock
+            guarded(() => this._write());
         this._injections.clear();
         Main.layoutManager.disconnectObject(this);
+        LoginManager.getLoginManager().disconnectObject(this);
         this._finish();
         this._again?.destroy();
         this._again = null;
@@ -75,6 +93,10 @@ export class Reopen {
     _save() {
         const reopen = this._again?.checked ?? wanted();
         writeConf(PANEL_CONF, {reopen: reopen ? 1 : 0});
+        this._write(reopen);
+    }
+
+    _write(reopen = wanted()) {
         GLib.unlink(SNAPSHOT);   // also a log out that was confirmed but never happened
         if (reopen) {
             const windows = snapshot();
