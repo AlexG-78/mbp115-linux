@@ -368,7 +368,7 @@ export class Wizard {
     buildChanges() {
         const DEPS = {'menus-glass': 'blur', 'menubar-glass': 'blur', 'lock-sharp': 'blur', 'lock-notify': 'panel', 'f3f4': 'panel', 'lock-prompt': 'login'};
         for (const c of this.app.ui) {
-            if (c.kind !== 'user' || c.id === 'dhruva')
+            if (c.kind !== 'user' || c.id === 'dhruva' || c.id === 'clock-right')   // the clock: a setting, not part of the setup
                 continue;
             const dep = c.grp === 'dock' ? 'udock' : DEPS[c.id] ?? '';
             const [r, check] = this.option(this.app.titles.texts[c.id]?.[0] ?? c.text, '', c.choice !== 'off');
@@ -398,6 +398,11 @@ export class Wizard {
         const check = async () => (tb.visible = (await run(['pgrep', '-x', 'thunderbird'])).ok);
         warn.add_suffix(button(_('Check Again'), check));
         check();
+        const send = row('LocalSend', _('AirDrop alternative for nearby devices. Not installed.'));
+        send.activatable = true;
+        send.add_suffix(new Gtk.Image({icon_name: 'adw-external-link-symbolic'}));
+        send.connect('activated', () => this.app.openUri('https://localsend.org'));
+        group(page, _('File Sharing')).add(send);
         this.stepRow(group(page, _('At the End')), 'check');
         this.sync();
         return this.wizardPage(_('Apps'), 5, page, () => this.summary());

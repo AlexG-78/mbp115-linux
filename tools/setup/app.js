@@ -147,7 +147,15 @@ export const App = GObject.registerClass(class App extends Adw.Application {
     }
 
     openFile(path) {
-        new Gtk.FileLauncher({file: Gio.File.new_for_path(path)}).launch(this.win, null, (l, res) => {
+        this._open(new Gtk.FileLauncher({file: Gio.File.new_for_path(path)}));
+    }
+
+    openUri(uri) {
+        this._open(new Gtk.UriLauncher({uri}));
+    }
+
+    _open(launcher) {
+        launcher.launch(this.win, null, (l, res) => {
             try {
                 l.launch_finish(res);
             } catch (e) {

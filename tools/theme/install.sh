@@ -235,7 +235,7 @@ TXT
     systemctl --user daemon-reload
     # the single changes first (they read the older backups in $B); values the user changed since stay
     # shellcheck disable=SC2046   # one word per change
-    [ -x "$HOME/.local/bin/mbp115-ui" ] && ui undo $(ids) menubar-glass dock-glass lock-sharp
+    [ -x "$HOME/.local/bin/mbp115-ui" ] && ui undo $(ids) menubar-glass dock-glass lock-sharp clock-right
     while read -r s k v; do
         case "$s $k" in "$IF accent-color"|"org.gnome.desktop.sound theme-name"|"org.gnome.desktop.wm.preferences button-layout") continue ;; esac
         gsettings set "$s" "$k" "$v"

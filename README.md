@@ -17,7 +17,7 @@ hardware fixes, a patched kernel and an optional macOS-style desktop.
 | Power and thermal | sleep (S3) with the lid closed or open, hibernate, SMC CPU-brake fix, fan control for Linux ≥ 7.3, lower idle power, charge limit (GNOME's battery health option) |
 | Devices | Wi-Fi after sleep, FaceTime HD camera, ISO keyboard layout, light sensor |
 | Trackpad | macOS pointer curve, scroll acceleration, three-finger drag |
-| Top-bar menu | **MacBook Pro Control**: sensors, fans, Radeon and automatic brightness at a glance; a settings window for startup GPU, trackpad, mouse pointer (style, colour, scale in percent), keys, kernel updates and diagnostics, and a list of every desktop change the kit made, each one switchable; log out, restart and power off can reopen your windows at the next login |
+| Top-bar menu | **MacBook Pro Control**: sensors, fans, Radeon and automatic brightness at a glance; a settings window for startup GPU, trackpad, mouse pointer (style, colour, scale in percent), clock on the right (optional), keys, kernel updates and diagnostics, and a list of every desktop change the kit made, each one switchable; log out, restart and power off can reopen your windows at the next login |
 | Desktop *(optional)* | Mac keyboard (⌘ for app shortcuts, ⌃ as Control, via keyd), MacTahoe theme with blue accent, icons, cursors and sounds, boot logo and login screen, Spotlight Search, Thunderbird like Mail |
 | Tools | `mbp115-check` system check, kernel update watcher |
 
@@ -50,6 +50,7 @@ hardware fixes, a patched kernel and an optional macOS-style desktop.
 - MacBookPro11,5 with Ubuntu 26.10 only.
 - No live GPU switching; the GPU is chosen at boot.
 - Not supported: Force Touch, smart zoom, edge swipes.
+- No AirDrop. [LocalSend](https://localsend.org) is a free alternative; the kit links to it and does not install it.
 - No Apple artwork in the repo. Themes, icons and sounds are downloaded from their authors at install time.
 
 ## Requirements
@@ -146,7 +147,7 @@ sudo bash ubuntu/build-kernel-mbp115.sh remove   # patched kernel (boot the -gen
 | [rsms/inter](https://github.com/rsms/inter) (`fonts-inter`) | optional font | OFL-1.1 |
 | [Plymouth](https://gitlab.freedesktop.org/plymouth/plymouth) `two-step`, Ubuntu `plymouth-theme-spinner` | boot splash; the kit ships only the theme file and its own neutral logo, dialog images are copied at install time | GPL-2.0-or-later |
 | [Yaru](https://github.com/ubuntu/yaru) GDM theme | login screen, rebuilt locally with a small kit stylesheet | CC-BY-SA-4.0 / GPL-3.0 |
-| [Compiz alike magic lamp](https://github.com/hermes83/compiz-alike-magic-lamp-effect), [Blur my Shell](https://github.com/aunetx/blur-my-shell), [User Themes](https://gitlab.gnome.org/GNOME/gnome-shell-extensions), [Dhruva](https://github.com/narkagni/dhruva), [Global Menu](https://github.com/Unmade760/orbit-global-menu) | GNOME extensions from extensions.gnome.org | GPL-3.0 / GPL-3.0 / GPL-2.0 / GPL-3.0 / GPL-3.0 |
+| [Move Clock](https://github.com/kuvaus/moveclock), [Compiz alike magic lamp](https://github.com/hermes83/compiz-alike-magic-lamp-effect), [Blur my Shell](https://github.com/aunetx/blur-my-shell), [User Themes](https://gitlab.gnome.org/GNOME/gnome-shell-extensions), [Dhruva](https://github.com/narkagni/dhruva), [Global Menu](https://github.com/Unmade760/orbit-global-menu) | GNOME extensions from extensions.gnome.org | GPL-3.0 / GPL-3.0 / GPL-2.0 / GPL-3.0 / GPL-3.0 |
 
 **Own repositories:** Spotlight Search ([AlexG-78/spotlight-search](https://github.com/AlexG-78/spotlight-search)) and the trackpad
 parts ([AlexG-78/maclike-trackpad](https://github.com/AlexG-78/maclike-trackpad)) are separate repositories. The `spotlight` and

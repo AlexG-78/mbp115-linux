@@ -48,6 +48,7 @@ macOS sets the startup graphics back to the Radeon. The menu and the app then of
 | Boot Logo and Login Screen | black boot logo with a progress bar; login screen with your desktop picture, avatar and field as on the lock screen | |
 | Spotlight Search | ⌘Space for apps, files, settings, calculator; F4 shows all apps | |
 | Thunderbird Like Mail | grey sidebar, plain message list with blue dots, toolbar, quick actions | Turn on the add-on "Mail Quick Actions" in Thunderbird once afterwards. Quit Thunderbird before you start. |
+| LocalSend (link only) | sends files between nearby phones and computers, an alternative to AirDrop; the kit does not install it, see [localsend.org](https://localsend.org) | |
 | Fan Control | mbpfan for the new applesmc interface | stock mbpfan finds no fans on Linux 7.3 |
 | Performance Guard | releases the SMC brake after waking up | otherwise the CPU stays at 800 MHz |
 | Intel Graphics at Startup | sets a firmware variable | cooler, longer battery life, like macOS |
@@ -88,6 +89,7 @@ Each change has a switch in **MacBook Pro Setup › Single Changes** and in the 
 | Glass Behind Menus | keeps the theme's look and uses dark glass | Blur my Shell |
 | Frosted Menu Bar | dark and blurred; no blur behind app windows | Blur my Shell |
 | App Menus in the Menu Bar | File, Edit, View… of the active app, like macOS | Global Menu |
+| Clock on the Right | at the end of the menu bar, like macOS; off until you switch it on, not part of the setup | Move Clock, or Top Bar Organizer if you use it |
 | Control Center Layout | even tiles with rounded corners | kit CSS |
 | Slim Title Bars | 36 instead of 48 pixels; apps pick it up after a restart | kit CSS |
 | Window Buttons on the Left | close, minimize, maximize | GNOME setting |

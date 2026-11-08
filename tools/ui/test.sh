@@ -159,6 +159,27 @@ rm -f "$T/late"; "$UI" revert dhruva
 "$UI" revert global-menu; t "app menus off: extension disabled" "$(cat "$T/ext/global-menu@unmade.space") $(st global-menu)" "INACTIVE missing/off"
 "$UI" apply global-menu; t "app menus on: enabled again"      "$(st global-menu)" "kit/on"
 t "app menus: top bar's text size"      "$(r $E/global-menu/menu-font-size)" 0
+# --- the clock: a setting only, off until switched on, through Move Clock or Top Bar Organizer's lists
+"$UI" ensure global-menu; t "clock: not installed, not applied" "$(st clock-right)" "missing/on"
+"$UI" apply clock-right; t "clock right: Move Clock on" "$(st clock-right)" "kit/on"
+"$UI" revert clock-right; t "clock back: Move Clock off" "$(cat "$T/ext/moveclock@kuvaus.org") $(st clock-right)" "INACTIVE missing/off"
+TBO=top-bar-organizer-plus@shibasishpaul.github.com K=org.gnome.shell.extensions.top-bar-organizer-plus
+mkdir -p "$T/ext/schemas"; cat > "$T/ext/schemas/tbo.gschema.xml" <<XML
+<schemalist><schema id="$K" path="/tbo/"><key name="center-box-order" type="as"><default>[]</default></key><key name="right-box-order" type="as"><default>[]</default></key></schema></schemalist>
+XML
+glib-compile-schemas "$T/ext/schemas"; echo ACTIVE > "$T/ext/$TBO"
+tg() { gsettings --schemadir "$T/ext/schemas" get "$K" "$1"; }
+gsettings --schemadir "$T/ext/schemas" set "$K" center-box-order "['dateMenu']"; gsettings --schemadir "$T/ext/schemas" set "$K" right-box-order "['a', 'quickSettings']"
+t "Top Bar Organizer: clock in the centre is off" "$(st clock-right)" "original/off"
+gsettings --schemadir "$T/ext/schemas" monitor "$K" > "$T/mon" & m=$!; sleep 0.5
+"$UI" apply clock-right; sleep 0.5; kill $m
+t "Top Bar Organizer: never in no list" "$(head -1 "$T/mon" | cut -d: -f1)" "right-box-order"
+t "Top Bar Organizer: last in the right box" "$(tg right-box-order) $(tg center-box-order) $(st clock-right)" "['a', 'quickSettings', 'dateMenu'] @as [] kit/on"
+gsettings --schemadir "$T/ext/schemas" set "$K" center-box-order "['dateMenu']"
+"$UI" apply clock-right; t "Top Bar Organizer: in both lists gets repaired" "$(tg right-box-order) $(tg center-box-order)" "['a', 'quickSettings', 'dateMenu'] @as []"
+"$UI" apply clock-right; t "Top Bar Organizer: only once" "$(tg right-box-order)" "['a', 'quickSettings', 'dateMenu']"
+"$UI" revert clock-right; t "Top Bar Organizer: back in the centre" "$(tg right-box-order) $(tg center-box-order)" "['a', 'quickSettings'] ['dateMenu']"
+rm -f "$T/ext/$TBO"
 rm -f "$T/accept" "$T/ext/blur-my-shell@aunetx"
 "$UI" apply dock-glass 2>/dev/null; t "cancelled: apply fails" $? 1
 

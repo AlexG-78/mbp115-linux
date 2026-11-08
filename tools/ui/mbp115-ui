@@ -27,11 +27,12 @@ TB=$CONF/theme.backup       # older kit versions saved values here: the first sn
 SHARE=${MBP115_UI_SHARE:-$HOME/.local/share/mbp115/ui}
 UT=user-theme@gnome-shell-extensions.gcampax.github.com BLUR=blur-my-shell@aunetx
 NOTIF=notification-configurator@exposedcat SPOTLIGHT=mbp115-spotlight@alexg-78 GMENU=global-menu@unmade.space
+MCLOCK=moveclock@kuvaus.org TBO=top-bar-organizer-plus@shibasishpaul.github.com
 DHRUVA=dhruva@narkagni UDOCK=ubuntu-dock@ubuntu.com DING=ding@rastersoft.com LAMP=compiz-alike-magic-lamp-effect@hermes83.github.com
 E=/org/gnome/shell/extensions BMS=$E/blur-my-shell DOCK=$E/dash-to-dock
 SHARP=pipeline_mbp115_sharp   # a Blur my Shell pipeline without effects
 NC_GLOBAL='{"display":{"notificationPosition":"right","verticalPosition":"top"},"timeout":{"enabled":true,"notificationTimeout":5000,"ignoreIdle":true},"rateLimiting":{"enabled":false},"colors":{"enabled":false}}'
-IDS=(shell-dark menus-glass menubar-glass global-menu quick-settings titlebars buttons dhruva dock badges dock-glass desk-disks banners lock-notify
+IDS=(shell-dark menus-glass menubar-glass global-menu clock-right quick-settings titlebars buttons dhruva dock badges dock-glass desk-disks banners lock-notify
     lock-prompt lock-sharp f3f4 accent sound)
 ADMIN=(boot-logo login-screen mac-keyboard iso-keys mail)
 LOGIN=mbp115-login@alexg-78
@@ -43,6 +44,7 @@ info() {   # info <id>: group|title
         menus-glass)    echo "menubar|Dark glass behind menus and Quick Settings (Blur my Shell)" ;;
         menubar-glass)  echo "menubar|Frosted dark menu bar, no blur behind windows (Blur my Shell)" ;;
         global-menu)    echo "menubar|App menus in the menu bar: File, Edit, View... of the active app (Global Menu)" ;;
+        clock-right)    echo "menubar|Clock at the right end of the menu bar (Move Clock)" ;;
         quick-settings) echo "quicksettings|Quick Settings like the Control Center: even 52 px tiles" ;;
         titlebars)      echo "windows|Slim title bars (36 px instead of 48 px)" ;;
         buttons)        echo "windows|Window buttons on the left" ;;
@@ -134,8 +136,19 @@ ext_of() {   # ext_of <id>: the extension a change works through
         banners) echo "$NOTIF" ;;
         dhruva) echo "$DHRUVA" ;;
         global-menu) echo "$GMENU" ;;
+        clock-right) tbo_on || echo "$MCLOCK" ;;
         desk-disks) echo "$DING" ;;
     esac
+}
+tbo_on() { ext_on "$TBO"; }
+tbo() { gsettings --schemadir "$(ext_dir "$TBO")/schemas" "$1" org.gnome.shell.extensions.top-bar-organizer-plus "${@:2}"; }
+clock_to() {   # clock_to right|center: Top Bar Organizer puts every item back where its lists say, so the clock moves there
+    local from=center-box-order to=right-box-order l
+    [ "$1" = right ] || { from=right-box-order to=center-box-order; }
+    l=$(tbo get "$to"); l=${l#@as }
+    # into the new list first: while it is in no list, Top Bar Organizer takes it for a new item and puts it back
+    [[ $l == *"'dateMenu'"* ]] || tbo set "$to" "$([ "$l" = '[]' ] && echo "['dateMenu']" || echo "${l%]}, 'dateMenu']")"
+    tbo set "$from" "$(tbo get "$from" | sed -E "s/'dateMenu'(, )?//; s/, \]/]/")"
 }
 possible() {   # possible <id>: the theme or Ubuntu part it needs is there (extensions: see ext_of)
     case $1 in
@@ -236,6 +249,7 @@ state() {
     possible "$1" || { echo na; return; }
     local p v c a kit=1 seen=0 same=1 files f u
     u=$(ext_of "$1"); [ -z "$u" ] || ext_on "$u" || { echo missing; return; }
+    if [ "$1" = clock-right ] && tbo_on; then tbo get right-box-order | grep -q "'dateMenu'" && echo kit || echo original; return; fi
     files=$(css_files "$1")
     if [ -n "$files" ]; then
         local any=0
@@ -335,6 +349,7 @@ apply() {
         else install_ext "$u" || { echo "$id: $u was not installed (cancelled, or no network)" >&2; return 1; }; fi
     fi
     [ "$id" != lock-prompt ] || KB=org.gnome.shell strv add enabled-extensions "$LOGIN"
+    [ "$id" != clock-right ] || ! tbo_on || clock_to right
     if [ -n "$(css_files "$id")" ]; then css_write "$id" add
     elif [ "$id" = f3f4 ]; then
         while read -r p v; do strv add "$p" "$v"; done < <(f3f4_pairs); store "$APPLIED" strv:f3f4 1
@@ -358,6 +373,9 @@ apply() {
 revert() {   # revert <id>: the user's values back, except where the user changed a value since
     local id=$1 p v c o
     [ "$id" != lock-prompt ] || KB=org.gnome.shell strv del enabled-extensions "$LOGIN"
+    if [ "$id" = clock-right ]; then
+        if tbo_on; then [ "$(state clock-right)" != kit ] || clock_to center; else ext_on "$MCLOCK" && ext_set disable "$MCLOCK"; fi
+    fi
     if [ -n "$(css_files "$id")" ]; then css_write "$id" del
     elif [ "$id" = f3f4 ]; then
         strv del toggle-overview XF86LaunchA; strv del toggle-application-view XF86LaunchB
@@ -421,7 +439,7 @@ if [ "$cmd" = diff ]; then   # no extension calls either
     differs "$1"; exit 0
 fi
 EXPLICIT=0; [[ $cmd =~ ^(apply|reset)$ ]] && EXPLICIT=1   # the user switched it on: an extension switched off is turned on too
-for u in "$UT" "$BLUR" "$NOTIF" "$GMENU" "$DHRUVA" "$UDOCK" "$LAMP"; do ext_info "$u" >/dev/null; done   # fill the cache here: $(state) runs in subshells
+for u in "$UT" "$BLUR" "$NOTIF" "$GMENU" "$DHRUVA" "$UDOCK" "$LAMP" "$TBO" "$MCLOCK"; do ext_info "$u" >/dev/null; done   # fill the cache here: $(state) runs in subshells
 case $cmd in
     list)
         for id in "${IDS[@]}" "${ADMIN[@]}"; do
