@@ -78,7 +78,7 @@ First the steps that need you (questions, GNOME's extension dialogs, about 15 mi
 | `base` | boot parameters, Wi-Fi/USB/sleep fixes, camera, ISO keyboard, NMI watchdog off (saves battery), sleep guard, kernel update watcher | – |
 | `touchpad` | trackpad library, three-finger drag | log out |
 | `panel` | top-bar menu; F3/F4 as Mission Control and Launchpad; notifications no longer turn on the locked screen; a warning when a disk is pulled out without ejecting, like macOS; keyboard light off after 10 s without input (adjustable); larger icons and text in the menu bar (adjustable) | log out |
-| `keys` ° | Mac keyboard via keyd, GNOME shortcuts | – |
+| `keys` ° | Mac keyboard via keyd (⌘⌫ deletes, in Files to the Trash), GNOME shortcuts | – |
 | `theme` ° | MacTahoe theme, icons, cursors, sounds, blue accent; slim title bars, Quick Settings like the macOS Control Center, window buttons on the left, a Dock like macOS (Dhruva instead of Ubuntu Dock: icons close together, glass, Launchpad, Downloads and Trash, red badges, Magic Lamp), app menus in the menu bar (Global Menu), notification banners top right, frosted dark menu bar, menus and Quick Settings, sharp desktop picture on the lock screen (Blur my Shell), memory cards and USB disks on the desktop; follows light/dark style. Each change can be switched off in the menu's settings (Changes); setup keeps it off and never overwrites a setting you changed | – |
 | `login` ° | boot logo with progress bar (Plymouth), login screen with your desktop picture, avatar and password field like the lock screen (GDM); user selection in the same layout, password field first on the lock screen | reboot |
 | `spotlight` ° | Spotlight Search (⌘Space, F4) | log out |

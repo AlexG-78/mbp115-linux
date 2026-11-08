@@ -158,7 +158,7 @@ case ${1:-install} in
     case $MODE in
       super) echo "   Already like macOS: ⌘Tab apps, ⌘\` windows of an app, ⌘H hide, F3 Mission Control, F4 Launchpad." ;;
       control) echo "   ⌘ is Ctrl and ⌃ is Super then: ⌘C/⌘V/⌘Q/⌘W work in apps, ⌘C stops a terminal command (⌃C no longer does); ⌥Tab switches apps." ;;
-      keyd) echo "   From keyd: ⌘Tab apps, ⌘< windows of an app, ⌘H/⌘M minimize, ⌘↑/↓ top/bottom, ⌥⌫ delete a word."
+      keyd) echo "   From keyd: ⌘Tab apps, ⌘< windows of an app, ⌘H/⌘M minimize, ⌘↑/↓ top/bottom, ⌥⌫ delete a word, ⌘⌫ delete (Files: Move to Trash; in text one character to the right)."
             echo "   Terminal tabs stay on ⇧⌘T/⇧⌘W (⌘W there is the shell's delete-word). Panic exit: ⌫+Esc+⏎ stops keyd." ;;
     esac
     echo "   Undo: bash tools/keys/install.sh remove"

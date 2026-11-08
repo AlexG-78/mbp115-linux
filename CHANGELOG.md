@@ -4,6 +4,7 @@
 
 Update with `./setup.sh`; the top-bar menu needs one log-out.
 
+- `keys`: ⌘⌫ sends the Delete key in every app: Files moves the selection to the Trash, like the Finder. In text it deletes one character to the right now; ⌥⌫ still deletes a word. Plain ⌫ stays as it is.
 - Reopen windows: the windows now also come back when the extension finishes loading after the startup animation (before, they then stayed closed). They are also saved at every lock and before sleep, so a session lost there comes back at the next login.
 - `panel`: larger icons and text in the menu bar (20 px and 13 pt instead of 16 px and 11 pt), adjustable in Settings → General. Tray icons and app menus follow.
 - Settings window, page Changes: the clock at the right end of the menu bar, like macOS (Move Clock, extensions.gnome.org). Off until you switch it on; setup does not touch it.
