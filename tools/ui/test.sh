@@ -10,15 +10,17 @@ if [ -z "${MBP115_UI_SANDBOX:-}" ]; then
 #!/bin/bash
 f=$T/ext/$2
 case $1 in
-    info) [ -f "$f" ] || exit 1; echo "$2"; echo "  Path: $T/ext"; echo "  State: $(cat "$f")" ;;
+    info) [ -f "$f" ] || exit 1; echo "$2"
+          if [ "${LC_ALL:-}" = C ]; then echo "  Path: $T/ext"; echo "  State: $(cat "$f")"; else echo "  Pfad: $T/ext"; echo "  Status: $(cat "$f")"; fi ;;   # GNOME translates the labels
+    uninstall) rm -f "$f" ;;
     enable) [ -f "$f" ] && echo ACTIVE > "$f" ;;
     disable) [ -f "$f" ] && echo INACTIVE > "$f" ;;
 esac
 EOF
     cat > "$T/bin/gdbus" <<'EOF'
 #!/bin/bash
-[ -e "$T/late" ] && { (sleep 2; echo ACTIVE > "$T/ext/${@: -1}") & exit 1; }   # GNOME 51: no reply, the click comes later
-[ -e "$T/accept" ] && echo ACTIVE > "$T/ext/${@: -1}"; [ -e "$T/accept" ]
+[ -e "$T/late" ] && { sleep 2; echo ACTIVE > "$T/ext/${@: -1}"; echo "('successful',)"; exit 0; }   # the shell answers when the dialog closes
+if [ -e "$T/accept" ]; then echo ACTIVE > "$T/ext/${@: -1}"; echo "('successful',)"; else echo "('cancelled',)"; fi
 EOF
     chmod +x "$T/bin/"*
     exec env -i PATH="$T/bin:/usr/bin:/bin" HOME="$T/h" XDG_RUNTIME_DIR="$T/r" T="$T" MBP115_UI_SANDBOX=1 MBP115_ROOT="$T/root" \
@@ -96,6 +98,14 @@ t "diff: lists the user's value"        "$("$UI" diff buttons)" "desktop/wm/pref
 "$UI" reset buttons; t "reset: kit value" "$(r /org/gnome/desktop/wm/preferences/button-layout)" "'close,minimize,maximize:'"
 t "reset: state kit"                    "$(st buttons)" "kit/on"
 t "diff: nothing left"                  "$("$UI" diff buttons)" ""
+# --- a value set while the change is off is what the next switch-off brings back
+"$UI" revert buttons; gsettings set org.gnome.desktop.wm.preferences button-layout 'mine:close'; "$UI" apply buttons; "$UI" revert buttons
+t "off, own value, on, off: the own value"  "$(gsettings get org.gnome.desktop.wm.preferences button-layout)" "'mine:close'"
+gsettings reset org.gnome.desktop.wm.preferences button-layout; "$UI" apply buttons
+# --- switches clicked in quick succession: each starts its own process
+for i in 1 2 3 4 5 6; do "$UI" choose "$(sed -n ${i}p <<< $'shell-dark\nmenus-glass\nbuttons\ntitlebars\naccent\nsound')" off & done; wait
+t "parallel choices: none lost"             "$(grep -cE '^(shell-dark|menus-glass|buttons|titlebars|accent|sound) off$' "$HOME/.config/mbp115/ui-choices")" 6
+for i in shell-dark menus-glass buttons titlebars accent sound; do "$UI" choose "$i" on; done
 
 if [ "$dock" = kit ]; then
     "$UI" revert dock; t "dock: same as saved, so default" "$(r $DOCK/dock-position)" ""

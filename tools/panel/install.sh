@@ -33,9 +33,11 @@ case ${1:-install} in
   install)
     sudo -v
     sudo rm -rf "$OLDDIR"
-    rm -rf "$EXTDIR"
-    mkdir -p "$EXTDIR"
-    cp -r "$here/extension/$UUID/." "$EXTDIR/"
+    if ! diff -rq "$here/extension/$UUID" "$EXTDIR" >/dev/null 2>&1; then   # unchanged: no reason to log out (setup.sh looks at the file's time)
+        rm -rf "$EXTDIR"
+        mkdir -p "$EXTDIR"
+        cp -r "$here/extension/$UUID/." "$EXTDIR/"
+    fi
     sudo install -Dm755 "$here/mbp115-ctl" /usr/local/libexec/mbp115/mbp115-ctl
     sudo install -Dm755 "$here/mbp115-bootgpu" /usr/local/libexec/mbp115/mbp115-bootgpu
     sudo install -Dm644 "$here/$POLICY" "$PK/$POLICY"
@@ -72,6 +74,12 @@ TXT
     ext_enable disable || true
     sudo systemctl disable mbp115-fnmode.service >/dev/null 2>&1 || true
     rm -rf "$EXTDIR"; sudo rm -rf "$OLDDIR"
+    [ -d "$HOME/.config/mbp115/theme.backup" ] || bash "$here/../ui/install.sh" remove   # the last of the two steps that use it
+    if [ -e /etc/mbpfan.conf.mbp115-orig ]; then   # the fan profile chosen in the menu
+        sudo mv /etc/mbpfan.conf.mbp115-orig /etc/mbpfan.conf
+        sudo sed -i '/^FAN_PROFILE=/d' /etc/mbp115/mbp115.conf
+        sudo systemctl restart mbpfan 2>/dev/null || true
+    fi
     sudo rm -f /usr/local/libexec/mbp115/mbp115-ctl /usr/local/libexec/mbp115/mbp115-bootgpu \
                "$PK/$POLICY" "$OLDPK/$POLICY" \
                /etc/systemd/system/mbp115-fnmode.service

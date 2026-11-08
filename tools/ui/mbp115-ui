@@ -20,11 +20,13 @@
 #   ok skip them, the steps check the user's choice themselves.
 set -uo pipefail
 CONF=${XDG_CONFIG_HOME:-$HOME/.config}/mbp115
-ORIG=$CONF/ui-original      # dconf path <TAB> value before the kit's first write ("-" = not set)
+ORIG=$CONF/ui-original      # dconf path <TAB> value before the kit wrote over it ("-" = not set)
 APPLIED=$CONF/ui-applied    # dconf path <TAB> value the kit wrote
 CHOICES=$CONF/ui-choices    # "<id> off": switched off by the user
 TB=$CONF/theme.backup       # older kit versions saved values here: the first snapshot takes them from there
 SHARE=${MBP115_UI_SHARE:-$HOME/.local/share/mbp115/ui}
+self=$(dirname "$(readlink -f "$0")")
+[ -d "$SHARE" ] || [ ! -f "$self/badges.css" ] || { SHARE=$self; MBP115_UI_KIT=${MBP115_UI_KIT:-${self%/tools/ui}}; }   # run from the kit, the tools are removed
 UT=user-theme@gnome-shell-extensions.gcampax.github.com BLUR=blur-my-shell@aunetx
 NOTIF=notification-configurator@exposedcat SPOTLIGHT=mbp115-spotlight@alexg-78 GMENU=global-menu@unmade.space
 MCLOCK=moveclock@kuvaus.org TBO=top-bar-organizer-plus@shibasishpaul.github.com
@@ -110,7 +112,8 @@ keys() {   # keys <id>: "dconf path|kit value" of a settings change, the value w
 }
 css_files() {   # css_files <id>: the stylesheets a CSS change is appended to (empty: not a CSS change)
     case $1 in
-        titlebars) local c=${XDG_CONFIG_HOME:-$HOME/.config}; echo "$c/gtk-3.0/gtk.css"; readlink -f "$c/gtk-4.0/gtk.css" ;;
+        titlebars) local c=${XDG_CONFIG_HOME:-$HOME/.config} v   # the real file: a symlink (dotfiles) stays one
+                   for v in gtk-3.0 gtk-4.0; do readlink -f "$c/$v/gtk.css" || echo "$c/$v/gtk.css"; done ;;
         quick-settings|badges) local v; for v in Light Dark; do echo "$HOME/.themes/MacTahoe-$v/gnome-shell/gnome-shell.css"; done ;;
     esac
 }
@@ -118,14 +121,14 @@ declare -A EXT   # gnome-extensions info asks the shell over D-Bus: once per ext
 ext_info() {   # the shell may not answer while it is busy (a light/dark switch): ask again while it is on disk
     local i
     [ -n "${EXT[$1]+x}" ] || for i in 1 2 3 4 5; do
-        EXT[$1]=$(gnome-extensions info "$1" 2>/dev/null) && break
+        EXT[$1]=$(LC_ALL=C gnome-extensions info "$1" 2>/dev/null) && break   # its labels are translated
         [ -d "$HOME/.local/share/gnome-shell/extensions/$1" ] || [ -d "/usr/share/gnome-shell/extensions/$1" ] || break
         sleep 1
     done
     [ -n "${EXT[$1]}" ] && echo "${EXT[$1]}"
 }
 ext_ok() { ext_info "$1" >/dev/null; }
-ext_on() { ext_info "$1" | grep -qiE '(State|Zustand): *(ACTIVE|ENABLED|AKTIV)'; }
+ext_on() { ext_info "$1" | grep -qE 'State: *(ACTIVE|ENABLED)'; }
 ext_dir() { ext_info "$1" | sed -n 's/^ *Path: //p'; }
 ext_set() { gnome-extensions "$1" "$2" && unset "EXT[$2]"; }   # ext_set enable|disable <uuid>
 spotlight_on() { gsettings get org.gnome.shell enabled-extensions 2>/dev/null | grep -q "'$SPOTLIGHT'"; }
@@ -142,13 +145,16 @@ ext_of() {   # ext_of <id>: the extension a change works through
 }
 tbo_on() { ext_on "$TBO"; }
 tbo() { gsettings --schemadir "$(ext_dir "$TBO")/schemas" "$1" org.gnome.shell.extensions.top-bar-organizer-plus "${@:2}"; }
-clock_to() {   # clock_to right|center: Top Bar Organizer puts every item back where its lists say, so the clock moves there
-    local from=center-box-order to=right-box-order l
-    [ "$1" = right ] || { from=right-box-order to=center-box-order; }
+clock_box() { local b; for b in left center right; do tbo get "$b-box-order" | grep -q "'dateMenu'" && { echo "$b"; return; }; done; echo center; }
+clock_to() {   # clock_to left|center|right: Top Bar Organizer puts every item back where its lists say, so the clock moves there
+    local to=$1-box-order l b
     l=$(tbo get "$to"); l=${l#@as }
     # into the new list first: while it is in no list, Top Bar Organizer takes it for a new item and puts it back
     [[ $l == *"'dateMenu'"* ]] || tbo set "$to" "$([ "$l" = '[]' ] && echo "['dateMenu']" || echo "${l%]}, 'dateMenu']")"
-    tbo set "$from" "$(tbo get "$from" | sed -E "s/'dateMenu'(, )?//; s/, \]/]/")"
+    for b in left-box-order center-box-order right-box-order; do
+        [ "$b" != "$to" ] || continue
+        l=$(tbo get "$b"); [[ $l != *"'dateMenu'"* ]] || tbo set "$b" "$(sed -E "s/'dateMenu'(, )?//; s/, \]/]/" <<< "$l")"
+    done
 }
 possible() {   # possible <id>: the theme or Ubuntu part it needs is there (extensions: see ext_of)
     case $1 in
@@ -173,12 +179,17 @@ wanted() {   # wanted <id>: ensure may set it (accent and sound only replace the
 lookup() { [ -f "$1" ] && awk -F'\t' -v k="$2" '$1 == k { print $2; f = 1; exit } END { exit !f }' "$1"; }
 store() {  # store <file> <key> [<value>]: replace the line (no value: delete it)
     mkdir -p "$CONF"; local t; t=$(mktemp "$CONF/.ui.XXXXXX")
-    { [ -f "$1" ] && awk -F'\t' -v k="$2" '$1 != k' "$1"; [ $# -lt 3 ] || printf '%s\t%s\n' "$2" "$3"; } > "$t" && mv "$t" "$1"
+    (   flock 9   # every switch in the settings starts its own process
+        { [ -f "$1" ] && awk -F'\t' -v k="$2" '$1 != k' "$1"; [ $# -lt 3 ] || printf '%s\t%s\n' "$2" "$3"; } > "$t" && mv "$t" "$1"
+    ) 9<"$CONF"
 }
 off() { grep -qx "$1 off" "$CHOICES" 2>/dev/null; }
 choose() {   # choose <id> on|off
-    mkdir -p "$CONF"; { grep -vx "$1 off" "$CHOICES" 2>/dev/null; [ "$2" = off ] && echo "$1 off"; } > "$CHOICES.new"
-    mv "$CHOICES.new" "$CHOICES"
+    mkdir -p "$CONF"
+    (   flock 9
+        { grep -vx "$1 off" "$CHOICES" 2>/dev/null; [ "$2" = off ] && echo "$1 off"; } > "$CHOICES.new"
+        mv "$CHOICES.new" "$CHOICES"
+    ) 9<"$CONF"
 }
 
 # --- settings
@@ -203,9 +214,14 @@ migrate() {   # migrate <path>: the value an older kit version saved in theme.ba
 orig() {   # orig <path>: the user's value before the kit; "-" = not set (unknown: not set either)
     lookup "$ORIG" "$1" || migrate "$1" || echo -
 }
-snapshot() {   # once, before the kit's first write
-    lookup "$ORIG" "$1" >/dev/null && return
-    local v; v=$(migrate "$1") || { v=$(cur "$1"); [ "$v" = "$(lookup "$APPLIED" "$1")" ] && v=-; }
+snapshot() {   # before the kit writes over a value that is not its own
+    local v
+    if lookup "$ORIG" "$1" >/dev/null; then
+        lookup "$APPLIED" "$1" >/dev/null && return
+        v=$(cur "$1")   # switched off since: what the user has now
+    else
+        v=$(migrate "$1") || { v=$(cur "$1"); [ "$v" = "$(lookup "$APPLIED" "$1")" ] && v=-; }
+    fi
     store "$ORIG" "$1" "$v"
 }
 
@@ -292,8 +308,9 @@ css_write() {   # css_write <id> add|del
         [ -n "$f" ] || continue
         [[ $f == */gnome-shell/* ]] && shell=1
         if [ -f "$f" ]; then
-            sed -i -e "\|^/\* mbp115-$1 begin|,\|^/\* mbp115-$1 end|d" \
-                -e '\|^/\* mbp115-compact begin|,\|^/\* mbp115-compact end|d' "$f"
+            local m; for m in "$1" compact; do   # only with both markers: without its end, sed would delete to the end of the file
+                grep -q "^/\* mbp115-$m end" "$f" && sed -i "\|^/\* mbp115-$m begin|,\|^/\* mbp115-$m end|d" "$f"
+            done
         fi
         if [ "$2" = add ]; then
             mkdir -p "${f%/*}"
@@ -346,10 +363,14 @@ apply() {
     if [ -n "$u" ] && ! ext_on "$u"; then
         # setup (ensure) only installs a missing Notification Configurator; one the user switched off stays off
         if ext_ok "$u"; then [ "$EXPLICIT" = 1 ] && ext_set enable "$u"
-        else install_ext "$u" || { echo "$id: $u was not installed (cancelled, or no network)" >&2; return 1; }; fi
+        else install_ext "$u" || { echo "$id: $u was not installed (cancelled, or no network)" >&2; return 1; }
+             store "$APPLIED" "ext:installed:$u" 1; fi
     fi
     [ "$id" != lock-prompt ] || KB=org.gnome.shell strv add enabled-extensions "$LOGIN"
-    [ "$id" != clock-right ] || ! tbo_on || clock_to right
+    if [ "$id" = clock-right ] && tbo_on; then
+        [ "$(clock_box)" = right ] || store "$APPLIED" tbo:clock "$(clock_box)"   # where it goes back to; one the user put there stays
+        clock_to right
+    fi
     if [ -n "$(css_files "$id")" ]; then css_write "$id" add
     elif [ "$id" = f3f4 ]; then
         while read -r p v; do strv add "$p" "$v"; done < <(f3f4_pairs); store "$APPLIED" strv:f3f4 1
@@ -374,7 +395,11 @@ revert() {   # revert <id>: the user's values back, except where the user change
     local id=$1 p v c o
     [ "$id" != lock-prompt ] || KB=org.gnome.shell strv del enabled-extensions "$LOGIN"
     if [ "$id" = clock-right ]; then
-        if tbo_on; then [ "$(state clock-right)" != kit ] || clock_to center; else ext_on "$MCLOCK" && ext_set disable "$MCLOCK"; fi
+        if tbo_on; then
+            local b; b=$(lookup "$APPLIED" tbo:clock)
+            if [ -n "$b" ]; then clock_to "$b"; store "$APPLIED" tbo:clock
+            elif [ "$cmd" = revert ] && [ "$(state clock-right)" = kit ]; then clock_to center; fi
+        else ext_on "$MCLOCK" && ext_set disable "$MCLOCK"; fi
     fi
     if [ -n "$(css_files "$id")" ]; then css_write "$id" del
     elif [ "$id" = f3f4 ]; then
@@ -400,16 +425,15 @@ revert() {   # revert <id>: the user's values back, except where the user change
     fi
     return 0
 }
-install_ext() {   # GNOME shows its own dialog; its reply often comes back at once ("Remote peer disconnected")
-    local i               # while the dialog is still open: wait for the user's click (up to MBP115_UI_WAIT s)
-    gdbus call --session --dest org.gnome.Shell.Extensions --object-path /org/gnome/Shell/Extensions \
+install_ext() {   # GNOME shows its own dialog; the shell answers when it closes (its helper org.gnome.Shell.Extensions quits after 2 s and loses that)
+    echo "   waiting for GNOME's install dialog ($1)..." >&2
+    gdbus call --session --timeout "${MBP115_UI_WAIT:-60}" --dest org.gnome.Shell --object-path /org/gnome/Shell \
         --method org.gnome.Shell.Extensions.InstallRemoteExtension "$1" >/dev/null 2>&1
-    for ((i = 0; ; i++)); do
-        unset "EXT[$1]"; ext_ok "$1" && return
-        [ "$i" -lt "${MBP115_UI_WAIT:-60}" ] || return 1
-        [ "$i" = 0 ] && echo "   waiting for GNOME's install dialog ($1)..." >&2
-        sleep 1
-    done
+    unset "EXT[$1]"; ext_ok "$1"
+}
+forget_ext() {   # forget_ext <id>: uninstall the extension of a change, if the kit installed it
+    local u; u=$(ext_of "$1"); [ -n "$u" ] && lookup "$APPLIED" "ext:installed:$u" >/dev/null || return 0
+    gnome-extensions uninstall "$u"; unset "EXT[$u]"; store "$APPLIED" "ext:installed:$u"
 }
 needs() {
     case $1 in
@@ -432,7 +456,7 @@ title() { local i; i=$(info "$1") && echo "${i#*|}"; }
 cmd=${1:-list}; shift
 if [ "$cmd" = choose ]; then   # no extension calls needed: fast, also before anything is installed
     info "${1:-}" >/dev/null && [[ ${2:-} =~ ^(on|off)$ ]] || { echo "Usage: $0 choose <id> on|off" >&2; exit 2; }
-    choose "$1" "$2"; exit 0
+    choose "$1" "$2"; exit
 fi
 if [ "$cmd" = diff ]; then   # no extension calls either
     info "${1:-}" >/dev/null || { echo "Usage: $0 diff <id>" >&2; exit 2; }
@@ -463,7 +487,7 @@ case $cmd in
             case $cmd in
                 apply|reset) apply "$id" || rc=1 ;;
                 revert) revert "$id" && choose "$id" off ;;
-                undo) revert "$id" && choose "$id" on ;;
+                undo) revert "$id" && choose "$id" on; forget_ext "$id" ;;
                 ok) todo "$id" && rc=1 ;;
                 ensure)
                     st=$(state "$id")

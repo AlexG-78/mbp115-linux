@@ -383,7 +383,7 @@ if have mbp115-touchpad; then
     info "pointer profile $(gsettings get org.gnome.desktop.peripherals.touchpad accel-profile), $(tr '\n' ' ' < ~/.config/mbp115/input.conf 2>/dev/null)"
 fi
 if [ -d "$HOME/.local/share/gnome-shell/extensions/mbp115-panel@alexg-78" ] || [ -d /usr/share/gnome-shell/extensions/mbp115-panel@alexg-78 ]; then
-    st=$(gnome-extensions info mbp115-panel@alexg-78 2>/dev/null | sed -n 's/^ *State: //p;s/^ *Zustand: //p' | head -1)
+    st=$(LC_ALL=C gnome-extensions info mbp115-panel@alexg-78 2>/dev/null | sed -n 's/^ *State: //p' | head -1)
     case $st in ACTIVE|ENABLED|AKTIV*) ok "top-bar menu active" ;;
         *) warn "top-bar menu not active (state: ${st:-unknown}) - log out and back in, or: gnome-extensions enable mbp115-panel@alexg-78" ;; esac
     pkaction --action-id io.github.alexg78.mbp115.ctl >/dev/null 2>&1 || warn "top-bar menu: polkit policy missing (bash tools/panel/install.sh)"

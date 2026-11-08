@@ -27,7 +27,7 @@ done > "$out/dconf/shell.txt"
 
 step "Extensions"
 # "Zustand" matches the German-locale output of gnome-extensions
-gnome-extensions list --details 2>/dev/null | grep -E '^[^ ]|Version|Path|State|Zustand|URL' > "$out/extensions.txt"
+LC_ALL=C gnome-extensions list --details 2>/dev/null | grep -E '^[^ ]|Version|Path|State|URL' > "$out/extensions.txt"
 
 step "Fonts"
 {

@@ -39,7 +39,7 @@ targets() {   # every path install may create; remove deletes only those that di
     local p; for p in "$HOME/.local/share/sounds/elementary" "$HOME/.local/bin/gnome-theme-switcher" \
         "$HOME/.local/share/applications/org.gnome.GTK4ThemeSwitcher.desktop"; do [ -e "$p" ] && echo "$p"; done
 }
-ut_dir() { gnome-extensions info "$UT" 2>/dev/null | sed -n 's/^ *Path: //p'; }
+ut_dir() { LC_ALL=C gnome-extensions info "$UT" 2>/dev/null | sed -n 's/^ *Path: //p'; }
 ut() {   # ut get | ut set <name>: User Themes setting (its schema lives in the extension directory)
     local d; d=$(ut_dir); [ -n "$d" ] || return 1
     gsettings --schemadir "$d/schemas" "$1" org.gnome.shell.extensions.user-theme name ${2:+"$2"} 2>/dev/null
@@ -50,17 +50,17 @@ fetch() {   # fetch <dir> <repo> <commit>: exactly that commit, shallow
 }
 ext() {   # ext <uuid>: enable, installing from extensions.gnome.org first if needed (GNOME asks itself)
     if gnome-extensions info "$1" >/dev/null 2>&1; then
-        gnome-extensions info "$1" | grep -qiE '(State|Zustand): *(ACTIVE|ENABLED|AKTIV)' && return 0
+        LC_ALL=C gnome-extensions info "$1" | grep -qE 'State: *(ACTIVE|ENABLED)' && return 0
         gnome-extensions enable "$1" && echo "enabled $1" >> "$B/changes"; return
     fi
-    local r; r=$(gdbus call --session --dest org.gnome.Shell.Extensions --object-path /org/gnome/Shell/Extensions \
+    # the shell itself answers when its dialog closes; its helper org.gnome.Shell.Extensions quits after 2 s and loses that
+    local r; r=$(gdbus call --session --timeout "${MBP115_UI_WAIT:-60}" --dest org.gnome.Shell --object-path /org/gnome/Shell \
         --method org.gnome.Shell.Extensions.InstallRemoteExtension "$1" 2>&1)
-    # the reply often gets lost ("Remote peer disconnected") although the install worked: check instead
     gnome-extensions info "$1" >/dev/null 2>&1 || { echo "   $1 not installed ($r)"; return 1; }
     echo "installed $1" >> "$B/changes"
 }
 ext_set() {   # ext_set <uuid> <schema> <key> <value>: an extension's own setting (schema in its directory)
-    local d; d=$(gnome-extensions info "$1" 2>/dev/null | sed -n 's/^ *Path: //p'); [ -n "$d" ] || return 1
+    local d; d=$(LC_ALL=C gnome-extensions info "$1" 2>/dev/null | sed -n 's/^ *Path: //p'); [ -n "$d" ] || return 1
     gsettings --schemadir "$d/schemas" set "$2" "$3" "$4"
 }
 preset() {   # preset <dconf path> <backup name>: keep the user's values once, before the kit changes them
@@ -72,19 +72,15 @@ ids() {
     echo shell-dark menus-glass global-menu quick-settings titlebars buttons dhruva dock badges desk-disks banners accent sound
     { [ -e "$B/blur-look" ] || grep -qs "installed $BLUR" "$B/changes"; } && echo menubar-glass dock-glass lock-sharp
 }
-kit_cursor() {   # one of the pointers offered in the settings window (Trackpad)
-    [[ $(gsettings get $IF cursor-theme) =~ ^\'(MacTahoe|mbp115-macos)[a-z-]*-cursors\'$ ]]
-}
 look_ok() {   # MacTahoe itself (download and build) is in place
     [ "$(gsettings get $IF gtk-theme)" = "'MacTahoe-$V'" ] && [[ $(gsettings get $IF icon-theme) == "'MacTahoe"* ]] \
-        && kit_cursor \
         && [ ! -e "$HOME/.local/share/icons/$ICONS/places/16/folder.svg" ]
 }
 tweaks_ok() {   # the cheap parts tweaks sets
     # shellcheck disable=SC2046   # one word per change
     bash "$here/../ui/install.sh" status && ui ok $(ids) \
         && ! grep -qsE "$MIXBUG" "$HOME"/.config/gtk-4.0/gtk-*.css \
-        && cmp -s "$here/mbp115-appearance" "$FOLLOW" && systemctl --user is-active -q mbp115-appearance
+        && cmp -s "$here/mbp115-appearance" "$FOLLOW" && cmp -s "$here/mbp115-appearance.service" "$FOLLOW_UNIT" && systemctl --user is-active -q mbp115-appearance
 }
 applied() { look_ok && tweaks_ok && cursors check; }
 # MacTahoe's SVG cursors (cursors_scalable) partly lack width/height. GNOME Shell 51 sizes SVG cursors by them
@@ -117,7 +113,6 @@ cursors_fix() {   # the running shell loads its cursors again when the theme nam
 }
 tweaks() {
     bash "$here/../ui/install.sh" || return 1
-    ext "$UT"   # shell themes; the dark one in both modes, like the dark menu bar (shell-dark)
     # GTK drops those rules and logs every app start (186 lines per session here)
     sed -i -E "s/$MIXBUG/\1, #/g" "$HOME"/.config/gtk-4.0/gtk-*.css 2>/dev/null
     # Quick Settings' Dark Style only sets color-scheme; MacTahoe's GTK 3 and icon themes are fixed variants
@@ -160,9 +155,10 @@ Your current settings are saved first. Each change can be switched off later, on
 settings, page Changes. Undo everything: bash tools/theme/install.sh remove
 TXT
     inter=no lamp=no blur=no
-    if answered; then   # chosen in MacBook Pro Setup (setup.sh --answers); a missing key = the question's default
+    if answered; then   # chosen in MacBook Pro Setup (setup.sh --answers); a missing key: yes only on the first install
+        d=$([ -d "$B" ] && echo no || echo yes)
         inter=$(answer theme.inter) lamp=$(answer theme.lamp) blur=$(answer theme.blur)
-        inter=${inter:-yes} lamp=${lamp:-yes} blur=${blur:-yes}
+        inter=${inter:-$d} lamp=${lamp:-$d} blur=${blur:-$d}
         echo "   Extras: Inter $inter, Magic Lamp $lamp, Blur my Shell $blur"
     else
         [ -t 0 ] || { echo "Not asking without a terminal - nothing changed."; exit 3; }
@@ -213,7 +209,8 @@ TXT
 
     gsettings set $IF gtk-theme "MacTahoe-$V"
     gsettings set $IF icon-theme "$ICONS"
-    kit_cursor || gsettings set $IF cursor-theme MacTahoe-cursors
+    # only while it is the pointer saved before the first install: one picked since stays
+    [ "$(gsettings get $IF cursor-theme)" != "$(sed -n "s/^$IF cursor-theme //p" "$B/settings")" ] || gsettings set $IF cursor-theme MacTahoe-cursors
     # sounds and accent colour: tweaks (mbp115-ui) only replaces the defaults, never a picked one
     [ $inter = yes ] && { gsettings set $IF font-name 'Inter 11'; gsettings set $IF document-font-name 'Inter 11'; }
     if [ $lamp = yes ] && ext "$LAMP"; then   # finer mesh: a smoother genie curve, the GPU cost is negligible
@@ -224,6 +221,7 @@ TXT
     # frosted dark menu bar in light and dark mode (Blur my Shell style 2; MacTahoe's white text and icons stay
     # one colour, a light bar mixed them), glass dock, sharp lock screen: tweaks (mbp115-ui)
     [ $blur = yes ] && ext "$BLUR" && touch "$B/blur-look"
+    ext "$UT"   # shell themes; the dark one in both modes, like the dark menu bar (shell-dark)
     cursors_fix
     tweaks
     applied && echo "Done. Open apps pick up the new look after a restart; the top bar changes right away." \
@@ -251,6 +249,7 @@ TXT
             echo "   removing $p"; rm -rf "$p" ;; esac
     done
     rm -rf "$B"
+    [ -d "$HOME/.local/share/gnome-shell/extensions/mbp115-panel@alexg-78" ] || bash "$here/../ui/install.sh" remove   # the last of the two steps that use it
     echo "Previous look restored (the Inter font package stays installed)."
     ;;
   status) applied ;;
