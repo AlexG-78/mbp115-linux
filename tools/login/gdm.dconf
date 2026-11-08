@@ -2,3 +2,5 @@
 # No distribution logo under the login prompt, like macOS (Ubuntu sets one in a schema override).
 [org/gnome/login-screen]
 logo=''
+# no sensor on this Mac; while fprintd starts on demand GNOME drops the first password question
+enable-fingerprint-authentication=false

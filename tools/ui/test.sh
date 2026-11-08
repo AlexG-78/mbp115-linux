@@ -21,7 +21,7 @@ EOF
 [ -e "$T/accept" ] && echo ACTIVE > "$T/ext/${@: -1}"; [ -e "$T/accept" ]
 EOF
     chmod +x "$T/bin/"*
-    exec env -i PATH="$T/bin:/usr/bin:/bin" HOME="$T/h" XDG_RUNTIME_DIR="$T/r" T="$T" MBP115_UI_SANDBOX=1 \
+    exec env -i PATH="$T/bin:/usr/bin:/bin" HOME="$T/h" XDG_RUNTIME_DIR="$T/r" T="$T" MBP115_UI_SANDBOX=1 MBP115_ROOT="$T/root" \
         MBP115_UI_SHARE="$kit/tools/ui" dbus-run-session -- bash "$0"
 fi
 
@@ -168,8 +168,10 @@ mkdir -p "$R/usr/share/gnome-shell/extensions/mbp115-login@alexg-78"
 t "lock prompt: installed, not on"      "$(st lock-prompt)" "original/on"
 "$UI" apply lock-prompt; t "lock prompt: on by name" "$(st lock-prompt)" "kit/on"
 t "lock prompt: in the extension list"  "$(gsettings get org.gnome.shell enabled-extensions | grep -c mbp115-login)" 1
+t "lock prompt: no fingerprint check"   "$(r /org/gnome/login-screen/enable-fingerprint-authentication)" false
 "$UI" revert lock-prompt; t "lock prompt: off" "$(st lock-prompt)" "original/off"
 t "lock prompt: out of the list"        "$(gsettings get org.gnome.shell enabled-extensions | grep -c mbp115-login)" 0
+t "lock prompt: fingerprint check back" "$(r /org/gnome/login-screen/enable-fingerprint-authentication)" ""
 hid=$R/sys/bus/hid/devices/0003:05AC:0274.0001
 mkdir -p "$R/etc/alternatives" "$hid"; echo 0d > "$hid/country"
 ln -s /usr/share/plymouth/themes/mbp115/mbp115.plymouth "$R/etc/alternatives/default.plymouth"

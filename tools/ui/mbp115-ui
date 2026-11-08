@@ -82,7 +82,7 @@ keys() {   # keys <id>: "dconf path|kit value" of a settings change, the value w
         dhruva)        local grid=$HOME/.local/share/icons/MacTahoe/apps/scalable/view-app-grid.svg
                        [ -f "$grid" ] || grid=   # without MacTahoe: the plain grid icon
                        printf "$E/dhruva/%s\n" "icon-size|48" "dock-margin|6" "border-radius|20" "hover-zoom|true" "hover-zoom-factor|1.6000000000000001" \
-                           "click-effect|'jump'" "minimize-effect|'magic-lamp'" "icon-spacing|4" "hide-mode|'dodge-all'" "blur-enabled|true" \
+                           "click-effect|'jump'" "minimize-effect|'magic-lamp'" "icon-spacing|4" "hide-mode|'always'" "blur-enabled|true" \
                            "dock-theme|'carbon'" "blur-tint-color|'#1C1C1E'" "blur-tint-opacity|0.45000000000000001" "blur-brightness|0.25" "blur-vibrancy|2.0" \
                            "grid-button-position|'START'" "use-old-grid-icon|true" "custom-grid-icon|'$grid'" "custom-grid-icon-scale|100" \
                            "show-notification-badges|true" "show-downloads|true" "show-trash|true"
@@ -98,6 +98,8 @@ keys() {   # keys <id>: "dconf path|kit value" of a settings change, the value w
         # GNOME turns the display on for every notification while locked (unlockDialog.js _wakeUpScreenForSource)
         lock-notify)   echo "/org/gnome/desktop/notifications/show-in-lock-screen|false" ;;
         desk-disks)    echo "$E/ding/show-volumes|true" ;;
+        # no sensor on this Mac: while fprintd starts on demand, GNOME drops the first password question (the field stays away)
+        lock-prompt)   echo "/org/gnome/login-screen/enable-fingerprint-authentication|false" ;;
         lock-sharp)    printf '%s\n' "$BMS/lockscreen/blur|true" "$BMS/lockscreen/pipeline|'$SHARP'" ;;
         accent)        echo "/org/gnome/desktop/interface/accent-color|'blue'" ;;
         sound)         echo "/org/gnome/desktop/sound/theme-name|'elementary'" ;;
@@ -248,7 +250,7 @@ state() {
         return
     fi
     # enabled by name, not through the shell: right after the login step it does not know the extension yet
-    if [ "$1" = lock-prompt ]; then KB=org.gnome.shell has enabled-extensions "$LOGIN" && echo kit || echo original; return; fi
+    if [ "$1" = lock-prompt ] && ! KB=org.gnome.shell has enabled-extensions "$LOGIN"; then echo original; return; fi
     if [ "$1" = f3f4 ]; then
         while read -r k sym; do has "$k" "$sym" || kit=0; done < <(f3f4_pairs)
         [ $kit = 1 ] && echo kit && return
@@ -331,8 +333,8 @@ apply() {
         if ext_ok "$u"; then [ "$EXPLICIT" = 1 ] && ext_set enable "$u"
         else install_ext "$u" || { echo "$id: $u was not installed (cancelled, or no network)" >&2; return 1; }; fi
     fi
+    [ "$id" != lock-prompt ] || KB=org.gnome.shell strv add enabled-extensions "$LOGIN"
     if [ -n "$(css_files "$id")" ]; then css_write "$id" add
-    elif [ "$id" = lock-prompt ]; then KB=org.gnome.shell strv add enabled-extensions "$LOGIN"
     elif [ "$id" = f3f4 ]; then
         while read -r p v; do strv add "$p" "$v"; done < <(f3f4_pairs); store "$APPLIED" strv:f3f4 1
     else
@@ -354,8 +356,8 @@ apply() {
 }
 revert() {   # revert <id>: the user's values back, except where the user changed a value since
     local id=$1 p v c o
+    [ "$id" != lock-prompt ] || KB=org.gnome.shell strv del enabled-extensions "$LOGIN"
     if [ -n "$(css_files "$id")" ]; then css_write "$id" del
-    elif [ "$id" = lock-prompt ]; then KB=org.gnome.shell strv del enabled-extensions "$LOGIN"
     elif [ "$id" = f3f4 ]; then
         strv del toggle-overview XF86LaunchA; strv del toggle-application-view XF86LaunchB
         store "$APPLIED" strv:f3f4

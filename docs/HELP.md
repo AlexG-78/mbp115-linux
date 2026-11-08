@@ -73,7 +73,7 @@ Each change has a switch in **MacBook Pro Setup › Single Changes** and in the 
 | Control Center Layout | even tiles with rounded corners | kit CSS |
 | Slim Title Bars | 36 instead of 48 pixels; apps pick it up after a restart | kit CSS |
 | Window Buttons on the Left | close, minimize, maximize | GNOME setting |
-| Dhruva Dock | replaces Ubuntu Dock: like the macOS Dock, magnifies under the pointer, icons close together, own lamp animation; spacing, size and magnification in Dhruva's settings | Dhruva |
+| Dhruva Dock | replaces Ubuntu Dock: like the macOS Dock, magnifies under the pointer, icons close together, own lamp animation; spacing, size and magnification in Dhruva's settings; hidden until the pointer reaches the bottom edge | Dhruva |
 | Dock at the Bottom, Red Badges, Glass Dock | centred, hides when a window needs the room; unread counts in red; blurs the windows behind it. Only with Ubuntu Dock | Ubuntu Dock, Blur my Shell |
 | Magic Lamp | windows shrink into the dock like the genie effect. Only with Ubuntu Dock | Magic Lamp |
 | Disks on the Desktop | memory cards and USB disks show up on the desktop, like in the Finder; right-click to eject | Desktop Icons |
@@ -85,7 +85,7 @@ Each change has a switch in **MacBook Pro Setup › Single Changes** and in the 
 | elementary Sounds | only replaces the default sounds | GNOME setting |
 | Boot Logo | black with the logo and a thin progress bar | Plymouth |
 | Login Screen | your desktop picture, avatar and field as on the lock screen; with one user no user list, Cancel shows it | GDM, kit extension |
-| Password Field First | the lock screen opens on the password field, also after waking up (GNOME opens on the clock; any key but Shift and Caps leads to the field) | kit extension |
+| Password Field First | the lock screen opens on the password field, also after waking up (GNOME opens on the clock). Fingerprint check off: this Mac has no sensor, and while the fingerprint service starts GNOME drops the first password question | kit extension, GNOME setting |
 | Mac Keyboard | ⌘ for app shortcuts and copy and paste, Mac shortcuts in GNOME | keyd |
 | ISO Keys | ^/° and </> where they are printed | hid_apple |
 | Thunderbird Like Mail | grey sidebar, plain message list with blue dots, icon toolbar | userChrome, add-on |

@@ -55,7 +55,7 @@ login_ok() {   # a Yaru update or newer kit files mean: install again
 }
 lock_ok() {
     [ $login$lock = nono ] || bash "$KIT/greeter.sh" ext-ok || return 1
-    [ $lock = no ] || [[ $(gsettings get org.gnome.shell enabled-extensions 2>/dev/null) == *"'mbp115-login@alexg-78'"* ]]
+    [ $lock = no ] || bash "$KIT/../ui/mbp115-ui" ok lock-prompt
 }
 applied() { { [ $boot = no ] || boot_ok; } && { [ $login = no ] || login_ok; } && lock_ok; }
 first() { local f; for f; do [ -s "$f" ] && { echo "$f"; return; }; done; }
