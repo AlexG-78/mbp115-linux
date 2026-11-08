@@ -163,6 +163,13 @@ rm -f "$T/accept" "$T/ext/blur-my-shell@aunetx"
 
 # --- admin changes: state from the system files (MBP115_ROOT), the steps run in a terminal (script gives one)
 R=$T/root; export MBP115_ROOT=$R
+t "lock prompt: needs the login step"   "$(st lock-prompt)" "na/on"
+mkdir -p "$R/usr/share/gnome-shell/extensions/mbp115-login@alexg-78"
+t "lock prompt: installed, not on"      "$(st lock-prompt)" "original/on"
+"$UI" apply lock-prompt; t "lock prompt: on by name" "$(st lock-prompt)" "kit/on"
+t "lock prompt: in the extension list"  "$(gsettings get org.gnome.shell enabled-extensions | grep -c mbp115-login)" 1
+"$UI" revert lock-prompt; t "lock prompt: off" "$(st lock-prompt)" "original/off"
+t "lock prompt: out of the list"        "$(gsettings get org.gnome.shell enabled-extensions | grep -c mbp115-login)" 0
 hid=$R/sys/bus/hid/devices/0003:05AC:0274.0001
 mkdir -p "$R/etc/alternatives" "$hid"; echo 0d > "$hid/country"
 ln -s /usr/share/plymouth/themes/mbp115/mbp115.plymouth "$R/etc/alternatives/default.plymouth"

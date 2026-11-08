@@ -32,8 +32,9 @@ E=/org/gnome/shell/extensions BMS=$E/blur-my-shell DOCK=$E/dash-to-dock
 SHARP=pipeline_mbp115_sharp   # a Blur my Shell pipeline without effects
 NC_GLOBAL='{"display":{"notificationPosition":"right","verticalPosition":"top"},"timeout":{"enabled":true,"notificationTimeout":5000,"ignoreIdle":true},"rateLimiting":{"enabled":false},"colors":{"enabled":false}}'
 IDS=(shell-dark menus-glass menubar-glass global-menu quick-settings titlebars buttons dhruva dock badges dock-glass desk-disks banners lock-notify
-    lock-sharp f3f4 accent sound)
+    lock-prompt lock-sharp f3f4 accent sound)
 ADMIN=(boot-logo login-screen mac-keyboard iso-keys mail)
+LOGIN=mbp115-login@alexg-78
 R=${MBP115_ROOT:-}   # test prefix for the system files the admin changes read
 
 info() {   # info <id>: group|title
@@ -52,6 +53,7 @@ info() {   # info <id>: group|title
         desk-disks)     echo "desktop|Memory cards and USB disks on the desktop, like the Finder (Desktop Icons)" ;;
         banners)        echo "notifications|Banners top right, gone after 5 s (Notification Configurator)" ;;
         lock-notify)    echo "notifications|No banners on the lock screen (they turned the screen on)" ;;
+        lock-prompt)    echo "lockscreen|Password field first, also after waking up" ;;
         lock-sharp)     echo "lockscreen|Sharp desktop picture on the lock screen (Blur my Shell)" ;;
         f3f4)           echo "keyboard|F3 opens the overview, F4 all apps" ;;
         accent)         echo "colours|Blue accent colour (only replaces Ubuntu's orange)" ;;
@@ -80,7 +82,7 @@ keys() {   # keys <id>: "dconf path|kit value" of a settings change, the value w
         dhruva)        local grid=$HOME/.local/share/icons/MacTahoe/apps/scalable/view-app-grid.svg
                        [ -f "$grid" ] || grid=   # without MacTahoe: the plain grid icon
                        printf "$E/dhruva/%s\n" "icon-size|48" "dock-margin|6" "border-radius|20" "hover-zoom|true" "hover-zoom-factor|1.6000000000000001" \
-                           "click-effect|'bounce'" "minimize-effect|'magic-lamp'" "icon-spacing|4" "hide-mode|'dodge-all'" "blur-enabled|true" \
+                           "click-effect|'jump'" "minimize-effect|'magic-lamp'" "icon-spacing|4" "hide-mode|'dodge-all'" "blur-enabled|true" \
                            "dock-theme|'carbon'" "blur-tint-color|'#1C1C1E'" "blur-tint-opacity|0.45000000000000001" "blur-brightness|0.25" "blur-vibrancy|2.0" \
                            "grid-button-position|'START'" "use-old-grid-icon|true" "custom-grid-icon|'$grid'" "custom-grid-icon-scale|100" \
                            "show-notification-badges|true" "show-downloads|true" "show-trash|true"
@@ -139,6 +141,7 @@ possible() {   # possible <id>: the theme or Ubuntu part it needs is there (exte
         dock|dock-glass) ext_on "$UDOCK" && gsettings list-keys org.gnome.shell.extensions.dash-to-dock >/dev/null 2>&1 ;;
         badges) ext_on "$UDOCK" && possible quick-settings ;;
         quick-settings) [ -f "$HOME/.themes/MacTahoe-Dark/gnome-shell/gnome-shell.css" ] ;;
+        lock-prompt) [ -d "$R/usr/share/gnome-shell/extensions/$LOGIN" ] ;;   # installed by the login step
         *) true ;;
     esac
 }
@@ -244,6 +247,8 @@ state() {
         [ $any = 1 ] && echo update || echo original
         return
     fi
+    # enabled by name, not through the shell: right after the login step it does not know the extension yet
+    if [ "$1" = lock-prompt ]; then KB=org.gnome.shell has enabled-extensions "$LOGIN" && echo kit || echo original; return; fi
     if [ "$1" = f3f4 ]; then
         while read -r k sym; do has "$k" "$sym" || kit=0; done < <(f3f4_pairs)
         [ $kit = 1 ] && echo kit && return
@@ -327,6 +332,7 @@ apply() {
         else install_ext "$u" || { echo "$id: $u was not installed (cancelled, or no network)" >&2; return 1; }; fi
     fi
     if [ -n "$(css_files "$id")" ]; then css_write "$id" add
+    elif [ "$id" = lock-prompt ]; then KB=org.gnome.shell strv add enabled-extensions "$LOGIN"
     elif [ "$id" = f3f4 ]; then
         while read -r p v; do strv add "$p" "$v"; done < <(f3f4_pairs); store "$APPLIED" strv:f3f4 1
     else
@@ -349,6 +355,7 @@ apply() {
 revert() {   # revert <id>: the user's values back, except where the user changed a value since
     local id=$1 p v c o
     if [ -n "$(css_files "$id")" ]; then css_write "$id" del
+    elif [ "$id" = lock-prompt ]; then KB=org.gnome.shell strv del enabled-extensions "$LOGIN"
     elif [ "$id" = f3f4 ]; then
         strv del toggle-overview XF86LaunchA; strv del toggle-application-view XF86LaunchB
         store "$APPLIED" strv:f3f4
@@ -386,6 +393,7 @@ install_ext() {   # GNOME shows its own dialog; its reply often comes back at on
 needs() {
     case $1 in
         dock|badges|dock-glass) echo "Ubuntu Dock switched on (not while Dhruva replaces it)" ;;
+        lock-prompt) echo "the login step" ;;
         *) echo "the MacTahoe theme" ;;
     esac
 }

@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: mbp115-panel 2\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-08 08:54+0100\n"
+"POT-Creation-Date: 2026-11-08 10:12+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -598,14 +598,21 @@ msgid "Needs Ubuntu Dock"
 msgstr "Braucht Ubuntu Dock"
 
 #: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:293
-#: tools/setup/manage.js:229
-msgid "Needs the MacTahoe theme"
-msgstr "Braucht das MacTahoe-Theme"
-
 #: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:294
+#: tools/setup/manage.js:229 tools/setup/wizard.js:181
 #, javascript-format
 msgid "Needs %s"
 msgstr "Braucht %s"
+
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:293
+#: tools/setup/kit.js:36
+msgid "Boot Logo and Login Screen"
+msgstr "Startlogo und Anmeldebildschirm"
+
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:293
+#: tools/setup/manage.js:229
+msgid "Needs the MacTahoe theme"
+msgstr "Braucht das MacTahoe-Theme"
 
 #: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:317
 #: tools/setup/manage.js:255
@@ -794,7 +801,7 @@ msgstr "Glas hinter Menüs"
 #: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:32
 #: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:33
 #: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:41
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:45
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:46
 #: tools/setup/wizard.js:308
 msgid "Blur my Shell"
 msgstr "Blur my Shell"
@@ -889,76 +896,84 @@ msgid "Screen stays off"
 msgstr "Bildschirm bleibt aus"
 
 #: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:45
+msgid "Password Field First"
+msgstr "Passwortfeld zuerst"
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:45
+msgid "Also after waking up"
+msgstr "Auch nach dem Aufwachen"
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:46
 msgid "Sharp Desktop Picture"
 msgstr "Scharfes Hintergrundbild"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:46
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:47
 msgid "Mission Control and Launchpad Keys"
 msgstr "Tasten für Mission Control und Launchpad"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:46
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:47
 msgid "F3: overview, F4: all apps"
 msgstr "F3: Übersicht, F4: alle Apps"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:47
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:48
 msgid "Blue Accent Colour"
 msgstr "Blaue Akzentfarbe"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:47
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:48
 msgid "Replaces Ubuntu’s orange only"
 msgstr "Ersetzt nur Ubuntus Orange"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:48
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:49
 msgid "elementary Sounds"
 msgstr "elementary-Töne"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:48
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:49
 msgid "Replaces the default sounds only"
 msgstr "Ersetzt nur die Standard-Töne"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:49
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:50
 #: tools/setup/wizard.js:333
 msgid "Boot Logo"
 msgstr "Startlogo"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:49
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:50
 #: tools/setup/wizard.js:333
 msgid "Logo and progress bar"
 msgstr "Logo und Fortschrittsbalken"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:50
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:51
 #: tools/setup/wizard.js:335
 msgid "Login Screen"
 msgstr "Anmeldebildschirm"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:50
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:51
 #: tools/setup/wizard.js:335
 msgid "Same layout as the lock screen"
 msgstr "Wie der Sperrbildschirm"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:51
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:52
 #: tools/setup/kit.js:34
 msgid "Mac Keyboard"
 msgstr "Mac-Tastatur"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:51
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:52
 msgid "⌘ shortcuts via keyd"
 msgstr "⌘-Kürzel über keyd"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:52
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:53
 msgid "ISO Keys"
 msgstr "ISO-Tasten"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:52
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:53
 msgid "Swaps ^/° and </>"
 msgstr "Tauscht ^/° und </>"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:53
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:54
 #: tools/setup/kit.js:38
 msgid "Thunderbird Like Mail"
 msgstr "Thunderbird wie Mail"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:53
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:54
 msgid "Sidebar, message list, toolbar"
 msgstr "Seitenleiste, Nachrichtenliste, Symbolleiste"
 
@@ -1161,10 +1176,6 @@ msgstr "macOS-Look"
 #: tools/setup/kit.js:35
 msgid "Windows, icons, mouse pointer and sounds (MacTahoe)"
 msgstr "Fenster, Symbole, Mauszeiger und Töne (MacTahoe)"
-
-#: tools/setup/kit.js:36
-msgid "Boot Logo and Login Screen"
-msgstr "Startlogo und Anmeldebildschirm"
 
 #: tools/setup/kit.js:36
 msgid "Plymouth and GDM theme"

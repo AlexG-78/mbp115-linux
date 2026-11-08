@@ -290,7 +290,7 @@ export default class MacBookProControlPrefs extends ExtensionPreferences {
             // the extension it works through: switching on installs it (GNOME asks) or turns it on
             const ext = {'shell-dark': 'User Themes', 'banners': 'Notification Configurator', 'dhruva': 'Dhruva', 'global-menu': 'Global Menu'}[c.id] ?? 'Blur my Shell';
             row.subtitle = c.state === 'changed' ? _('Own settings')
-                : c.state === 'na' ? (c.grp === 'dock' ? _('Needs Ubuntu Dock') : _('Needs the MacTahoe theme'))
+                : c.state === 'na' ? (c.grp === 'dock' ? _('Needs Ubuntu Dock') : c.id === 'lock-prompt' ? _('Needs %s').replace('%s', _('Boot Logo and Login Screen')) : _('Needs the MacTahoe theme'))
                     : c.state === 'missing' ? _('Needs %s').replace('%s', ext)
                         : (texts[c.id]?.[1] ?? '');
         };

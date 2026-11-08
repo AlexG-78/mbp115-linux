@@ -21,6 +21,7 @@ dock-glass|dock|na|user|Glass dock (Blur my Shell)
 desk-disks|desktop|kit|user|Memory cards and USB disks on the desktop
 banners|notifications|changed|user|Banners top right, gone after 5 s (Notification Configurator)
 lock-notify|notifications|kit|user|No banners on the lock screen
+lock-prompt|lockscreen|kit|user|Password field first, also after waking up
 lock-sharp|lockscreen|kit|user|Sharp desktop picture on the lock screen (Blur my Shell)
 f3f4|keyboard|kit|user|F3 opens the overview, F4 all apps
 accent|colours|kit|user|Blue accent colour

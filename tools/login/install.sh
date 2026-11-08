@@ -10,6 +10,8 @@
 # else your desktop picture) and the lock screen's avatar, name and password field; gdm.dconf drops Ubuntu's logo.
 # Both themes are switched with update-alternatives, so remove falls back cleanly; the previous choices are saved
 # in /var/lib/mbp115/login/. The lock screen's sharp picture comes from the theme step (Blur my Shell).
+# greeter.sh + extension/: with one user the login screen goes straight to the password field, and the lock screen
+# opens on it too (mbp115-ui lock-prompt).
 # Each part can be switched off in MacBook Pro Control's settings (page Changes, mbp115-ui boot-logo/login-screen):
 # install and status then leave that part alone.
 # Apple's logo and wallpapers are never part of this kit, only copied from this machine.
@@ -41,7 +43,7 @@ while [ $# -gt 0 ]; do
 done
 
 off() { grep -qx "$1 off" "${XDG_CONFIG_HOME:-$HOME/.config}/mbp115/ui-choices" 2>/dev/null; }
-boot=yes login=yes; off boot-logo && boot=no; off login-screen && login=no
+boot=yes login=yes lock=yes; off boot-logo && boot=no; off login-screen && login=no; off lock-prompt && lock=no
 alt() { update-alternatives --query "$1" 2>/dev/null | sed -n "s/^$2: //p"; }   # alt <group> Value|Status
 gdm_base() { ls /usr/share/gnome-shell/theme/Yaru/gnome-shell-theme.gresource /usr/share/gnome-shell/gnome-shell-theme.gresource 2>/dev/null | head -1; }
 base_sum() { local b; b=$(gdm_base) && [ -n "$b" ] && cat "$b" "$KIT/gdm.css" | sha256sum | cut -d' ' -f1; }
@@ -49,9 +51,13 @@ boot_ok() { [ "$(alt default.plymouth Value)" = "$THEME" ] && cmp -s "$KIT/mbp11
 login_ok() {   # a Yaru update or newer kit files mean: install again
     [ "$(alt gdm-theme.gresource Value)" = "$GDM_RES" ] && cmp -s "$KIT/gdm.dconf" "$GDM_DCONF" \
         && [ "$(cat "$B/base.sha256" 2>/dev/null)" = "$(base_sum)" ] \
-        && { [ ! -s "$MON_SRC" ] || cmp -s "$MON_SRC" "$MON"; }
+        && { [ ! -s "$MON_SRC" ] || cmp -s "$MON_SRC" "$MON"; } && bash "$KIT/greeter.sh" mode-ok
 }
-applied() { { [ $boot = no ] || boot_ok; } && { [ $login = no ] || login_ok; }; }
+lock_ok() {
+    [ $login$lock = nono ] || bash "$KIT/greeter.sh" ext-ok || return 1
+    [ $lock = no ] || [[ $(gsettings get org.gnome.shell enabled-extensions 2>/dev/null) == *"'mbp115-login@alexg-78'"* ]]
+}
+applied() { { [ $boot = no ] || boot_ok; } && { [ $login = no ] || login_ok; } && lock_ok; }
 first() { local f; for f; do [ -s "$f" ] && { echo "$f"; return; }; done; }
 desktop_picture() {
     local k=picture-uri u
@@ -66,7 +72,7 @@ old_picture() {   # the picture inside the installed login theme, extracted to $
 
 case $cmd in
   install)
-    [ $boot$login = nono ] && { echo "Boot logo and login screen are switched off in MacBook Pro Control's settings (page Changes)."; exit 0; }
+    [ $boot$login$lock = nonono ] && { echo "Boot logo, login screen and lock screen are switched off in MacBook Pro Control's settings (page Changes)."; exit 0; }
     [ -z "$LOGO$PICTURE" ] && applied && { echo "Boot logo and login screen are already installed."; exit 0; }
     for f in "$LOGO" "$PICTURE"; do [ -z "$f" ] || [ -s "$f" ] || { echo "Not found: $f"; exit 1; }; done
     tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
@@ -91,11 +97,12 @@ TXT
                   picture: $([[ $pic == "$tmp"/* ]] && echo "the one installed before" || echo "$pic")
                   no Ubuntu logo under the prompt ($GDM_DCONF)
    display scale  the login screen uses your display settings, so it is as big as the lock screen ($MON)
+   user list      skipped with one user: avatar, name and password field at once (GDM starts in the shell mode mbp115-gdm)
 TXT
     [ $boot = no ] && echo "   boot splash    switched off in MacBook Pro Control's settings: unchanged"
     [ $login = no ] && echo "   login screen   switched off in MacBook Pro Control's settings: unchanged"
+    [ $lock = yes ] && echo "   lock screen    opens on the password field, also after waking up (after the next login)"
     cat <<TXT
-   lock screen    unchanged here (the theme step makes its picture sharp)
 Shows at the next boot and the next login screen. Other files: --logo FILE.png, --wallpaper FILE
 Undo: bash tools/login/install.sh remove [boot|login], or switch it off in MacBook Pro Control's settings (Changes)
 TXT
@@ -152,6 +159,9 @@ TXT
             sudo install -D -o gdm -g gdm -m644 "$MON_SRC" "$MON" || exit 1
         fi
     fi
+    if [ $login = yes ] || [ $lock = yes ]; then sudo bash "$KIT/greeter.sh" ext || exit 1; fi
+    if [ $login = yes ]; then sudo bash "$KIT/greeter.sh" mode || exit 1; fi
+    if [ $lock = yes ]; then bash "$KIT/../ui/mbp115-ui" apply lock-prompt || exit 1; fi
     if [ $ply_same = no ]; then
         echo "== Rebuilding the initramfs for the boot splash (a few minutes)"
         sudo update-initramfs -u -k all || exit 1
@@ -174,13 +184,18 @@ TXT
     fi
     if [ "$part" != boot ]; then
         echo "Restoring the previous login screen (sudo)."
+        sudo bash "$KIT/greeter.sh" remove-mode
         sudo update-alternatives --quiet --remove gdm-theme.gresource "$GDM_RES"; restore gdm-theme.gresource
         if [ -e "$B/monitors.xml" ]; then sudo install -o gdm -g gdm -m644 "$B/monitors.xml" "$MON"
         elif [ -e "$B/monitors.saved" ]; then sudo rm -f "$MON"; fi
         sudo rm -f "$GDM_RES" "$GDM_DCONF" "$B/base.sha256" "$B/monitors.xml" "$B/monitors.saved"
         sudo /usr/share/gdm/generate-config
     fi
-    [ -n "$part" ] || sudo rm -rf "$B"   # one part: the saved choices stay for the other
+    if [ -z "$part" ]; then   # the extension stays while only one part goes: the lock screen uses it too
+        bash "$KIT/../ui/mbp115-ui" undo lock-prompt
+        sudo bash "$KIT/greeter.sh" remove-ext
+        sudo rm -rf "$B"          # one part: the saved choices stay for the other
+    fi
     [ "$part" = login ] || sudo update-initramfs -u -k all
     echo "Restored."
     ;;

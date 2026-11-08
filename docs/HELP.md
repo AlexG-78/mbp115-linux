@@ -29,6 +29,7 @@ This means your desktop session on this Mac, not an online account. GNOME loads 
 | A patched kernel does not start | Pick the normal Ubuntu kernel in the GRUB menu. |
 | Black screen after switching to Intel | In GRUB press `e`, add `mbp115.gpu=dgpu` to the `linux` line, press F10. |
 | The kernel build failed | Everything else stays set up. Until the patched kernel runs, the sleep guard allows sleep only as s2idle. |
+| No login screen | Press ⌃⌥F3, log in, run `sudo rm /etc/systemd/user/gnome-session@gnome-login.target.d/gnome-login.session.conf`, then `sudo systemctl restart gdm3`. |
 | You want a part gone | Each step can be removed on its own: the ⋮ menu in the app, or `./setup.sh --remove STEP`. |
 
 ## macOS next to Ubuntu
@@ -83,7 +84,8 @@ Each change has a switch in **MacBook Pro Setup › Single Changes** and in the 
 | Blue Accent Colour | only replaces Ubuntu's orange | GNOME setting |
 | elementary Sounds | only replaces the default sounds | GNOME setting |
 | Boot Logo | black with the logo and a thin progress bar | Plymouth |
-| Login Screen | your desktop picture, avatar and field as on the lock screen | GDM |
+| Login Screen | your desktop picture, avatar and field as on the lock screen; with one user no user list, Cancel shows it | GDM, kit extension |
+| Password Field First | the lock screen opens on the password field, also after waking up (GNOME opens on the clock; any key but Shift and Caps leads to the field) | kit extension |
 | Mac Keyboard | ⌘ for app shortcuts and copy and paste, Mac shortcuts in GNOME | keyd |
 | ISO Keys | ^/° and </> where they are printed | hid_apple |
 | Thunderbird Like Mail | grey sidebar, plain message list with blue dots, icon toolbar | userChrome, add-on |

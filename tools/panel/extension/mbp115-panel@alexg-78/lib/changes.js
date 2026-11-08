@@ -42,6 +42,7 @@ export function changes(_) {
         'desk-disks': [_('Disks on the Desktop'), _('Memory cards and USB disks')],
         'banners': [_('Banners Top Right'), _('Hide after 5 s (Notification Configurator)')],
         'lock-notify': [_('No Banners on the Lock Screen'), _('Screen stays off')],
+        'lock-prompt': [_('Password Field First'), _('Also after waking up')],
         'lock-sharp': [_('Sharp Desktop Picture'), _('Blur my Shell')],
         'f3f4': [_('Mission Control and Launchpad Keys'), _('F3: overview, F4: all apps')],
         'accent': [_('Blue Accent Colour'), _('Replaces Ubuntu’s orange only')],

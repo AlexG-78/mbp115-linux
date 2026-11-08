@@ -170,7 +170,7 @@ export class Wizard {
     }
 
     depOk(dep) {
-        return {blur: () => this.on('theme') && on(this.blur), panel: () => this.have('panel'),
+        return {blur: () => this.on('theme') && on(this.blur), panel: () => this.have('panel'), login: () => this.have('login'),
             udock: () => this.dock.selected === 1, '': () => true}[dep]();
     }
 
@@ -178,7 +178,7 @@ export class Wizard {
         const text = this.app.titles.texts[id]?.[1] ?? '';
         if (this.depOk(dep))
             return text;
-        return {blur: _('Needs Blur my Shell'), panel: _('Needs MacBook Pro Control'),
+        return {blur: _('Needs Blur my Shell'), panel: _('Needs MacBook Pro Control'), login: fmt(_('Needs %s'), title('login')),
             udock: _('Needs Ubuntu Dock')}[dep];
     }
 
@@ -366,7 +366,7 @@ export class Wizard {
 
     // the single changes: same titles and groups as the page "Changes" of MacBook Pro Control
     buildChanges() {
-        const DEPS = {'menus-glass': 'blur', 'menubar-glass': 'blur', 'lock-sharp': 'blur', 'lock-notify': 'panel', 'f3f4': 'panel'};
+        const DEPS = {'menus-glass': 'blur', 'menubar-glass': 'blur', 'lock-sharp': 'blur', 'lock-notify': 'panel', 'f3f4': 'panel', 'lock-prompt': 'login'};
         for (const c of this.app.ui) {
             if (c.kind !== 'user' || c.id === 'dhruva')
                 continue;

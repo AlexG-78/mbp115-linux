@@ -226,7 +226,7 @@ export function changesPage(app) {
             r.button.label = c.state === 'kit' ? _('Restore …') : _('Apply …');
         }
         r.subtitle = c.state === 'changed' ? _('Own settings')
-            : c.state === 'na' ? c.grp === 'dock' ? _('Needs Ubuntu Dock') : _('Needs the MacTahoe theme')
+            : c.state === 'na' ? c.grp === 'dock' ? _('Needs Ubuntu Dock') : c.id === 'lock-prompt' ? fmt(_('Needs %s'), title('login')) : _('Needs the MacTahoe theme')
                 : c.state === 'missing' ? _('Extension missing or off')
                     : `${texts[c.id]?.[1] ?? ''}${c.kind === 'user' ? '' : ` ${_('Opens a terminal (sudo)')}`}`;
     };
