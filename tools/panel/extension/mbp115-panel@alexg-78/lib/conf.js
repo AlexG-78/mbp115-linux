@@ -34,7 +34,7 @@ export function writeConf(path, changes) {   // changes: {key: value | null (= r
     const done = new Set();
     for (const line of lines) {
         const m = line.match(/^([\w@.+-]+)=/);
-        if (m && m[1] in changes) {
+        if (m && Object.hasOwn(changes, m[1])) {
             if (changes[m[1]] !== null && !done.has(m[1]))
                 out.push(`${m[1]}=${changes[m[1]]}`);
             done.add(m[1]);

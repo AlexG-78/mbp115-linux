@@ -112,6 +112,10 @@ export class Reopen {
         const text = new TextDecoder().decode(GLib.file_get_contents(SNAPSHOT)[1]);
         GLib.unlink(SNAPSHOT);   // before anything starts: a crash must not repeat it
         this._places = Map.groupBy(JSON.parse(text), p => p.app);
+        if (!this._places.size) {   // nothing was open
+            this._places = null;
+            return;
+        }
         console.log(`mbp115-panel: reopen: starting ${[...this._places.keys()].join(' ')}`);
 
         // Dynamic workspaces would drop the still empty ones in between and shift the rest.

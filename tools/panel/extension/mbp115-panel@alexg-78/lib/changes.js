@@ -25,7 +25,7 @@ export function changes(_) {
     const groups = {
         menubar: _('Menu Bar and Menus'), quicksettings: _('Quick Settings'), windows: _('Windows'), dock: _('Dock'), desktop: _('Desktop'),
         notifications: _('Notifications'), lockscreen: _('Lock Screen'), startup: _('Startup and Login'),
-        keyboard: _('Keyboard'), colours: _('Colours and Sounds'), apps: _('Apps'),
+        keyboard: _('Keyboard'), colours: _('Colors and Sounds'), apps: _('Apps'),
     };
     const texts = {
         'shell-dark': [_('Dark Menus and Quick Settings'), _('MacTahoe-Dark')],
@@ -34,7 +34,7 @@ export function changes(_) {
         'quick-settings': [_('Control Center Layout'), _('Even tiles, rounded corners')],
         'titlebars': [_('Slim Title Bars'), _('36 px instead of 48 px')],
         'buttons': [_('Window Buttons on the Left'), _('Close, minimize, maximize')],
-        'dock': [_('Dock at the Bottom'), _('Centred, auto-hide')],
+        'dock': [_('Dock at the Bottom'), _('Centered, auto-hide')],
         'global-menu': [_('App Menus in the Menu Bar'), _('Global Menu')],
         'clock-right': [_('Clock on the Right'), _('At the end of the menu bar')],
         'dhruva': [_('Dhruva Dock'), _('Replaces Ubuntu Dock')],
@@ -46,7 +46,7 @@ export function changes(_) {
         'lock-prompt': [_('Password Field First'), _('Also after waking up')],
         'lock-sharp': [_('Sharp Desktop Picture'), _('Blur my Shell')],
         'f3f4': [_('Mission Control and Launchpad Keys'), _('F3: overview, F4: all apps')],
-        'accent': [_('Blue Accent Colour'), _('Replaces Ubuntu’s orange only')],
+        'accent': [_('Blue Accent Color'), _('Replaces Ubuntu’s orange only')],
         'sound': [_('elementary Sounds'), _('Replaces the default sounds only')],
         'boot-logo': [_('Boot Logo'), _('Logo and progress bar')],
         'login-screen': [_('Login Screen'), _('Same layout as the lock screen')],

@@ -36,6 +36,7 @@ const BOOTGPU = `${LIBEXEC}/mbp115-bootgpu`;
 const KERNEL_EVERY = 30 * 60;           // seconds between kernel update checks
 const RADEON_WARN_AFTER = 10 * 60;      // seconds on battery with the Radeon on before a hint
 const BUILD_PHASES = ['prepare', 'build', 'install'];
+let bootResetWarned = false;            // once per session: the module outlives the lock screen's disable and enable
 
 // ------------------------------------------------------------------------------- Quick Settings tile
 const RadeonTile = GObject.registerClass(
@@ -138,8 +139,14 @@ class Indicator extends PanelMenu.Button {
         m.addMenuItem(this._gpuCaption);
         this._autoLight = withIcon(new PopupMenu.PopupSwitchMenuItem(_('Automatic Brightness'), false),
             Gio.ThemedIcon.new('display-brightness-symbolic'));
-        this._autoLight.connect('toggled', (_i, on) => on !== this._lightOn()
-            && this._setPanelConf({auto_screen: on && screenSupported() ? 1 : 0, auto_kbd: on ? 1 : 0}));
+        this._autoLight.connect('toggled', (_i, on) => {
+            if (on === this._lightOn())
+                return;
+            const c = readConf(PANEL_CONF);   // off and on again: the same two as before
+            const [screen, kbd] = (c.auto_last ?? '1,1').split(',');
+            this._setPanelConf(on ? {auto_screen: screen === '1' && screenSupported() ? 1 : 0, auto_kbd: kbd === '1' ? 1 : 0}
+                : {auto_screen: 0, auto_kbd: 0, auto_last: `${c.auto_screen ?? 0},${c.auto_kbd ?? 0}`});
+        });
         m.addMenuItem(this._autoLight);
 
         // details while Option (Alt) is held, like Option-click on Wi-Fi; Settings has all of it too
@@ -260,6 +267,8 @@ class Indicator extends PanelMenu.Button {
         if (this._destroyed)
             return;
         const patches = (await readText(`/etc/mbp115/patches-${krel}`)) ?? '';
+        if (this._destroyed)
+            return;
         const g = this._gpu = {on: state === 'D0', drivesPanel: bootVga === '1', canOn: /^0004-/m.test(patches)};
         this._gpuIcon.visible = g.on && !g.drivesPanel;
         this._syncTile();
@@ -556,11 +565,11 @@ class Indicator extends PanelMenu.Button {
     }
 
     _warnBootReset() {
-        if (this._bootResetWarned)
+        if (bootResetWarned)
             return;
-        this._bootResetWarned = true;
+        bootResetWarned = true;
         this._notify(_('Started on the Radeon'),
-            _('macOS or an NVRAM reset changed the startup GPU. The Mac runs warmer and shorter on battery.'),
+            _('macOS or an NVRAM reset changed the startup GPU.'),
             [[_('Start on Intel'), () => this._bootIntel()]]);
     }
 

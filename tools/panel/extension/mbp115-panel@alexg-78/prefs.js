@@ -56,7 +56,7 @@ function confSwitch(g, title, subtitle, path, key, defaultOn) {
 }
 
 function terminalRow(g, title, command) {
-    const row = new Adw.ButtonRow({title, end_icon_name: 'go-next-symbolic'});
+    const row = new Adw.ButtonRow({title, end_icon_name: 'adw-external-link-symbolic'});
     row.connect('activated', () => openTerminal(command));
     g.add(row);
     return row;
@@ -124,7 +124,7 @@ export default class MacBookProControlPrefs extends ExtensionPreferences {
         const page = new Adw.PreferencesPage({name: 'graphics', title: _('Graphics'), icon_name: 'video-display-symbolic'});
         const dgpu = radeon();
         const g = group(page, _('Discrete Graphics'), 'AMD Radeon R9 M370X');
-        const off = new Adw.SwitchRow({title: _('Off at Startup'), subtitle: _('Saves power; switch it on in the menu when needed.')});
+        const off = new Adw.SwitchRow({title: _('Off at Startup')});
         run(['systemctl', 'is-enabled', 'mbp115-dgpu-off.service']).then(r => {
             off.active = r.out === 'enabled';
             guarded(off, 'active', window, on => run(['pkexec', CTL, 'auto-off', on ? 'on' : 'off']));
@@ -133,10 +133,11 @@ export default class MacBookProControlPrefs extends ExtensionPreferences {
         confSwitch(g, _('Hint on Battery'), _('After 10 minutes on battery with the Radeon on.'),
             PANEL_CONF, 'radeon_battery_warn', true);
 
-        const boot = group(page, _('Startup GPU'), _('The GPU that drives the screen. Takes effect after a restart.'));
-        const choice = new Adw.ComboRow({title: _('Drive the Screen With'), subtitle: _('Intel runs cooler and longer on battery.'),
-            model: Gtk.StringList.new(['Intel', 'Radeon'])});
-        const pending = readFile(`${STATE_DIR}/bootgpu-pending`);
+        const boot = group(page, _('Startup GPU'), _('Takes effect after the next restart.'));
+        const choice = new Adw.ComboRow({title: _('Drive the Screen With'), model: Gtk.StringList.new(['Intel', 'Radeon'])});
+        // chosen in this boot and not in effect yet; the boot id makes it end with the restart
+        const [chosen, bootId] = (readFile(`${STATE_DIR}/bootgpu-pending`) ?? '').split(' ');
+        const pending = bootId === readFile('/proc/sys/kernel/random/boot_id') ? chosen : null;
         let current = pending ?? (dgpu && readFile(`${dgpu}/boot_vga`) === '1' ? 'dgpu' : 'igpu');
         choice.selected = current === 'dgpu' ? 1 : 0;
         choice.connect('notify::selected', () => {
@@ -162,6 +163,7 @@ export default class MacBookProControlPrefs extends ExtensionPreferences {
         dialog.add_response('later', _('Restart Later'));
         dialog.add_response('now', _('Restart Now'));
         dialog.set_response_appearance('now', Adw.ResponseAppearance.SUGGESTED);
+        dialog.default_response = dialog.close_response = 'cancel';   // Esc must not change the firmware variable
         dialog.connect('response', async (_d, response) => {
             if (response === 'cancel') {
                 choice.selected = target === 'dgpu' ? 0 : 1;
@@ -177,7 +179,7 @@ export default class MacBookProControlPrefs extends ExtensionPreferences {
             done();
             try {
                 GLib.mkdir_with_parents(STATE_DIR, 0o755);
-                GLib.file_set_contents(`${STATE_DIR}/bootgpu-pending`, target);
+                GLib.file_set_contents(`${STATE_DIR}/bootgpu-pending`, `${target} ${readFile('/proc/sys/kernel/random/boot_id')}`);
             } catch {}
             if (response === 'now')
                 run(['gnome-session-quit', '--reboot']);
@@ -195,8 +197,7 @@ export default class MacBookProControlPrefs extends ExtensionPreferences {
         const pointer = group(page, _('Pointer'));
         const curve = new Adw.ComboRow({title: _('Acceleration'), model: Gtk.StringList.new([_('macOS'), _('GNOME')])});
         curve.selected = tp.get_string('accel-profile') === 'custom' ? 0 : 1;
-        const speed = new Adw.SpinRow({title: _('Tracking Speed'), subtitle: _('With macOS acceleration; GNOME has its own in Settings.'),
-            digits: 2, adjustment: new Gtk.Adjustment({lower: 0.5, upper: 2.0, step_increment: 0.05, page_increment: 0.25})});
+        const speed = new Adw.SpinRow({title: _('Tracking Speed'), digits: 2, adjustment: new Gtk.Adjustment({lower: 0.5, upper: 2.0, step_increment: 0.05, page_increment: 0.25})});
         speed.value = Number(conf.pointer_factor ?? '') || 1;
         speed.sensitive = curve.selected === 0;
         const applyPointer = () => {
@@ -218,14 +219,13 @@ export default class MacBookProControlPrefs extends ExtensionPreferences {
         pointer.add(speed);
         this._pointerLook(page, window);
 
-        const scrolling = group(page, _('Scrolling'), _('The same for every app. Chrome and Electron apps scroll a bit farther.'));
+        const scrolling = group(page, _('Scrolling'));
         const factor = new Adw.SpinRow({title: _('Scroll Speed'), digits: 2,
             adjustment: new Gtk.Adjustment({lower: 0.1, upper: 1.5, step_increment: 0.05, page_increment: 0.1})});
         factor.value = Number(conf.scroll ?? '1') || 1;
         factor.connect('notify::value', () => writeConf(INPUT_CONF, {scroll: factor.value.toFixed(2)}));
         scrolling.add(factor);
-        confSwitch(scrolling, _('macOS Scroll Acceleration'), _('Slow movements scroll precisely, fast ones go farther.'),
-            INPUT_CONF, 'scroll_accel', true);
+        confSwitch(scrolling, _('macOS Scroll Acceleration'), null, INPUT_CONF, 'scroll_accel', true);
 
         const gestures = group(page, _('Gestures'));
         const drag = new Adw.SwitchRow({title: _('Three-Finger Drag'),
@@ -233,6 +233,7 @@ export default class MacBookProControlPrefs extends ExtensionPreferences {
         drag.active = conf.drag3 !== '0';
         guarded(drag, 'active', window, on => run([`${BIN}/mbp115-touchpad`, 'drag', on ? 'on' : 'off']));
         gestures.add(drag);
+        pointer.visible = scrolling.visible = gestures.visible = GLib.file_test(`${BIN}/mbp115-touchpad`, GLib.FileTest.EXISTS);   // the touchpad step is optional
 
         const more = group(page, null, _('Tap to click, natural scrolling and secondary click are in GNOME Settings.'));
         const link = new Adw.ButtonRow({title: _('Trackpad Settings…'), end_icon_name: 'adw-external-link-symbolic'});
@@ -263,9 +264,11 @@ export default class MacBookProControlPrefs extends ExtensionPreferences {
             }
         };
         show();
+        let last = [style.selected, color.selected];   // what a failed download goes back to
+        let restoring = false;
         const apply = async () => {
             const name = CURSORS[style.selected][color.selected];
-            if (name === iface.get_string('cursor-theme'))
+            if (restoring || name === iface.get_string('cursor-theme'))
                 return;
             if (style.selected === 1) {   // downloaded when first chosen
                 g.sensitive = false;
@@ -274,11 +277,15 @@ export default class MacBookProControlPrefs extends ExtensionPreferences {
                 g.sensitive = true;
                 if (!r.ok) {
                     window.add_toast(new Adw.Toast({title: lastLines(r.out, 1) || _('That did not work.')}));
+                    restoring = true;
+                    [style.selected, color.selected] = last;
+                    restoring = false;
                     show();
                     return;
                 }
             }
             iface.set_string('cursor-theme', name);
+            last = [style.selected, color.selected];
             show();
         };
         style.connect('notify::selected', apply);
@@ -315,7 +322,7 @@ export default class MacBookProControlPrefs extends ExtensionPreferences {
         // like macOS: off after some seconds without typing or pointing, back on with the next input
         const light = group(page, _('Keyboard Backlight'));
         const secs = [5, 10, 30, 60, 300, 0];
-        const idle = new Adw.ComboRow({title: _('Turn Off After Inactivity'), subtitle: _('Saves power; any key or touch turns it back on.'),
+        const idle = new Adw.ComboRow({title: _('Turn Off After Inactivity'),
             model: Gtk.StringList.new([_('5 Seconds'), _('10 Seconds'), _('30 Seconds'), _('1 Minute'), _('5 Minutes'), _('Never')])});
         idle.selected = Math.max(0, secs.indexOf(Number(readConf(PANEL_CONF).kbd_idle ?? 10)));
         idle.connect('notify::selected', () => writeConf(PANEL_CONF, {kbd_idle: secs[idle.selected]}));
@@ -331,7 +338,7 @@ export default class MacBookProControlPrefs extends ExtensionPreferences {
         const {groups, texts} = changes(_);
         const intro = group(page, null, _('Off restores your previous setting.'));
         if (!GLib.file_test(UI, GLib.FileTest.IS_EXECUTABLE)) {
-            intro.description = _('Run the kit’s setup (panel or theme step) to see the changes here.');
+            intro.description = _('Run MacBook Pro Setup first.');
             return page;
         }
         const rows = {}, admins = {}, applied = {}, made = {};
@@ -355,7 +362,7 @@ export default class MacBookProControlPrefs extends ExtensionPreferences {
             row.sensitive = c.state !== 'na';
             row.reset.visible = c.state === 'changed';
             // the extension it works through: switching on installs it (GNOME asks) or turns it on
-            const ext = {'shell-dark': 'User Themes', 'banners': 'Notification Configurator', 'dhruva': 'Dhruva', 'global-menu': 'Global Menu', 'clock-right': 'Move Clock'}[c.id] ?? 'Blur my Shell';
+            const ext = {'shell-dark': 'User Themes', 'banners': 'Notification Configurator', 'dhruva': 'Dhruva', 'global-menu': 'Global Menu', 'clock-right': 'Move Clock', 'desk-disks': 'Desktop Icons'}[c.id] ?? 'Blur my Shell';
             row.subtitle = c.state === 'changed' ? _('Own settings')
                 : c.state === 'na' ? (c.grp === 'dock' ? _('Needs Ubuntu Dock') : c.id === 'lock-prompt' ? _('Needs %s').replace('%s', _('Boot Logo and Login Screen')) : _('Needs the MacTahoe theme'))
                     : c.state === 'missing' ? _('Needs %s').replace('%s', ext)
@@ -443,7 +450,7 @@ export default class MacBookProControlPrefs extends ExtensionPreferences {
 
     _updates() {
         const page = new Adw.PreferencesPage({name: 'updates', title: _('Updates'), icon_name: 'software-update-available-symbolic'});
-        const g = group(page, _('Kernel'), _('The Ubuntu kernel with the MacBook patches. Nothing is built or installed without asking.'));
+        const g = group(page, _('Kernel'), _('The Ubuntu kernel with the MacBook patches.'));
         const rows = {};
         for (const [key, title] of [['running', _('Running')], ['patched (-mbp)', _('Patched')],
             ['Ubuntu installed', _('Ubuntu')], ['Ubuntu archive', _('Available')]]) {
