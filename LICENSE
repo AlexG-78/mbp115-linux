@@ -24,6 +24,7 @@ SOFTWARE.
 Exceptions: these files keep the license of the code they change or come from.
 
   patches/*.patch                             Linux kernel changes, GPL-2.0
+  upgrade/facetimehd-discrete-sizes.patch     changes to facetimehd, GPL-2.0
   tools/mbpfan-hwmon/mbpfan-hwmon-abi.patch   changes to mbpfan, GPL-3.0
   docs/screenshots/                           CC BY-SA 4.0 (they show the Ubuntu wallpaper
                                               "Luce e Ombra" by jacop02169, CC BY-SA 4.0)

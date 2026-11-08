@@ -8,7 +8,7 @@ The kit is built and tested for the MacBookPro11,5. Other MacBooks may work, but
 
 | Part | How | Contains |
 |---|---|---|
-| 1 | with you, about 15 min. | all questions, your password once in the terminal (the app never sees it), GNOME's extension dialogs |
+| 1 | with you, about 15 min. | all questions, your password in the terminal (the app never sees it), GNOME's extension dialogs |
 | 2 | without you, 1–1.5 h | fan control, CPU-brake watcher, boot GPU, kernel build (needs the power adapter and 20 GB free) |
 | 3 | after the restart | Radeon off, look and feel profile, system check |
 
@@ -27,10 +27,11 @@ This means your desktop session on this Mac, not an online account. GNOME loads 
 | Situation | What to do |
 |---|---|
 | A patched kernel does not start | Pick the normal Ubuntu kernel in the GRUB menu. |
-| Black screen after switching to Intel | In GRUB press `e`, add `mbp115.gpu=dgpu` to the `linux` line, press F10. |
+| Black screen after switching to Intel | In GRUB press `e`, add `mbp115.gpu=dgpu` to the `linux` line, press F10. If GRUB stays hidden, tap Esc at startup. |
+| GRUB is black too | NVRAM reset: ⌘⌥P R at power-on, then hold ⌥ and choose "EFI Boot". |
 | The kernel build failed | Everything else stays set up. Until the patched kernel runs, the sleep guard allows sleep only as s2idle. |
 | No login screen | Press ⌃⌥F3, log in, run `sudo rm /etc/systemd/user/gnome-session@gnome-login.target.d/gnome-login.session.conf`, then `sudo systemctl restart gdm3`. |
-| You want a part gone | Each step can be removed on its own: the ⋮ menu in the app, or `./setup.sh --remove STEP`. |
+| You want a part gone | The ⋮ menu in the app, or `./setup.sh --remove STEP`. System Fixes, Patched Kernel, Fan Control and Performance Guard: ⋮ › Copy Command, then run it in a terminal. Startup GPU: settings window, page Graphics. |
 
 ## macOS next to Ubuntu
 
@@ -51,9 +52,9 @@ macOS sets the startup graphics back to the Radeon. The menu and the app then of
 | LocalSend (link only) | sends files between nearby phones and computers, an alternative to AirDrop; the kit does not install it, see [localsend.org](https://localsend.org) | |
 | Fan Control | mbpfan for the new applesmc interface | stock mbpfan finds no fans on Linux 7.3 |
 | Performance Guard | releases the SMC brake after waking up | otherwise the CPU stays at 800 MHz |
-| Intel Graphics at Startup | sets a firmware variable | cooler, longer battery life, like macOS |
-| Patched Kernel | sleep with the Radeon, fast wake-up, charge limit, mouse pointer | |
-| Radeon Off at Startup | needs Intel graphics and the kernel | turn it on in the menu when needed |
+| Intel Graphics at Startup | sets a firmware variable; the GPU that drives the screen | cooler, longer battery life, like macOS |
+| Patched Kernel | sleep with the Radeon, fast wake-up, charge limit, battery percent, mouse pointer | |
+| Radeon Off at Startup | needs Intel graphics and the kernel | saves power; turn it on in the menu when needed |
 | System Check | checks graphics, sleep, Wi-Fi, sound and camera | |
 
 ## Size of the menu bar
@@ -62,7 +63,12 @@ Settings window › General › **Menu Bar**: icons in px, text in pt, applied a
 
 - Tray icons follow, unless you set a size in the tray extension (AppIndicator).
 - App menus follow (Global Menu's own font size is set to 0).
-- The Apple logo keeps the size set in Logo Menu.
+
+## Trackpad
+
+- Scroll speed and acceleration are the same for every app. Chrome and Electron apps scroll a bit farther.
+- With acceleration on, slow movements scroll precisely, fast ones go farther.
+- Tracking speed applies to the macOS curve; GNOME's curve has its own speed in GNOME Settings.
 
 ## Reopen windows at login
 
@@ -102,7 +108,7 @@ Each change has a switch in **MacBook Pro Setup › Single Changes** and in the 
 | No Banners on the Lock Screen | banners turned the screen back on; they wait in the list until you unlock | GNOME setting |
 | Sharp Desktop Picture | on the lock screen, instead of blurred and darkened | Blur my Shell |
 | Mission Control and Launchpad Keys | F3 opens the overview, F4 all apps | GNOME shortcuts |
-| Blue Accent Colour | only replaces Ubuntu's orange | GNOME setting |
+| Blue Accent Color | only replaces Ubuntu's orange | GNOME setting |
 | elementary Sounds | only replaces the default sounds | GNOME setting |
 | Boot Logo | black with the logo and a thin progress bar | Plymouth |
 | Login Screen | your desktop picture, avatar and field as on the lock screen; the user selection comes first, in the same layout, the password field after a click | GDM, kit extension |

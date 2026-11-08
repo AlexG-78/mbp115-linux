@@ -6,6 +6,12 @@ Update with `./setup.sh`; the top-bar menu needs one log-out.
 
 - `keys`: ⌘⌫ sends the Delete key in every app: Files moves the selection to the Trash, like the Finder. In text it deletes one character to the right now; ⌥⌫ still deletes a word. Plain ⌫ stays as it is.
 - Reopen windows: the windows now also come back when the extension finishes loading after the startup animation (before, they then stayed closed). They are also saved at every lock and before sleep, so a session lost there comes back at the next login.
+- `setup.sh` and the app work on a German desktop: GNOME translates what `gnome-extensions info` prints, so every run ended on "log out" and most single changes read as missing.
+- `setup.sh`: every step can be removed (`--remove base|kernel|mbpfan|prochot`); `--again STEP` runs a step that is done, so Change Logo, Change Background and Run Again do something; the terminal run asks its questions before the part that runs alone; end of input is not a yes; the Mac stays awake with the lid closed during a run; a missing picture or a # in its path no longer stops a run; the kernel build needs the power adapter and shows its progress in the app.
+- MacBook Pro Setup: Radeon Off at Startup can be chosen on the first run; steps that are done cannot be ticked; a Help button on every page; the password, adapter and restart lines say what is true; the recovery line for a black screen is on the last page.
+- GNOME's install dialogs: the kit waits for your click and notices Cancel at once. `theme` keeps the pointer you chose; `theme remove` also uninstalls the extensions the kit installed.
+- Settings window: Esc on the Startup GPU dialog changes nothing; the shown startup GPU ends with the restart; switching a change off brings back the value you had right before it.
+- `login`: Ubuntu's WebP wallpapers work on the login screen. `mail`: a new Thunderbird profile gets all settings. Camera: a failed driver build no longer stops the base step.
 - `panel`: larger icons and text in the menu bar (20 px and 13 pt instead of 16 px and 11 pt), adjustable in Settings → General. Tray icons and app menus follow.
 - Settings window, page Changes: the clock at the right end of the menu bar, like macOS (Move Clock, extensions.gnome.org). Off until you switch it on; setup does not touch it.
 - MacBook Pro Setup, page Apps: a link to LocalSend, an alternative to AirDrop. The kit does not install it.

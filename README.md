@@ -62,15 +62,18 @@ hardware fixes, a patched kernel and an optional macOS-style desktop.
 ## Install
 
 ```bash
+sudo apt install git
 git clone https://github.com/AlexG-78/mbp115-linux.git && cd mbp115-linux
 ./setup.sh --gui     # or ./setup.sh in the terminal
 ```
+
+Keep this folder: the app and the admin changes run from it.
 
 `--gui` opens **MacBook Pro Setup**: a welcome page with what changes, a check of the Mac, every choice up front with checkboxes (steps, theme extras, Dock, single changes, keyboard mode with the full list of shortcuts), a summary, then the run in a terminal (your password goes only there) with its progress; after the reboot it continues by itself. Afterwards it stays in the app grid and opens on Manage: updates, run a step again, remove a step, switch single changes.
 
 What each step and change does: [docs/HELP.md](docs/HELP.md).
 
-Each step asks before it runs. `--status` and `--dry-run` change nothing and need no password; more options: `--only a,b`, `--skip a,b`, `--yes` (never reboots by itself).
+Each step asks before it runs. `--status` and `--dry-run` change nothing and need no password; more options: `--only a,b`, `--again a,b` (run steps that are done), `--skip a,b`, `--yes` (never reboots by itself).
 First the steps that need you (questions, GNOME's extension dialogs, about 15 minutes), then the kernel build on its own, then what needs the reboot. More options: `--answers FILE` (answers chosen beforehand), `--list` (state as a table), `--remove STEP`, `--stop` (stop after the current step); only one run at a time, and the Mac does not fall asleep meanwhile.
 
 | Step | Content | Then |
@@ -102,6 +105,7 @@ First the steps that need you (questions, GNOME's extension dialogs, about 15 mi
 | `sudo mbp115-gpu status\|on\|off` | Radeon power |
 | `sudo mbp115-gpu igpu\|dgpu` | boot GPU (next reboot) |
 | `mbp115-touchpad` | trackpad settings |
+| `mbp115-ui list\|apply\|revert ID` | the kit's desktop changes, one by one |
 | `mbp115-kernel status\|build` | kernel updates |
 | `bash tools/login/install.sh preview` | show the boot logo for a few seconds |
 | `sudo mbp115-prochot status` | SMC CPU-brake state |
@@ -110,17 +114,19 @@ First the steps that need you (questions, GNOME's extension dialogs, about 15 mi
 ## Uninstall
 
 ```bash
-bash tools/<module>/install.sh remove            # spotlight, theme, login, keys (incl. keyd), mail, panel, input
-sudo bash tools/<module>/install.sh remove       # igpu, prochot, mbpfan-hwmon, kernel
-sudo bash guard/install.sh remove                # sleep guard, lid and SD reader fixes, ISO keyboard fix, NMI watchdog setting
-sudo bash ubuntu/build-kernel-mbp115.sh remove   # patched kernel (boot the -generic kernel first)
+./setup.sh --remove STEP                         # touchpad, panel, keys, theme, login, spotlight, mail, dgpu-off, mbpfan, prochot
+./setup.sh --remove kernel                       # patched kernel (boot the -generic kernel first)
+./setup.sh --remove base                         # Wi-Fi/USB/sleep fixes, camera, sleep guard, GRUB pin, kernel watcher, mbp115-check (last)
+sudo bash upgrade/grub-params.sh remove          # kernel parameters; a stock kernel on the Radeon can black out the screen without them
+sudo bash tools/igpu/install.sh remove           # GPU tools (back to the Radeon first: Settings › Graphics)
+rm -f ~/.local/share/applications/io.github.alexg78.mbp115.Setup.desktop ~/.local/share/icons/hicolor/scalable/apps/io.github.alexg78.mbp115.Setup.svg   # the app's launcher
 ```
 
 ## Troubleshooting
 
 | Problem | Fix |
 |---|---|
-| Black screen after switching to Intel | GRUB → `e` → append `mbp115.gpu=dgpu` to the `linux` line → F10 |
+| Black screen after switching to Intel | Tap Esc at startup if GRUB stays hidden; GRUB → `e` → append `mbp115.gpu=dgpu` to the `linux` line → F10 |
 | GRUB is black too | NVRAM reset: Cmd+Option+P+R at power-on, then Option → "EFI Boot" |
 | Login hangs after the trackpad step | Ctrl+Alt+F3, `touch ~/.config/mbp115/input.disable`, Ctrl+Alt+F1 |
 | Patched kernel misbehaves | GRUB → Advanced options → `-generic` kernel |
@@ -147,7 +153,7 @@ sudo bash ubuntu/build-kernel-mbp115.sh remove   # patched kernel (boot the -gen
 | [rsms/inter](https://github.com/rsms/inter) (`fonts-inter`) | optional font | OFL-1.1 |
 | [Plymouth](https://gitlab.freedesktop.org/plymouth/plymouth) `two-step`, Ubuntu `plymouth-theme-spinner` | boot splash; the kit ships only the theme file and its own neutral logo, dialog images are copied at install time | GPL-2.0-or-later |
 | [Yaru](https://github.com/ubuntu/yaru) GDM theme | login screen, rebuilt locally with a small kit stylesheet | CC-BY-SA-4.0 / GPL-3.0 |
-| [Move Clock](https://github.com/kuvaus/moveclock), [Compiz alike magic lamp](https://github.com/hermes83/compiz-alike-magic-lamp-effect), [Blur my Shell](https://github.com/aunetx/blur-my-shell), [User Themes](https://gitlab.gnome.org/GNOME/gnome-shell-extensions), [Dhruva](https://github.com/narkagni/dhruva), [Global Menu](https://github.com/Unmade760/orbit-global-menu) | GNOME extensions from extensions.gnome.org | GPL-3.0 / GPL-3.0 / GPL-2.0 / GPL-3.0 / GPL-3.0 |
+| [Move Clock](https://github.com/kuvaus/moveclock), [Compiz alike magic lamp](https://github.com/hermes83/compiz-alike-magic-lamp-effect), [Blur my Shell](https://github.com/aunetx/blur-my-shell), [User Themes](https://gitlab.gnome.org/GNOME/gnome-shell-extensions), [Dhruva](https://github.com/narkagni/dhruva), [Global Menu](https://github.com/Unmade760/orbit-global-menu), [Notification Configurator](https://github.com/ExposedCat/gnome-notification-configurator) | GNOME extensions from extensions.gnome.org | GPL-3.0 (User Themes: GPL-2.0-or-later) |
 
 **Own repositories:** Spotlight Search ([AlexG-78/spotlight-search](https://github.com/AlexG-78/spotlight-search)) and the trackpad
 parts ([AlexG-78/maclike-trackpad](https://github.com/AlexG-78/maclike-trackpad)) are separate repositories. The `spotlight` and
