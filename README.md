@@ -17,7 +17,7 @@ hardware fixes, a patched kernel and an optional macOS-style desktop.
 | Power and thermal | sleep (S3) with the lid closed or open, hibernate, SMC CPU-brake fix, fan control for Linux ≥ 7.3, lower idle power, charge limit (GNOME's battery health option) |
 | Devices | Wi-Fi after sleep, FaceTime HD camera, ISO keyboard layout, light sensor |
 | Trackpad | macOS pointer curve, scroll acceleration, three-finger drag |
-| Top-bar menu | **MacBook Pro Control**: sensors, fans, Radeon and automatic brightness at a glance; a settings window for startup GPU, trackpad, keys, kernel updates and diagnostics, and a list of every desktop change the kit made, each one switchable |
+| Top-bar menu | **MacBook Pro Control**: sensors, fans, Radeon and automatic brightness at a glance; a settings window for startup GPU, trackpad, mouse pointer (style, colour, scale in percent), keys, kernel updates and diagnostics, and a list of every desktop change the kit made, each one switchable |
 | Desktop *(optional)* | Mac keyboard (⌘ for app shortcuts, ⌃ as Control, via keyd), MacTahoe theme with blue accent, icons, cursors and sounds, boot logo and login screen, Spotlight Search, Thunderbird like Mail |
 | Tools | `mbp115-check` system check, kernel update watcher |
 
@@ -141,6 +141,7 @@ sudo bash ubuntu/build-kernel-mbp115.sh remove   # patched kernel (boot the -gen
 | [itsnin/spotlight](https://github.com/itsnin/spotlight) | basis of Spotlight Search (modified, in spotlight-search) | GPL-3.0-or-later |
 | [vinceliuice/MacTahoe-gtk-theme](https://github.com/vinceliuice/MacTahoe-gtk-theme) | GTK and shell theme (downloaded) | MIT |
 | [vinceliuice/MacTahoe-icon-theme](https://github.com/vinceliuice/MacTahoe-icon-theme) | icons and cursors (downloaded) | GPL-3.0 |
+| [ful1e5/apple_cursor](https://github.com/ful1e5/apple_cursor) | classic macOS pointers (downloaded when first chosen) | GPL-3.0 |
 | [elementary/sound-theme](https://github.com/elementary/sound-theme) | system sounds (downloaded) | Unlicense, some sounds CC-BY |
 | [rsms/inter](https://github.com/rsms/inter) (`fonts-inter`) | optional font | OFL-1.1 |
 | [Plymouth](https://gitlab.freedesktop.org/plymouth/plymouth) `two-step`, Ubuntu `plymouth-theme-spinner` | boot splash; the kit ships only the theme file and its own neutral logo, dialog images are copied at install time | GPL-2.0-or-later |

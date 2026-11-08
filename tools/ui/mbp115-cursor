@@ -1,0 +1,69 @@
+#!/bin/bash
+# Classic macOS pointers for the settings window: ful1e5/apple_cursor (GPL-3.0), downloaded when first chosen,
+# nothing of it is in this kit.   mbp115-cursor install|status|remove
+# Upstream ships XCursors only, and GNOME Shell 51 draws cursor-shape pointers from SVG files (cursors_scalable, else
+# Adwaita's), so that half is generated from upstream's sources; apps that draw their own pointer use the XCursors.
+set -euo pipefail
+REPO=https://github.com/ful1e5/apple_cursor REV=fe044a42b4e9cea16ea762d2ed9004f6d7b35543   # 2024-09-28
+REL=$REPO/releases/download/v2.0.1
+ICONS=${XDG_DATA_HOME:-$HOME/.local/share}/icons
+BLACK=mbp115-macos-cursors WHITE=mbp115-macos-white-cursors
+
+have() { [ -d "$ICONS/$BLACK" ] && [ -d "$ICONS/$WHITE" ]; }
+
+make() {   # make <upstream name> <theme dir> <fill colour> <outline colour> <sha256 of the release>
+    curl -fsSL --retry 4 --retry-delay 3 -o "$tmp/$1.tar.xz" "$REL/$1.tar.xz"   # GitHub answered 503 now and then
+    echo "$5  $tmp/$1.tar.xz" | sha256sum -c --quiet
+    tar -xJf "$tmp/$1.tar.xz" -C "$tmp"
+    mkdir "$tmp/$2"; mv "$tmp/$1/cursors" "$tmp/$2/"
+    python3 -I - "$tmp/src" "$tmp/$2/cursors_scalable" "$3" "$4" <<'PY'
+import json, pathlib, sys, tomllib
+src, out, fill, outline = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]), sys.argv[3], sys.argv[4]
+cursors = tomllib.loads((src / 'configs/x.build.toml').read_text())['cursors']
+default = cursors.pop('fallback_settings')
+for c in cursors.values():
+    stem = c['png'].removesuffix('.png')
+    animated = stem.endswith('-*')   # upstream's frames are in a directory named like the cursor
+    frames = sorted((src / 'svg' / stem[:-2]).glob('*.svg')) if animated else [src / 'svg' / f'{stem}.svg']
+    d = out / c['x11_name']
+    d.mkdir(parents=True)
+    meta = []
+    for f in frames:
+        (d / f.name).write_text(f.read_text().replace('#00FF00', fill).replace('#0000FF', outline))
+        # nominal_size = the SVGs' 256 px canvas, so cursor-size is the size of that canvas on screen
+        e = {'filename': f.name, 'hotspot_x': c.get('x_hotspot', default['x_hotspot']),
+             'hotspot_y': c.get('y_hotspot', default['y_hotspot']), 'nominal_size': 256}
+        if animated:
+            e['delay'] = c.get('x11_delay', default['x11_delay'])
+        meta.append(e)
+    (d / 'metadata.json').write_text(json.dumps(meta, indent=1))
+    for link in c.get('x11_symlinks', []):
+        (out / link).symlink_to(c['x11_name'])
+(out / 'all-resize').symlink_to('all-scroll')   # the one CSS name upstream has no cursor for
+# every name the shell can ask for; one missing would be Adwaita's, one without a size invisible (see theme/install.sh)
+for shape in '''default context-menu help pointer progress wait cell crosshair text vertical-text alias copy move no-drop
+        not-allowed grab grabbing e-resize n-resize ne-resize nw-resize s-resize se-resize sw-resize w-resize ew-resize
+        ns-resize nesw-resize nwse-resize col-resize row-resize all-scroll all-resize zoom-in zoom-out'''.split():
+    for e in json.loads((out / shape / 'metadata.json').read_text()):
+        svg = (out / shape / e['filename']).read_text()
+        assert ' width="' in svg[:200] and '#00FF00' not in svg and '#0000FF' not in svg, shape
+PY
+    printf '[Icon Theme]\nName=%s\nComment=ful1e5/apple_cursor\n' "$1" > "$tmp/$2/index.theme"
+}
+
+case ${1:-} in
+  status) have ;;
+  remove) rm -rf "${ICONS:?}/$BLACK" "${ICONS:?}/$WHITE" ;;
+  install)
+    have && exit 0
+    mkdir -p "$ICONS"
+    tmp=$(mktemp -d "$ICONS/.mbp115-cursor.XXXXXX"); trap 'rm -rf "$tmp"' EXIT   # same disk: both appear at once
+    git init -q "$tmp/src"
+    git -C "$tmp/src" fetch -q --depth 1 "$REPO" "$REV"
+    git -C "$tmp/src" checkout -q FETCH_HEAD
+    make macOS "$BLACK" '#000000' '#FFFFFF' 9c6e5e13b068ce51a9e90a9abd6ce232ec7d25d4ceb05aa8ac76efbb99c76762
+    make macOS-White "$WHITE" '#FFFFFF' '#000000' 3d2f731ade1828d73b19681db9afc62e6f8d059185e870edda64f8bedb783856
+    rm -rf "${ICONS:?}/$BLACK" "${ICONS:?}/$WHITE"
+    mv "$tmp/$BLACK" "$tmp/$WHITE" "$ICONS/" ;;
+  *) echo "Usage: $0 install|status|remove"; exit 2 ;;
+esac

@@ -35,6 +35,7 @@ V=$(dark && echo Dark || echo Light)
 ICONS=$(dark && echo MacTahoe-dark || echo MacTahoe)
 targets() {   # every path install may create; remove deletes only those that did not exist before
     compgen -G "$HOME/.themes/MacTahoe-*"; compgen -G "$HOME/.local/share/icons/MacTahoe*"
+    compgen -G "$HOME/.local/share/icons/mbp115-macos*"   # settings window, Trackpad: made when first chosen
     local p; for p in "$HOME/.local/share/sounds/elementary" "$HOME/.local/bin/gnome-theme-switcher" \
         "$HOME/.local/share/applications/org.gnome.GTK4ThemeSwitcher.desktop"; do [ -e "$p" ] && echo "$p"; done
 }
@@ -71,9 +72,12 @@ ids() {
     echo shell-dark menus-glass global-menu quick-settings titlebars buttons dhruva dock badges desk-disks banners accent sound
     { [ -e "$B/blur-look" ] || grep -qs "installed $BLUR" "$B/changes"; } && echo menubar-glass dock-glass lock-sharp
 }
+kit_cursor() {   # one of the pointers offered in the settings window (Trackpad)
+    [[ $(gsettings get $IF cursor-theme) =~ ^\'(MacTahoe|mbp115-macos)[a-z-]*-cursors\'$ ]]
+}
 look_ok() {   # MacTahoe itself (download and build) is in place
     [ "$(gsettings get $IF gtk-theme)" = "'MacTahoe-$V'" ] && [[ $(gsettings get $IF icon-theme) == "'MacTahoe"* ]] \
-        && [ "$(gsettings get $IF cursor-theme)" = "'MacTahoe-cursors'" ] \
+        && kit_cursor \
         && [ ! -e "$HOME/.local/share/icons/$ICONS/places/16/folder.svg" ]
 }
 tweaks_ok() {   # the cheap parts tweaks sets
@@ -209,7 +213,7 @@ TXT
 
     gsettings set $IF gtk-theme "MacTahoe-$V"
     gsettings set $IF icon-theme "$ICONS"
-    gsettings set $IF cursor-theme MacTahoe-cursors
+    kit_cursor || gsettings set $IF cursor-theme MacTahoe-cursors
     # sounds and accent colour: tweaks (mbp115-ui) only replaces the defaults, never a picked one
     [ $inter = yes ] && { gsettings set $IF font-name 'Inter 11'; gsettings set $IF document-font-name 'Inter 11'; }
     if [ $lamp = yes ] && ext "$LAMP"; then   # finer mesh: a smoother genie curve, the GPU cost is negligible
@@ -243,7 +247,7 @@ TXT
         case $what in installed) gnome-extensions uninstall "$uuid" ;; enabled) gnome-extensions disable "$uuid" ;; esac
     done < "$B/changes"
     targets | grep -vxF -f "$B/existing" | while read -r p; do
-        case ${p#"$HOME"/} in .themes/MacTahoe-*|.local/share/icons/MacTahoe*|.local/share/sounds/elementary|.local/bin/gnome-theme-switcher|.local/share/applications/org.gnome.GTK4ThemeSwitcher.desktop)
+        case ${p#"$HOME"/} in .themes/MacTahoe-*|.local/share/icons/MacTahoe*|.local/share/icons/mbp115-macos*|.local/share/sounds/elementary|.local/bin/gnome-theme-switcher|.local/share/applications/org.gnome.GTK4ThemeSwitcher.desktop)
             echo "   removing $p"; rm -rf "$p" ;; esac
     done
     rm -rf "$B"

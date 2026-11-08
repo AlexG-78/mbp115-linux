@@ -44,7 +44,7 @@ macOS sets the startup graphics back to the Radeon. The menu and the app then of
 | Trackpad | pointer curve, scroll speed, three-finger drag | feels like macOS |
 | MacBook Pro Control | sensors, fans, Radeon and brightness in the menu bar, settings window | also brings the F3/F4 keys and "No Banners on the Lock Screen" |
 | Mac Keyboard | ⌘C, ⌘V, ⌘Q and the Mac shortcuts; with keyd in every app, ⌃ stays Control; without keyd ⌘ is Super (or Control with the option from Tweaks) and copy stays ⌃C | Your previous shortcuts are saved. |
-| macOS Look | MacTahoe windows, icons, mouse pointer, sounds; optional Inter (similar to San Francisco) and Blur my Shell | |
+| macOS Look | MacTahoe windows, icons, mouse pointer, sounds; optional Inter (similar to San Francisco) and Blur my Shell | pointer style, colour and scale (100 % = GNOME's default size) are in the settings window, page Trackpad; the classic macOS pointers are downloaded when first chosen |
 | Boot Logo and Login Screen | black boot logo with a progress bar; login screen with your desktop picture, avatar and field as on the lock screen | |
 | Spotlight Search | ⌘Space for apps, files, settings, calculator; F4 shows all apps | |
 | Thunderbird Like Mail | grey sidebar, plain message list with blue dots, toolbar, quick actions | Turn on the add-on "Mail Quick Actions" in Thunderbird once afterwards. Quit Thunderbird before you start. |

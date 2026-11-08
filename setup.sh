@@ -143,7 +143,7 @@ while IFS= read -r f; do
     PANEL_FILES+=("${f#"$KIT"/} $HOME/.local/share/gnome-shell/extensions/mbp115-panel@alexg-78/${f#*/mbp115-panel@alexg-78/}")
 done < <(find "$KIT/tools/panel/extension/mbp115-panel@alexg-78" -type f | sort)
 # mbp115-ui, the desktop changes one by one (also installed by the theme step)
-PANEL_FILES+=("tools/ui/mbp115-ui $HOME/.local/bin/mbp115-ui")
+PANEL_FILES+=("tools/ui/mbp115-ui $HOME/.local/bin/mbp115-ui" "tools/ui/mbp115-cursor $HOME/.local/bin/mbp115-cursor")
 for f in "$KIT"/tools/ui/*.css; do PANEL_FILES+=("${f#"$KIT"/} $HOME/.local/share/mbp115/ui/${f##*/}"); done
 # gnome-shell keeps the old touchpad library and extension code until the next login
 shell_started() {

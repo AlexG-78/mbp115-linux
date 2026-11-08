@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: mbp115-panel 2\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-08 10:12+0100\n"
+"POT-Creation-Date: 2026-11-08 12:35+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -11,7 +11,7 @@ msgstr ""
 
 #: tools/panel/extension/mbp115-panel@alexg-78/extension.js:43
 #: tools/panel/extension/mbp115-panel@alexg-78/extension.js:128
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:107
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:109
 msgid "Discrete Graphics"
 msgstr "Dedizierte Grafik"
 
@@ -45,7 +45,7 @@ msgid "Power"
 msgstr "Leistung"
 
 #: tools/panel/extension/mbp115-panel@alexg-78/extension.js:135
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:98
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:100
 msgid "Automatic Brightness"
 msgstr "Automatische Helligkeit"
 
@@ -55,12 +55,12 @@ msgid "Details"
 msgstr "Details"
 
 #: tools/panel/extension/mbp115-panel@alexg-78/extension.js:147
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:379
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:429
 msgid "Kernel"
 msgstr "Kernel"
 
 #: tools/panel/extension/mbp115-panel@alexg-78/extension.js:147
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:117
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:119
 msgid "Startup GPU"
 msgstr "Grafikchip beim Start"
 
@@ -69,7 +69,7 @@ msgid "Light Sensor"
 msgstr "Lichtsensor"
 
 #: tools/panel/extension/mbp115-panel@alexg-78/extension.js:151
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:405
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:455
 msgid "System Check…"
 msgstr "Systemprüfung …"
 
@@ -120,7 +120,7 @@ msgid "Could not change the fan profile"
 msgstr "Lüfterprofil konnte nicht geändert werden"
 
 #: tools/panel/extension/mbp115-panel@alexg-78/extension.js:266
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:99
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:101
 msgid "Screen"
 msgstr "Bildschirm"
 
@@ -318,7 +318,7 @@ msgid "Startup GPU: Intel"
 msgstr "Grafikchip beim Start: Intel"
 
 #: tools/panel/extension/mbp115-panel@alexg-78/extension.js:567
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:166
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:168
 #: tools/setup/manage.js:52
 msgid "Takes effect after the next restart."
 msgstr "Wirkt nach dem nächsten Neustart."
@@ -327,79 +327,80 @@ msgstr "Wirkt nach dem nächsten Neustart."
 msgid "Startup GPU not changed"
 msgstr "Grafikchip beim Start nicht geändert"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:72
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:155
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:245
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:314
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:341
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:372
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:74
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:157
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:259
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:295
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:364
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:391
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:422
 #: tools/setup/app.js:164 tools/setup/manage.js:43 tools/setup/manage.js:246
 #: tools/setup/manage.js:255 tools/setup/run.js:105
 msgid "That did not work."
 msgstr "Das hat nicht geklappt."
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:97
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:99
 msgid "General"
 msgstr "Allgemein"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:98
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:100
 msgid "Follows the light sensor of the Mac."
 msgstr "Folgt dem Lichtsensor des Mac."
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:100
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:249
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:102
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:299
 msgid "Keyboard Backlight"
 msgstr "Tastaturbeleuchtung"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:105
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:107
 #: tools/setup/wizard.js:255
 msgid "Graphics"
 msgstr "Grafik"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:108
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:110
 msgid "Off at Startup"
 msgstr "Beim Start aus"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:108
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:110
 msgid "Saves power; switch it on in the menu when needed."
 msgstr "Spart Strom; bei Bedarf im Menü einschalten."
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:114
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:116
 msgid "Hint on Battery"
 msgstr "Hinweis im Akkubetrieb"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:114
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:116
 msgid "After 10 minutes on battery with the Radeon on."
 msgstr "Nach 10 Minuten im Akkubetrieb mit eingeschalteter Radeon."
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:117
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:119
 msgid "The GPU that drives the screen. Takes effect after a restart."
 msgstr "Der Grafikchip, der den Bildschirm steuert. Gilt nach einem Neustart."
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:118
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:120
 msgid "Drive the Screen With"
 msgstr "Bildschirm steuert"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:118
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:120
 msgid "Intel runs cooler and longer on battery."
 msgstr "Intel ist kühler und hält mit Akku länger."
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:137
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:139
 #: tools/setup/manage.js:27
 msgid "Start on the Radeon?"
 msgstr "Mit der Radeon starten?"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:137
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:139
 #: tools/setup/manage.js:27
 msgid "Start on Intel?"
 msgstr "Mit Intel starten?"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:139
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:141
 #: tools/setup/manage.js:29
 msgid "Takes effect after a restart. The Radeon then stays on."
 msgstr "Wirkt nach einem Neustart. Die Radeon bleibt dann an."
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:140
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:142
 #: tools/setup/manage.js:30
 msgid ""
 "Takes effect after a restart. If the screen stays black: in GRUB press e, "
@@ -408,261 +409,293 @@ msgstr ""
 "Wirkt nach einem Neustart. Bleibt der Bildschirm schwarz: in GRUB e drücken, "
 "mbp115.gpu=dgpu an die linux-Zeile anhängen, F10 drücken."
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:142
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:362
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:144
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:412
 #: tools/setup/manage.js:32 tools/setup/manage.js:65 tools/setup/manage.js:82
 #: tools/setup/run.js:80
 msgid "Cancel"
 msgstr "Abbrechen"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:143
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:145
 #: tools/setup/manage.js:33 tools/setup/run.js:319
 msgid "Restart Later"
 msgstr "Später neu starten"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:144
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:146
 #: tools/setup/manage.js:34 tools/setup/run.js:320
 msgid "Restart Now"
 msgstr "Jetzt neu starten"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:172
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:174
 #: tools/setup/kit.js:32 tools/setup/wizard.js:33
 msgid "Trackpad"
 msgstr "Trackpad"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:176
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:178
 msgid "Pointer"
 msgstr "Zeiger"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:177
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:179
 msgid "Acceleration"
 msgstr "Beschleunigung"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:177
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:179
 msgid "macOS"
 msgstr "macOS"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:177
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:179
 msgid "GNOME"
 msgstr "GNOME"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:179
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:181
 msgid "Tracking Speed"
 msgstr "Zeigertempo"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:179
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:181
 msgid "With macOS acceleration; GNOME has its own in Settings."
 msgstr "Mit macOS-Beschleunigung; für GNOME in den Einstellungen."
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:201
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:204
 msgid "Scrolling"
 msgstr "Scrollen"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:201
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:204
 msgid "The same for every app. Chrome and Electron apps scroll a bit farther."
 msgstr "Gleich für alle Apps. Chrome- und Electron-Apps scrollen etwas weiter."
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:202
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:205
 msgid "Scroll Speed"
 msgstr "Scrolltempo"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:207
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:210
 msgid "macOS Scroll Acceleration"
 msgstr "macOS-Scrollbeschleunigung"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:207
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:210
 msgid "Slow movements scroll precisely, fast ones go farther."
 msgstr "Langsame Bewegungen scrollen genau, schnelle weiter."
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:210
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:213
 msgid "Gestures"
 msgstr "Gesten"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:211
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:214
 msgid "Three-Finger Drag"
 msgstr "Mit drei Fingern ziehen"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:212
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:215
 msgid "Workspace and overview gestures then use four fingers."
 msgstr "Gesten für Arbeitsflächen und Übersicht nutzen dann vier Finger."
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:217
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:220
 msgid ""
 "Tap to click, natural scrolling and secondary click are in GNOME Settings."
 msgstr ""
 "Tippen zum Klicken, natürliches Scrollen und Sekundärklick sind in den GNOME-"
 "Einstellungen."
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:218
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:221
 msgid "Trackpad Settings…"
 msgstr "Trackpad-Einstellungen …"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:225
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:231
+msgid "Pointer Appearance"
+msgstr "Zeigerdarstellung"
+
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:232
+msgid "Style"
+msgstr "Stil"
+
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:232
+msgid "Classic macOS"
+msgstr "Klassisches macOS"
+
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:233
+msgid "Color"
+msgstr "Farbe"
+
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:233
+msgid "Black"
+msgstr "Schwarz"
+
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:233
+msgid "White"
+msgstr "Weiß"
+
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:234
+msgid "Scale (%)"
+msgstr "Skalierung (%)"
+
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:255
+msgid "Downloading…"
+msgstr "Wird geladen …"
+
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:275
 #: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:28
 #: tools/setup/wizard.js:32 tools/setup/wizard.js:267
 msgid "Keyboard"
 msgstr "Tastatur"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:226
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:276
 msgid "Function Keys"
 msgstr "Funktionstasten"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:227
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:277
 msgid "F1–F12 Keys"
 msgstr "Tasten F1–F12"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:228
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:278
 msgid "Media keys first (Fn + F1 for F1)"
 msgstr "Medientasten zuerst (Fn + F1 für F1)"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:228
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:278
 msgid "F1–F12 first (Fn + F1 for brightness)"
 msgstr "F1–F12 zuerst (Fn + F1 für Helligkeit)"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:229
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:279
 msgid "Automatic"
 msgstr "Automatisch"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:251
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:301
 msgid "Turn Off After Inactivity"
 msgstr "Bei Inaktivität ausschalten nach"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:251
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:301
 msgid "Saves power; any key or touch turns it back on."
 msgstr "Spart Strom; jede Taste oder Berührung schaltet sie wieder ein."
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:252
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:302
 msgid "5 Seconds"
 msgstr "5 Sekunden"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:252
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:302
 msgid "10 Seconds"
 msgstr "10 Sekunden"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:252
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:302
 msgid "30 Seconds"
 msgstr "30 Sekunden"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:252
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:302
 msgid "1 Minute"
 msgstr "1 Minute"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:252
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:302
 msgid "5 Minutes"
 msgstr "5 Minuten"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:252
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:302
 msgid "Never"
 msgstr "Nie"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:262
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:312
 msgid "Changes"
 msgstr "Änderungen"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:265
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:315
 #: tools/setup/manage.js:214
 msgid "Off restores your previous setting."
 msgstr "Aus stellt deine vorherige Einstellung wieder her."
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:267
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:317
 msgid "Run the kit’s setup (panel or theme step) to see the changes here."
 msgstr ""
 "Führe das Setup des Kits aus (Schritt panel oder theme), um die Änderungen "
 "hier zu sehen."
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:280
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:330
 msgid "Restore…"
 msgstr "Wiederherstellen …"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:280
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:330
 msgid "Apply…"
 msgstr "Anwenden …"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:281
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:331
 msgid "Opens a terminal (quit Thunderbird first)"
 msgstr "Öffnet ein Terminal (Thunderbird vorher beenden)"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:282
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:332
 #: tools/setup/manage.js:231
 msgid "Opens a terminal (sudo)"
 msgstr "Öffnet ein Terminal (sudo)"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:292
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:342
 #: tools/setup/manage.js:228
 msgid "Own settings"
 msgstr "Eigene Einstellungen"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:293
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:343
 #: tools/setup/manage.js:229 tools/setup/wizard.js:182
 msgid "Needs Ubuntu Dock"
 msgstr "Braucht Ubuntu Dock"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:293
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:294
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:343
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:344
 #: tools/setup/manage.js:229 tools/setup/wizard.js:181
 #, javascript-format
 msgid "Needs %s"
 msgstr "Braucht %s"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:293
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:343
 #: tools/setup/kit.js:36
 msgid "Boot Logo and Login Screen"
 msgstr "Startlogo und Anmeldebildschirm"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:293
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:343
 #: tools/setup/manage.js:229
 msgid "Needs the MacTahoe theme"
 msgstr "Braucht das MacTahoe-Theme"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:317
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:367
 #: tools/setup/manage.js:255
 msgid "Switched on"
 msgstr "Eingeschaltet"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:317
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:367
 #: tools/setup/manage.js:255
 msgid "Previous setting restored"
 msgstr "Vorherige Einstellung wiederhergestellt"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:317
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:367
 msgid "Undo"
 msgstr "Rückgängig"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:338
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:388
 msgid "Reset…"
 msgstr "Zurücksetzen…"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:341
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:391
 #: tools/setup/manage.js:246
 msgid "Reset to the kit’s values"
 msgstr "Auf die Werte des Kits zurückgesetzt"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:351
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:401
 msgid "Restore All Previous Settings…"
 msgstr "Alle vorherigen Einstellungen wiederherstellen …"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:360
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:410
 msgid "Restore All Previous Settings?"
 msgstr "Alle vorherigen Einstellungen wiederherstellen?"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:361
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:411
 msgid "Changes with a switch go back to your previous settings."
 msgstr ""
 "Änderungen mit Schalter gehen auf deine vorherigen Einstellungen zurück."
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:363
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:413
 msgid "Restore"
 msgstr "Wiederherstellen"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:372
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:422
 msgid "Your previous settings are back."
 msgstr "Deine vorherigen Einstellungen sind zurück."
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:378
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:428
 msgid "Updates"
 msgstr "Updates"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:379
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:429
 msgid ""
 "The Ubuntu kernel with the MacBook patches. Nothing is built or installed "
 "without asking."
@@ -670,55 +703,55 @@ msgstr ""
 "Der Ubuntu-Kernel mit den MacBook-Patches. Nichts wird ohne Nachfrage gebaut "
 "oder installiert."
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:381
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:431
 msgid "Running"
 msgstr "Läuft"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:381
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:431
 msgid "Patched"
 msgstr "Gepatcht"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:382
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:432
 msgid "Ubuntu"
 msgstr "Ubuntu"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:382
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:432
 msgid "Available"
 msgstr "Verfügbar"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:387
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:437
 msgid "Update Notifications"
 msgstr "Update-Benachrichtigungen"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:387
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:437
 msgid "Once a day when Ubuntu has a newer kernel."
 msgstr "Einmal am Tag, wenn Ubuntu einen neueren Kernel hat."
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:389
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:439
 msgid "Build Kernel…"
 msgstr "Kernel bauen …"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:403
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:453
 msgid "Diagnostics"
 msgstr "Diagnose"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:404
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:454
 msgid "Checks"
 msgstr "Prüfungen"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:404
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:454
 msgid "Each opens a terminal and shows the report."
 msgstr "Jede öffnet ein Terminal und zeigt den Bericht."
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:406
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:456
 msgid "Suspend Test…"
 msgstr "Bereitschaftstest …"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:407
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:457
 msgid "Hibernate Test…"
 msgstr "Ruhezustandstest …"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:408
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:458
 msgid "Logs of the Previous Start…"
 msgstr "Protokolle des letzten Starts …"
 

@@ -16,6 +16,8 @@ const CTL = `${LIBEXEC}/mbp115-ctl`;
 const BOOTGPU = `${LIBEXEC}/mbp115-bootgpu`;
 const TOUCHPAD = 'org.gnome.desktop.peripherals.touchpad';
 const UI = GLib.build_filenamev([GLib.get_home_dir(), '.local', 'bin', 'mbp115-ui']);
+const CURSOR_TOOL = GLib.build_filenamev([GLib.get_home_dir(), '.local', 'bin', 'mbp115-cursor']);
+const CURSORS = [['MacTahoe-cursors', 'MacTahoe-dark-cursors'], ['mbp115-macos-cursors', 'mbp115-macos-white-cursors']];   // style: [black, white]
 const decoder = new TextDecoder();
 
 function readFile(path) {
@@ -197,6 +199,7 @@ export default class MacBookProControlPrefs extends ExtensionPreferences {
         });
         pointer.add(curve);
         pointer.add(speed);
+        this._pointerLook(page, window);
 
         const scrolling = group(page, _('Scrolling'), _('The same for every app. Chrome and Electron apps scroll a bit farther.'));
         const factor = new Adw.SpinRow({title: _('Scroll Speed'), digits: 2,
@@ -219,6 +222,53 @@ export default class MacBookProControlPrefs extends ExtensionPreferences {
         link.connect('activated', () => run(['gnome-control-center', 'mouse']));
         more.add(link);
         return page;
+    }
+
+    _pointerLook(page, window) {
+        if (!GLib.file_test(`${GLib.get_user_data_dir()}/icons/${CURSORS[0][0]}`, GLib.FileTest.IS_DIR))
+            return;   // the theme step is optional
+        const iface = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
+        const g = group(page, _('Pointer Appearance'));
+        const style = new Adw.ComboRow({title: _('Style'), model: Gtk.StringList.new(['MacTahoe', _('Classic macOS')])});
+        const color = new Adw.ComboRow({title: _('Color'), model: Gtk.StringList.new([_('Black'), _('White')])});
+        const scale = new Adw.SpinRow({title: _('Scale (%)'),
+            adjustment: new Gtk.Adjustment({lower: 50, upper: 400, step_increment: 5, page_increment: 25})});
+        // 100 % = cursor-size 24, GNOME's default; a whole-number size reads back as the same 5 % step
+        scale.value = Math.round(iface.get_int('cursor-size') / 1.2) * 5;
+        scale.connect('notify::value', () => iface.set_int('cursor-size', Math.round(scale.value * 0.24)));
+        const show = () => {
+            const name = iface.get_string('cursor-theme');
+            const s = CURSORS.findIndex(pair => pair.includes(name));
+            style.subtitle = s < 0 ? name : '';   // a theme set elsewhere
+            if (s >= 0) {
+                style.selected = s;
+                color.selected = CURSORS[s].indexOf(name);
+            }
+        };
+        show();
+        const apply = async () => {
+            const name = CURSORS[style.selected][color.selected];
+            if (name === iface.get_string('cursor-theme'))
+                return;
+            if (style.selected === 1) {   // downloaded when first chosen
+                g.sensitive = false;
+                style.subtitle = _('Downloading…');
+                const r = await run([CURSOR_TOOL, 'install']);
+                g.sensitive = true;
+                if (!r.ok) {
+                    window.add_toast(new Adw.Toast({title: lastLines(r.out, 1) || _('That did not work.')}));
+                    show();
+                    return;
+                }
+            }
+            iface.set_string('cursor-theme', name);
+            show();
+        };
+        style.connect('notify::selected', apply);
+        color.connect('notify::selected', apply);
+        g.add(style);
+        g.add(color);
+        g.add(scale);
     }
 
     _keyboard(window) {
