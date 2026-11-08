@@ -55,6 +55,16 @@ macOS sets the startup graphics back to the Radeon. The menu and the app then of
 | Radeon Off at Startup | needs Intel graphics and the kernel | turn it on in the menu when needed |
 | System Check | checks graphics, sleep, Wi-Fi, sound and camera | |
 
+## Reopen windows at login
+
+The dialog for Log Out, Restart and Power Off has a box for reopening your windows at the next login. It keeps its last state. Settings window › General › **Reopen Windows at Login** is the same setting.
+
+- Apps start again. Windows go back to their workspace, place and size.
+- The content is up to each app. Firefox needs *Open previous windows and tabs*, Brave *Continue where you left off*.
+- Files opens one window in its start folder. Apps without their own restore start empty.
+- Two windows of one app can swap places.
+- Nothing is saved after a crash, `systemctl reboot`, or a restart from the lock screen.
+
 ## Single changes
 
 Each change has a switch in **MacBook Pro Setup › Single Changes** and in the settings window (page Changes).

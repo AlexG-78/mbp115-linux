@@ -6,7 +6,10 @@ import Shell from 'gi://Shell';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import {EndSessionDialog} from 'resource:///org/gnome/shell/ui/endSessionDialog.js';
+
 Gio._promisify(Shell.Screenshot.prototype, 'screenshot');
+Gio._promisify(Gio.DBusConnection.prototype, 'call');
 
 const UUID = 'mbp115-panel@alexg-78';
 const OUT = GLib.getenv('PANEL_TEST_OUT');
@@ -60,11 +63,86 @@ export default class TestExtension extends Extension {
         await this._shot(name);
     }
 
+    _check(ok, what) {
+        console.log(`PANEL-TEST reopen: ${what}: ${ok ? 'ok' : 'FAILED'}`);
+        if (!ok)
+            this._fail(what);
+    }
+
+    // run.sh left a snapshot: the app must be started and its two windows put back
+    async _reopenRestore(snapshot) {
+        let wins = [];
+        for (let i = 0; i < 80 && wins.length < 2; i++) {
+            await wait(250);
+            wins = global.get_window_actors().map(a => a.meta_window).filter(w => w.get_gtk_application_id() === 'org.mbp115.TestWindow');
+        }
+        this._check(wins.length === 2, `two windows started (${wins.length})`);
+        await wait(1500);
+        const placed = wins.find(w => !w.is_maximized());
+        const r = placed?.get_frame_rect();
+        this._check(r?.x === 200 && r?.y === 120 && r?.width === 500 && r?.height === 400, `window at its place (${r?.x},${r?.y} ${r?.width}x${r?.height})`);
+        this._check(placed?.get_workspace().index() === 1, 'window on its workspace');
+        this._check(wins.some(w => w.is_maximized() && w.get_workspace().index() === 0), 'other window maximized');
+        this._check(!GLib.file_test(snapshot, GLib.FileTest.EXISTS), 'snapshot used up');
+        return wins;
+    }
+
+    // the two check boxes in GNOME's dialog; a confirmed dialog only sends a D-Bus signal here, nothing ends
+    async _reopenDialog(ind, snapshot) {
+        const open = type => Gio.DBus.session.call('org.gnome.Shell', '/org/gnome/SessionManager/EndSessionDialog',
+            'org.gnome.SessionManager.EndSessionDialog', 'Open', new GLib.Variant('(uuuao)', [type, 0, 60, []]), null, 0, -1, null);
+        const confirm = async dialog => {
+            dialog.close(true);
+            await wait(500);
+            await dialog._confirm('ConfirmedReboot');
+        };
+        await open(2);
+        await wait(800);
+        const dialog = Main.layoutManager.modalDialogGroup.get_children().find(a => a instanceof EndSessionDialog);
+        await this._shot('end-session');
+        const box = ind._reopen._again;
+        this._check(box.visible && box.checked, 'dialog asks');
+        await confirm(dialog);
+        const saved = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(snapshot)[1]));
+        this._check(saved.length === 2 && saved.every(p => p.app === 'org.mbp115.TestWindow.desktop') &&
+            saved.some(p => p.maximized) && saved.some(p => p.workspace === 1 && p.x === 200 && p.width === 500), `snapshot written (${JSON.stringify(saved)})`);
+
+        await open(0);
+        await wait(800);
+        box.checked = false;
+        await confirm(dialog);
+        this._check(!GLib.file_test(snapshot, GLib.FileTest.EXISTS), 'unticked: no snapshot');
+
+        await open(2);
+        await wait(800);
+        this._check(!box.checked, 'box keeps its last state');
+        dialog.cancel();
+        await wait(500);
+
+        // the shell disables the extension at every lock: nothing of it may stay, and an unlock must not restore
+        const boxCount = dialog._messageDialogContent.get_n_children();
+        const injected = EndSessionDialog.prototype._confirm;
+        Main.extensionManager.disableExtension(UUID);
+        await wait(300);
+        this._check(dialog._messageDialogContent.get_n_children() === boxCount - 1 && EndSessionDialog.prototype._confirm !== injected, 'disable takes it out');
+        GLib.file_set_contents(snapshot, '[]');
+        Main.extensionManager.enableExtension(UUID);
+        await wait(1000);
+        this._check(GLib.file_test(snapshot, GLib.FileTest.EXISTS), 'enable after unlock does not restore');
+        GLib.unlink(snapshot);
+        return Main.panel.statusArea[UUID];
+    }
+
     async _run() {
         await wait(2000);
-        const ind = Main.panel.statusArea[UUID];
+        let ind = Main.panel.statusArea[UUID];
         if (!ind)
             throw new Error('indicator missing');
+        const snapshot = `${GLib.get_user_state_dir()}/mbp115/reopen.json`;
+        const windows = await this._reopenRestore(snapshot);
+        ind = await this._reopenDialog(ind, snapshot);
+        windows.forEach(w => w.delete(global.get_current_time()));
+        await wait(800);
         ind.menu.open(false);
         await this._state('menu', ind);
         ind._setPanelConf({auto_screen: 1});   // screen only: the keyboard light is the real one (UPower)

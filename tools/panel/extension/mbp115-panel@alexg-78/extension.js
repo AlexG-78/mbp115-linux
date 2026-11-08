@@ -23,6 +23,7 @@ import * as QuickSettings from 'resource:///org/gnome/shell/ui/quickSettings.js'
 
 import {Ambient, screenSupported} from './lib/ambient.js';
 import {EjectWatch} from './lib/eject.js';
+import {Reopen} from './lib/reopen.js';
 import {discover, readBattery, readFans, readLight, readRadeon, readSmcTemps} from './lib/hw.js';
 import {BIN, INPUT_CONF, LIBEXEC, PANEL_CONF, STATE_DIR, fmt, lastLines, minutes,
     readConf, readNumber, readText, run, spawn, openTerminal, writeConf} from './lib/util.js';
@@ -68,6 +69,7 @@ class Indicator extends PanelMenu.Button {
         this._ambient = new Ambient(this._hw);
         this._eject = new EjectWatch(name => this._notify(_('Disk Not Ejected Properly'),
             _('Eject “%s” before you remove it. Data still being written may be lost.').format(name)));
+        this._reopen = new Reopen();
 
         // panel: laptop (badge when a kernel update/restart waits) + chip while the Radeon is on
         const panel = new St.BoxLayout({style_class: 'panel-status-indicators-box'});
@@ -593,6 +595,7 @@ class Indicator extends PanelMenu.Button {
         this._confMonitor = null;
         this._ambient.destroy();
         this._eject.destroy();
+        this._reopen.destroy();
         this._tile?.destroy();
         this._tile = null;
         this._source?.destroy();

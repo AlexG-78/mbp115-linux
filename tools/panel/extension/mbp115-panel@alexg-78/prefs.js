@@ -100,6 +100,7 @@ export default class MacBookProControlPrefs extends ExtensionPreferences {
         const light = group(page, _('Automatic Brightness'), _('Follows the light sensor of the Mac.'));
         confSwitch(light, _('Screen'), null, PANEL_CONF, 'auto_screen', false);
         confSwitch(light, _('Keyboard Backlight'), null, PANEL_CONF, 'auto_kbd', false);
+        confSwitch(group(page, _('Log Out, Restart and Power Off')), _('Reopen Windows at Login'), null, PANEL_CONF, 'reopen', true);
         return page;
     }
 

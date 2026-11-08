@@ -4,6 +4,7 @@
 
 Update with `./setup.sh`; the top-bar menu needs one log-out.
 
+- `panel`: the dialog for log out, restart and power off can reopen your windows at the next login: one box that keeps its last state, also in Settings → General. Apps start again and their windows go back to the same workspace, place and size. What is inside a window is up to the app. GNOME 51 has no session restore of its own.
 - Settings window, Trackpad: the mouse pointer's style (MacTahoe or classic macOS), colour (black or white) and scale in percent. The classic pointers come from apple_cursor and are downloaded when first chosen (about 44 MB on disk); they are not part of the kit. `theme` keeps the pointer you chose.
 - `kernel`: GNOME no longer shows a far too low battery percentage (9 % for a battery at 80 %). The battery controller sometimes answers with a wrong value, and one such value was enough for GNOME's battery service to get the size of the battery wrong until the next restart. Patch 0006 drops those values.
 - `theme`: the mouse pointer no longer disappears over large pictures (in mails, image viewers, the Claude app) and while an app is busy. MacTahoe's cursors come as SVG files, and some (magnifier, busy, not allowed, crosshair, link and a few more) have no size; GNOME 51 draws SVG cursors at their own size, so those were drawn 0 × 0 pixels. The step gives them the size they are drawn for.

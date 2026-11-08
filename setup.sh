@@ -651,7 +651,7 @@ if [ "$need_reboot" = yes ] || [ "$need_logout" = yes ]; then
     else
         run_status phase=logout
         echo; echo "$c_wait Log out of the desktop and back in (desktop session, not an online account): new extensions load at login."
-        if [ -z "$ANSWERS" ] && ask "Log out of the desktop now?" $d; then gnome-session-quit --logout --no-prompt; fi
+        if [ -z "$ANSWERS" ] && ask "Log out of the desktop now?" $d; then gnome-session-quit --logout; fi
     fi
     exit 0
 fi
