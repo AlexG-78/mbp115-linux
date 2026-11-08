@@ -51,7 +51,7 @@ const STATES = {
 // the state of a row as a prefix or suffix, with a tooltip and a label for screen readers
 export function stateIcon(kind) {
     if (kind === 'running')
-        return new Adw.Spinner({valign: Gtk.Align.CENTER});
+        return Object.assign(new Adw.Spinner({valign: Gtk.Align.CENTER}), {tooltip_text: _('Running')});
     const [icon, cls, text] = STATES[kind];
     const img = new Gtk.Image({icon_name: icon, tooltip_text: text(), css_classes: [cls], valign: Gtk.Align.CENTER});
     img.update_property([Gtk.AccessibleProperty.LABEL], [text()]);
@@ -92,13 +92,15 @@ export function pills(...buttons) {
 }
 
 // a page with its own header bar: title and subtitle in Adw.WindowTitle, buttons at the end
-export function navPage({title, subtitle = '', tag = null, content, end = [], banner = null}) {
+export function navPage({title, subtitle = '', tag = null, content, end = [], banner = null, help = true}) {
     const tv = new Adw.ToolbarView();
     const hb = new Adw.HeaderBar();
     const wt = new Adw.WindowTitle({title, subtitle});
     hb.title_widget = wt;
     for (const w of end)
         hb.pack_end(w);
+    if (help)
+        hb.pack_end(new Gtk.Button({icon_name: 'help-browser-symbolic', action_name: 'app.help', tooltip_text: _('Help')}));
     tv.add_top_bar(hb);
     if (banner)
         tv.add_top_bar(banner);

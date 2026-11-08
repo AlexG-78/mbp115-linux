@@ -38,6 +38,12 @@ export const App = GObject.registerClass(class App extends Adw.Application {
         this.toasts.child = this.nav;
         this.win.content = this.toasts;
         this.win.connect('close-request', () => this.runView?.closeRequest() ?? false);
+        this.win.connect('notify::is-active', () => {   // a Remove ran in a terminal
+            if (this.win.is_active && this.reloadOnFocus) {
+                this.reloadOnFocus = false;
+                this.reload();
+            }
+        });
         this.win.present();
         this.reload(true);
     }
@@ -125,7 +131,7 @@ export const App = GObject.registerClass(class App extends Adw.Application {
     }
 
     // "Set Up" and every action that runs steps: answers to setup.conf, choices to ui-choices, then setup.sh
-    async startRun({values = null, choices = [], only = null, resume = false} = {}) {
+    async startRun({values = null, choices = [], only = null, again = [], ask = false, resume = false} = {}) {
         if (values)
             writeAnswers(values);
         if (only) {   // the module asks no question for steps in the answers file
@@ -139,11 +145,11 @@ export const App = GObject.registerClass(class App extends Adw.Application {
                 return;
             }
         }
-        const view = new RunView(this, {only, resume, since: Math.floor(Date.now() / 1000)});
+        const view = new RunView(this, {only, again, ask, resume, since: Math.floor(Date.now() / 1000)});
         this.show(view.page);
         this.runView = view;
-        const answers = GLib.file_test(ANSWERS, GLib.FileTest.EXISTS) ? ['--answers', ANSWERS] : [];
-        view.launch([SETUP, ...resume ? ['--resume'] : [], ...answers, ...only ? ['--only', only.join(',')] : []]);
+        const answers = !ask && GLib.file_test(ANSWERS, GLib.FileTest.EXISTS) ? ['--answers', ANSWERS] : [];   // ask: the step lists its changes and asks in the terminal
+        view.launch([SETUP, ...resume ? ['--resume'] : [], ...answers, ...only ? ['--only', only.join(',')] : [], ...again.length ? ['--again', again.join(',')] : []]);
     }
 
     openFile(path) {

@@ -8,7 +8,8 @@ import Gtk from 'gi://Gtk?version=4.0';
 import {ANSWERS, ICON, STEPS, _, answersText, fmt, keysPlan, minutes, readAnswers, run, title} from './kit.js';
 import {button, checkRow, group, header, label, navPage, note, pills, row, stateIcon} from './widgets.js';
 
-const INSTALLED = ['done', 'pending-reboot', 'pending-logout', 'update'];
+const FINISHED = ['done', 'pending-reboot', 'pending-logout'];   // a run skips these; Manage can run them again
+const INSTALLED = [...FINISHED, 'update'];
 const on = c => c.active && c.sensitive;
 const yn = b => b ? 'yes' : 'no';
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
@@ -33,8 +34,7 @@ export function welcomePage(onNext) {
         ['input-touchpad-symbolic', _('Trackpad'), _('Pointer speed, scrolling, three-finger drag')],
         ['preferences-desktop-appearance-symbolic', _('Appearance'), _('Windows, icons, menu bar, dock')],
         ['system-search-symbolic', _('Spotlight and Mail'), _('⌘Space search, Thunderbird theme')],
-        ['battery-level-60-symbolic', _('Hardware'), _('Sleep, fans, camera, charge limit')],
-        ['edit-undo-symbolic', _('Reversible'), _('Each change can be undone')]]) {
+        ['battery-level-60-symbolic', _('Hardware'), _('Sleep, fans, camera, charge limit')]]) {
         const line = new Gtk.Box({spacing: 14});
         line.append(new Gtk.Image({icon_name: icon, pixel_size: 24, valign: Gtk.Align.START, css_classes: ['accent']}));
         const words = new Gtk.Box({orientation: Gtk.Orientation.VERTICAL});
@@ -71,12 +71,17 @@ export class Wizard {
         return this.data.get(step)?.state ?? 'n/a';
     }
 
+    // n/a until the Intel boot and the kernel are there, but it can be chosen together with them, for after the restart
+    waits(step) {
+        return step === 'dgpu-off' && this.state(step) === 'n/a';
+    }
+
     // checked: what still needs doing (or what the last answers chose), not what is set up already
     defaultOn(step) {
         const st = this.state(step);
         if (st === 'update')
             return true;
-        if (st !== 'todo')
+        if (st !== 'todo' && !this.waits(step))
             return false;
         return this.prev ? this.prev.includes(step) : true;
     }
@@ -96,8 +101,8 @@ export class Wizard {
         const s = this.data.get(step);
         if (!s)
             return '';
-        if (s.state === 'n/a')
-            return s.detail || _('Not possible on this Mac.');
+        if (s.state === 'n/a' && !this.waits(step))
+            return _(s.detail) || _('Not possible on this Mac.');
         if (s.state === 'done' || s.state.startsWith('pending'))
             return _('Installed');
         const parts = [];
@@ -124,6 +129,7 @@ export class Wizard {
         let r, check;
         if (extra) {
             check = new Gtk.CheckButton({active: active ?? this.defaultOn(step), valign: Gtk.Align.CENTER});
+            check.update_property([Gtk.AccessibleProperty.LABEL], [text ?? title(step)]);
             r = new Adw.ExpanderRow({title: text ?? title(step), subtitle: sub, use_markup: false, expanded: true});
             r.add_prefix(check);
             for (const kid of extra)
@@ -149,7 +155,7 @@ export class Wizard {
         for (const s of this.data.steps) {
             const c = this.checks[s.step];
             if (c)
-                c.sensitive = s.state !== 'n/a' && s.needs.every(n => this.have(n));
+                c.sensitive = (s.state !== 'n/a' || this.waits(s.step)) && !FINISHED.includes(s.state) && s.needs.every(n => this.have(n));
         }
         if (this.cleanup)
             this.cleanup.sensitive = this.on('kernel');
@@ -171,7 +177,7 @@ export class Wizard {
 
     depOk(dep) {
         return {blur: () => this.on('theme') && on(this.blur), panel: () => this.have('panel'), login: () => this.have('login'),
-            udock: () => this.dock.selected === 1, '': () => true}[dep]();
+            udock: () => this.on('theme') && this.dock.selected === 1, '': () => this.on('theme')}[dep]();
     }
 
     changeText(id, dep) {
@@ -179,7 +185,7 @@ export class Wizard {
         if (this.depOk(dep))
             return text;
         return {blur: _('Needs Blur my Shell'), panel: _('Needs MacBook Pro Control'), login: fmt(_('Needs %s'), title('login')),
-            udock: _('Needs Ubuntu Dock')}[dep];
+            udock: this.on('theme') ? _('Needs Ubuntu Dock') : fmt(_('Needs %s'), title('theme')), '': fmt(_('Needs %s'), title('theme'))}[dep];
     }
 
     chosenChanges() {
@@ -312,7 +318,7 @@ export class Wizard {
 
         const dock = group(page, _('Dock'));
         const docks = [_('Magnification, minimize animation'),
-            _('Bottom, centred')];
+            _('Bottom, centered')];
         this.dock = new Adw.ComboRow({title: _('Dock'), model: Gtk.StringList.new([_('Dhruva'), _('Ubuntu Dock')]), use_markup: false});
         this.dock.selected = this.ui.dhruva?.choice === 'off' ? 1 : 0;
         const dockSub = () => (this.dock.subtitle = docks[this.dock.selected]);
@@ -335,8 +341,7 @@ export class Wizard {
         const [screenRow, screen] = this.option(_('Login Screen'), _('Same layout as the lock screen'),
             loginOn && this.ui['login-screen']?.choice !== 'off');
         [this.boot, this.loginScreen] = [boot, screen];
-        const na = this.state('login') === 'n/a';
-        boot.sensitive = screen.sensitive = !na;
+        boot.sensitive = screen.sensitive = this.state('login') !== 'n/a' && !FINISHED.includes(this.state('login'));
         this.suffix(bootRow, 'login');
         st.add(bootRow);
         st.add(screenRow);
@@ -395,7 +400,7 @@ export class Wizard {
         warn.add_prefix(stateIcon('warn'));
         const tb = group(page);
         tb.add(warn);
-        const check = async () => (tb.visible = (await run(['pgrep', '-x', 'thunderbird'])).ok);
+        const check = async () => (tb.visible = (await run(['pgrep', '-u', GLib.get_user_name(), '-x', 'thunderbird|thunderbird-bin'])).ok);
         warn.add_suffix(button(_('Check Again'), check));
         check();
         const send = row('LocalSend', _('AirDrop alternative for nearby devices. Not installed.'));
@@ -431,10 +436,9 @@ export class Wizard {
         };
     }
 
-    // ui-choices: only what the selection can apply; greyed changes keep their recorded choice
+    // ui-choices: only what the selection can apply; greyed changes keep their recorded choice. The panel and login steps apply theirs without the theme
     choices() {
-        const out = Object.values(this.changes).length && this.on('theme')
-            ? Object.entries(this.changes).filter(([, [, c]]) => c.sensitive).map(([id, [, c]]) => [id, c.active]) : [];
+        const out = Object.entries(this.changes).filter(([, [, c]]) => c.sensitive).map(([id, [, c]]) => [id, c.active]);
         if (this.on('theme'))
             out.push(['dhruva', this.dock.selected === 0]);
         if (this.on('login'))
@@ -448,23 +452,24 @@ export class Wizard {
         const total = steps.reduce((a, s) => a + s.minutes, 0);
         const page = new Adw.PreferencesPage();
         group(page).add(header({title: _('Ready to Set Up'), description: sel.length
-            ? fmt(_('%d steps in %d parts, together %s'), sel.length, new Set(steps.map(s => s.part)).size, minutes(total))
+            ? fmt(_('Steps: %d · Parts: %d · %s'), sel.length, new Set(steps.map(s => s.part)).size, minutes(total))
             : _('Nothing selected')}));
 
         const know = group(page, _('Needed'));
         if (steps.some(s => s.sudo))
-            know.add(row(_('Password'), _('Once, in the terminal'), 'dialog-password-symbolic'));
+            know.add(row(_('Password'), _('In the terminal'), 'dialog-password-symbolic'));
         const exts = this.on('theme') ? [[true, 'User Themes'], [this.dock.selected === 0, 'Dhruva'],
             [this.changes.banners?.[1].active, 'Notification Configurator'], [this.changes['global-menu']?.[1].active, 'Global Menu'],
             [on(this.blur), 'Blur my Shell'], [this.dock.selected === 1 && on(this.lamp), 'Magic Lamp']].filter(e => e[0]).map(e => e[1]) : [];
         if (exts.length)
-            know.add(row(fmt(_('Up to %d Extension Dialogs'), exts.length),
+            know.add(row(fmt(_('Extension Dialogs: Up to %d'), exts.length),
                 exts.join(', '), 'application-x-addon-symbolic'));
-        know.add(row(_('Connect the Power Adapter'), '', 'ac-adapter-symbolic'));
+        if (sel.includes('kernel') && this.data.info.ac !== 'yes')
+            know.add(row(_('Connect the Power Adapter'), '', 'ac-adapter-symbolic'));
         if (steps.some(s => s.after === 'reboot'))
-            know.add(row(_('Restart at the End'), _('Asks first'), 'system-reboot-symbolic'));
+            know.add(row(_('Restart at the End'), '', 'system-reboot-symbolic'));
         else if (steps.some(s => s.after === 'logout'))
-            know.add(row(_('Log Out of the Desktop at the End'), _('Asks first, open apps close'), 'system-log-out-symbolic'));
+            know.add(row(_('Log Out of the Desktop at the End'), _('Open apps close'), 'system-log-out-symbolic'));
 
         const text = s => ({
             keys: fmt(this.mode.selected === 0 ? _('Mac Keyboard (keyd) and %d Shortcuts') : _('%d Mac Shortcuts in GNOME'), this.shortcuts ?? 0),

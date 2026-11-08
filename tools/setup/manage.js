@@ -16,6 +16,7 @@ const BIN = '/usr/local/bin';
 const BOOTGPU = '/usr/local/libexec/mbp115/mbp115-bootgpu';
 const REMOVABLE = ['touchpad', 'panel', 'keys', 'theme', 'login', 'spotlight', 'mail', 'dgpu-off'];
 const CLI_ONLY = ['base', 'kernel', 'mbpfan', 'prochot'];
+const OWN_CHANGES = ['keys', 'theme'];
 const GROUPS = [[() => _('System'), ['base', 'kernel', 'mbpfan', 'prochot', 'igpu', 'dgpu-off']],
     [() => _('Controls'), ['touchpad', 'panel', 'keys', 'spotlight']], [() => _('Appearance'), ['theme', '*changes', 'login']],
     [() => _('Apps'), ['mail']]];
@@ -44,7 +45,8 @@ export function bootGpuDialog(app, target) {
             return;
         }
         try {
-            GLib.file_set_contents(`${STATE_DIR}/bootgpu-pending`, target);   // the settings window shows it
+            const id = new TextDecoder().decode(GLib.file_get_contents('/proc/sys/kernel/random/boot_id')[1]).trim();
+            GLib.file_set_contents(`${STATE_DIR}/bootgpu-pending`, `${target} ${id}`);   // the settings window shows it until the restart
         } catch {}
         if (response === 'now')
             run(['gnome-session-quit', '--reboot']);
@@ -71,19 +73,11 @@ export function removeDialog(app, step) {
             return;
         if (GLib.file_test(ANSWERS, GLib.FileTest.EXISTS))   // the next run does not set it up again
             writeAnswers({steps: answersSteps().filter(s => s !== step).join(',')});
-        if (!openInTerminal([SETUP, '--remove', step]))
+        if (openInTerminal([SETUP, '--remove', step]))
+            app.reloadOnFocus = true;
+        else
             app.toast(_('No terminal app found (Ptyxis, GNOME Terminal, Console or xterm).'));
     });
-    d.present(app.win);
-}
-
-function confirm(app, heading, body, yes, then) {
-    const d = new Adw.AlertDialog({heading, body});
-    d.add_response('cancel', _('Cancel'));
-    d.add_response('yes', yes);
-    d.set_response_appearance('yes', Adw.ResponseAppearance.SUGGESTED);
-    d.default_response = d.close_response = 'cancel';
-    d.connect('response', (_d, r) => r === 'yes' && then());
     d.present(app.win);
 }
 
@@ -98,7 +92,7 @@ function chooseFile(app, key, types, step) {
         } catch {
             return;   // cancelled
         }
-        app.startRun({only: [step]});
+        app.startRun({only: [step], again: [step]});
     });
 }
 
@@ -125,8 +119,9 @@ function rowMenu(r, items, cli = null) {
 }
 
 function stepRow(app, s) {
-    const r = row(title(s.step), s.detail || _(STEPS[s.step][1]), STEPS[s.step][2]);
-    const runStep = () => app.startRun({only: [s.step]});
+    const r = row(title(s.step), s.state !== 'todo' && s.detail || _(STEPS[s.step][1]), STEPS[s.step][2]);
+    const ask = s.state === 'update' && OWN_CHANGES.includes(s.step);   // an update can mean the user's own changes: the step lists and asks
+    const runStep = () => app.startRun({only: [s.step], again: s.state === 'done' ? [s.step] : [], ask});
     const b = readBuild();
     if (s.step === 'kernel' && ['prepare', 'build', 'install'].includes(b.phase) && alive(b.pid)) {
         const done = Math.floor((Date.now() / 1000 - Number(b.started)) / 60);
@@ -156,14 +151,11 @@ function stepRow(app, s) {
     if (['mbpfan', 'prochot'].includes(s.step))
         items.push([_('Run Again'), runStep]);
     if (s.step === 'base')
-        items.push([_('Show Log'), () => app.openLog()]);
+        items.push([_('Open Log'), () => app.openLog()]);
     if (s.step === 'igpu')
         items.push([_('Start on the Radeon …'), () => bootGpuDialog(app, 'dgpu')]);
     if (s.step === 'touchpad' || s.step === 'panel')
         items.push([_('Open Settings'), () => app.openSettings()]);
-    if (s.step === 'theme')
-        items.push([_('Set Up Again …'), () => confirm(app, _('Set Up the macOS Look Again?'),
-            _('Changes you switched off stay off.'), _('Set Up Again'), runStep)]);
     if (s.step === 'login') {
         items.push([_('Change Logo …'), () => chooseFile(app, 'login.logo', ['image/png'], 'login')]);
         items.push([_('Change Background …'), () => chooseFile(app, 'login.wallpaper', ['image/png', 'image/jpeg'], 'login')]);
@@ -202,11 +194,11 @@ export function managePage(app) {
     settings.connect('activated', () => app.openSettings());
     more.add(settings);
 
-    const updates = steps.filter(s => s.state === 'update');
+    const updates = steps.filter(s => s.state === 'update' && !OWN_CHANGES.includes(s.step));
     const banner = new Adw.Banner({title: fmt(updates.length === 1 ? _('%d update') : _('%d updates'), updates.length),
         button_label: _('Update All'), revealed: updates.length > 0});
     banner.connect('button-clicked', () => app.startRun({only: updates.map(s => s.step)}));
-    return navPage({title: _('MacBook Pro Setup'), tag: 'manage', content: page, end: [app.menuButton()], banner});
+    return navPage({title: _('MacBook Pro Setup'), tag: 'manage', content: page, end: [app.menuButton()], banner, help: false});
 }
 
 // every single change of the kit, switchable at once (mbp115-ui apply/revert); admin ones open a terminal
@@ -228,7 +220,7 @@ export function changesPage(app) {
         r.subtitle = c.state === 'changed' ? _('Own settings')
             : c.state === 'na' ? c.grp === 'dock' ? _('Needs Ubuntu Dock') : c.id === 'lock-prompt' ? fmt(_('Needs %s'), title('login')) : _('Needs the MacTahoe theme')
                 : c.state === 'missing' ? _('Extension missing or off')
-                    : `${texts[c.id]?.[1] ?? ''}${c.kind === 'user' ? '' : ` ${_('Opens a terminal (sudo)')}`}`;
+                    : `${texts[c.id]?.[1] ?? ''}${c.kind === 'user' ? '' : ` ${c.kind === 'step' ? _('Opens a terminal (quit Thunderbird first)') : _('Opens a terminal (sudo)')}`}`;
     };
     const refresh = async () => {
         app.ui = await uiList();

@@ -20,10 +20,12 @@ const home = p => (p ?? '').replace(GLib.get_home_dir(), '~');
 
 export class RunView {
     // since: start time of the run this view launched (older status files are ignored); 0 = watch a running one
-    constructor(app, {resume = false, only = null, since = 0} = {}) {
+    constructor(app, {resume = false, only = null, again = [], ask = false, since = 0} = {}) {
         this.app = app;
         this.resume = resume;
         this.only = only;
+        this.again = again;
+        this.ask = ask;
         this.since = since;
         const chosen = new Set(only ?? (answersSteps().length ? answersSteps() : app.data.steps.map(s => s.step)));   // no answers: a command-line run
         this.steps = app.data.steps.map(s => s.step).filter(s => chosen.has(s) && s !== 'lookfeel');
@@ -33,7 +35,7 @@ export class RunView {
         let content = this.box;
         if (Vte) {
             this.term = new Vte.Terminal({vexpand: true, scrollback_lines: 10000});
-            this.term.connect('child-exited', () => ((this.child = 0), this.render()));
+            this.term.connect('child-exited', () => ((this.child = 0), (this.exited = true), this.render()));
             content = new Gtk.Paned({orientation: Gtk.Orientation.VERTICAL, start_child: this.box, end_child: this.term,
                 shrink_start_child: false, position: 330});
         }
@@ -91,7 +93,7 @@ export class RunView {
         const kernel = s.step === 'kernel';
         const d = new Adw.AlertDialog({
             heading: kernel ? _('Stop After the Kernel Build?') : _('Stop Setup?'),
-            body: `${kernel ? '' : `${fmt(_('“%s” finishes first.'), title(s.step))}\n\n`}${_('To quit at once: ⌃C in the terminal.')}`,
+            body: `${kernel || !s.step ? '' : `${fmt(_('“%s” finishes first.'), title(s.step))}\n\n`}${_('To quit at once: ⌃C in the terminal.')}`,
         });
         d.add_response('stop', kernel ? _('Stop After the Build') : _('Stop After This Step'));
         d.add_response('continue', _('Continue Setup'));
@@ -111,7 +113,7 @@ export class RunView {
     render() {
         const s = readRun();
         const fresh = s.pid && s.started >= this.since - 5;
-        const view = !fresh ? this.launchError ? 'nostart' : 'starting'
+        const view = !fresh ? this.launchError || this.exited ? 'nostart' : 'starting'
             : END.includes(s.phase) ? s.phase === 'failed' || s.phase === 'stopped' ? 'stopped' : s.phase
                 : !s.alive ? 'died' : s.step === 'kernel' ? 'kernel' : 'part';
         const key = JSON.stringify([view, s.phase, s.step, s.done, s.failed, s.skipped, s.waiting, this.stopping, this.launchError]);
@@ -144,7 +146,7 @@ export class RunView {
         else
             this.stopped(page, view, s);
         if (this.term)
-            this.term.visible = running || view === 'stopped' || view === 'died';
+            this.term.visible = running || ['stopped', 'died', 'nostart'].includes(view);
         for (let c; (c = this.box.get_first_child());)
             this.box.remove(c);
         this.box.append(page);
@@ -175,9 +177,10 @@ export class RunView {
         const rows = this.steps.filter(x => this.part(x) === current);
         const parts = new Set(this.steps.map(x => this.part(x)).filter(p => p < 3)).size;
         const wt = this.page.windowTitle;
-        wt.title = this.resume ? _('Welcome Back') : fmt(_('Part %d of %d'), current, parts);
+        wt.title = this.resume ? _('Welcome Back') : this.only ? _('Setup') : fmt(_('Part %d of %d'), current, parts);
         wt.subtitle = view === 'starting' ? _('Starting …') : this.resume ? _('After the Restart')
-            : fmt(_('%s · Step %d of %d'), title(s.step), rows.indexOf(s.step) + 1, rows.length);
+            : !s.step ? s.done.length ? '' : _('Starting …')
+                : fmt(_('%s · Step %d of %d'), title(s.step), rows.indexOf(s.step) + 1, rows.length);
         if (this.resume)
             this.verify(page);
         if (view === 'kernel')
@@ -227,15 +230,13 @@ export class RunView {
         line.append(left);
         const bar = new Gtk.ProgressBar();
         const spinner = new Adw.Spinner({halign: Gtk.Align.CENTER});
-        const note = new Gtk.Label({label: _('Estimate: last build, or 75 min. for the first'),
-            xalign: 0, wrap: true, css_classes: ['caption', 'dim-label']});
-        [line, bar, spinner, note].forEach(w => box.append(w));
+        [line, bar, spinner].forEach(w => box.append(w));
         g.add(box);
         this.tick = () => {
             const b = readBuild();
             const est = Number(b.estimate) || 0, start = Number(b.started) || 0;
             const known = est > 0 && start > 0;
-            [line.visible, bar.visible, note.visible, spinner.visible] = [known, known, known, !known];
+            [line.visible, bar.visible, spinner.visible] = [known, known, !known];
             if (!known)
                 return;
             const done = (Date.now() / 1000 - start) / 60;
@@ -264,27 +265,27 @@ export class RunView {
     }
 
     stopped(page, view, s) {
-        const failed = s.failed[0];
+        const failed = view === 'nostart' ? undefined : s.failed[0];   // the status file is from an earlier run
         this.page.windowTitle.title = _('Setup Stopped');
         this.page.windowTitle.subtitle = failed ? title(failed) : '';
         const g = group(page);
         g.add(header({icon: failed || view !== 'stopped' ? 'dialog-error-symbolic' : 'media-playback-pause-symbolic',
             iconClass: failed || view !== 'stopped' ? 'error' : 'dim-label',
             title: failed ? fmt(_('“%s” Failed'), title(failed)) : {died: _('Setup Ended Unexpectedly'), nostart: _('Setup Did Not Start')}[view] ?? _('Setup Stopped'),
-            description: failed === 'kernel' ? _('Sleep is s2idle only until the kernel is installed.')
+            description: failed === 'kernel' ? _('Light sleep only, until the kernel is installed.')
                 : failed ? _('See the log.')
-                    : {died: _('Terminal closed or setup crashed.'), nostart: this.launchError}[view]
-                        ?? _('Continues here next time.')}));
+                    : {died: _('Terminal closed or setup crashed.'), nostart: this.launchError ?? _('No status yet. See the terminal window.')}[view]
+                        ?? ''}));
         const list = group(page);
         for (const p of [1, 2, 3]) {
             const done = this.steps.filter(x => this.part(x) === p && s.done.includes(x));
             if (done.length)
-                list.add(stateRow('done', fmt(_('Part %d: %d Steps Done'), p, done.length), done.map(title).join(', ')));
+                list.add(stateRow('done', fmt(_('Part %d · Done: %d'), p, done.length), done.map(title).join(', ')));
         }
         this.steps.filter(x => !s.done.includes(x)).forEach(x => list.add(this.stepRow(x, s)));
         const restart = this.steps.filter(x => s.done.includes(x) && this.app.data.get(x).after === 'reboot');
         list.add(pills(button(_('Later'), () => this.app.reload()),
-            button(_('Try Again'), () => this.app.startRun({only: this.only, resume: this.resume}), 'suggested-action')));
+            button(_('Try Again'), () => this.app.startRun({only: this.only, again: this.again, ask: this.ask, resume: this.resume}), 'suggested-action')));
         if (restart.length)
             list.add(note(fmt(_('A restart is still needed, for %s.'), restart.map(title).join(', '))));
     }
@@ -296,35 +297,37 @@ export class RunView {
         this.page.windowTitle.subtitle = '';
         const g = group(page);
         const two = this.steps.some(x => this.part(x) === 2);
-        const done = s.done.length ? fmt(_('%d steps done.'), s.done.length) : '';   // a run can find nothing left to do
-        const more = !after.length ? '' : fmt(logout ? _('After you log in again, %d more follow.') : _('After the restart %d more follow.'), after.length);
-        g.add(header({icon: 'object-select-symbolic', iconClass: 'success', title: two ? _('Parts 1 and 2 Are Done') : _('Part 1 Is Done'),
+        const done = s.done.length ? fmt(_('Steps done: %d.'), s.done.length) : '';   // a run can find nothing left to do
+        const more = !after.length ? '' : fmt(logout ? _('After you log in again: %d more.') : _('After the restart: %d more.'), after.length);
+        g.add(header({icon: 'object-select-symbolic', iconClass: 'success', title: this.only ? _('Almost Done') : two ? _('Parts 1 and 2 Are Done') : _('Part 1 Is Done'),
             description: `${done} ${more}`.trim()}));
         if (logout) {
-            group(page).add(row(_('Log Out of the Desktop Once'), _('Desktop session, not an online account. New extensions load at login. Open apps close.'),
+            group(page).add(row(_('Log Out of the Desktop Once'), _('Desktop session, not an online account. Open apps close.'),
                 'system-log-out-symbolic'));
         }
         if (after.length) {
             const a = group(page, logout ? _('After Logging In Again') : _('After the Restart'));
             after.forEach(x => a.add(stateRow('todo', title(x))));
         }
-        const todo = [];
-        if (s.done.includes('mail'))
-            todo.push(row(_('Turn On the Add-on in Thunderbird'), _('Add-ons and Themes › Extensions › “Mail Quick Actions”'), 'mail-unread-symbolic'));
-        if (todo.length) {
-            const t = group(page, _('Still to Do'));
-            todo.forEach(r => t.add(r));
-        }
+        if (s.done.includes('igpu'))
+            group(page).add(row(title('igpu'), _('Takes effect after a restart. If the screen stays black: in GRUB press e, add mbp115.gpu=dgpu to the linux line, press F10.'), 'video-display-symbolic'));
+        this.addonHint(page, s);
         const end = group(page);
         end.add(pills(button(logout ? _('Log Out Later') : _('Restart Later'), () => this.app.toast(_('The app opens again after the next login.'))),
             button(logout ? _('Log Out of Desktop Now') : _('Restart Now'), () => run(['gnome-session-quit', logout ? '--logout' : '--reboot']), 'suggested-action')));
+    }
+
+    addonHint(page, s) {
+        if (s.done.includes('mail'))
+            group(page, _('Still to Do')).add(row(_('Turn On the Add-on in Thunderbird'), _('Add-ons and Themes › Extensions › “Mail Quick Actions”'), 'mail-unread-symbolic'));
     }
 
     ready(page, s) {
         this.page.windowTitle.title = _('Set Up');
         this.page.windowTitle.subtitle = '';
         group(page).add(header({icon: 'object-select-symbolic', iconClass: 'success', title: _('Setup Complete'),
-            description: s.done.length ? fmt(_('%d steps done.'), s.done.length) : _('Nothing to do.')}));
+            description: s.done.length ? fmt(_('Steps done: %d.'), s.done.length) : this.resume ? '' : _('Nothing to do.')}));
+        this.addonHint(page, s);
         const report = lastReport();
         if (report) {   // its last lines: "All checks passed (0 warnings)." or "2 check(s) failed, …"
             const sum = new TextDecoder().decode(GLib.file_get_contents(report)[1]).match(/^(All checks passed.*|\d+ check\(s\) failed.*)$/m);

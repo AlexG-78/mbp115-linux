@@ -95,7 +95,10 @@ async function main() {
     app.push(wz.page('system'));
     await sleep(300);
     await shot('02-system');
-    check(!wz.checks['dgpu-off'].sensitive, 'dgpu-off (n/a) is greyed');
+    check(wz.checks['dgpu-off'].sensitive && wz.on('dgpu-off'), 'dgpu-off can be chosen together with its needs');
+    wz.checks.igpu.active = false;
+    check(!wz.checks['dgpu-off'].sensitive, 'dgpu-off needs igpu');
+    wz.checks.igpu.active = true;
     wz.checks.kernel.active = false;
     check(!wz.cleanup.sensitive, 'kernel unchecked greys "delete the build folder"');
     wz.checks.kernel.active = true;

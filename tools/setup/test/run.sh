@@ -8,8 +8,8 @@ out=$here/out
 mkdir -p "$out" && rm -f "$out"/*.png "$out"/log.txt
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/su.XXXX")   # short: the Wayland socket lives in XDG_RUNTIME_DIR (max 108 bytes)
 trap 'sleep 1; rm -rf "$tmp" 2>/dev/null' EXIT
-mkdir -p "$tmp"/r "$tmp"/c "$tmp"/s "$tmp"/d && chmod 700 "$tmp"/r
-export XDG_RUNTIME_DIR=$tmp/r XDG_CONFIG_HOME=$tmp/c XDG_STATE_HOME=$tmp/s XDG_DATA_HOME=$tmp/d
+mkdir -p "$tmp"/r "$tmp"/c "$tmp"/s "$tmp"/d "$tmp"/k && chmod 700 "$tmp"/r
+export XDG_RUNTIME_DIR=$tmp/r XDG_CONFIG_HOME=$tmp/c XDG_STATE_HOME=$tmp/s XDG_DATA_HOME=$tmp/d XDG_CACHE_HOME=$tmp/k
 export GDK_BACKEND=wayland GTK_A11Y=none GDK_DEBUG=no-portals GIO_USE_VFS=local
 export MBP115_SETUP_KIT=$here/fake-kit MBP115_SETUP_TERMINAL=none FAKE=fresh
 dbus-run-session -- bash -c '

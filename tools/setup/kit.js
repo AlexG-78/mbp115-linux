@@ -24,6 +24,7 @@ export const PANEL_UUID = 'mbp115-panel@alexg-78';
 Gettext.bindtextdomain('mbp115-panel', `${REPO}/tools/panel/extension/${PANEL_UUID}/locale`);
 export const _ = s => Gettext.dgettext('mbp115-panel', s);
 export const N_ = s => s;
+N_('start Thunderbird once first');   // setup.sh --list
 export const fmt = (s, ...args) => args.reduce((t, a) => t.replace(/%[sd]/, a), s);
 
 // what the app says about each step (setup.sh --list gives state, part, duration and needs)
@@ -39,7 +40,7 @@ export const STEPS = {
     mbpfan: [N_('Fan Control'), N_('mbpfan for applesmc on Linux 7.3'), 'weather-clear-night-symbolic'],
     prochot: [N_('Performance Guard'), N_('Clears the SMC clock limit after wake-up'), 'power-profile-balanced-symbolic'],
     igpu: [N_('Intel Graphics at Startup'), N_('Sets a firmware variable'), 'video-display-symbolic'],
-    kernel: [N_('Patched Kernel'), N_('Sleep with the Radeon, fast wake-up, charge limit, mouse pointer'), 'system-run-symbolic'],
+    kernel: [N_('Patched Kernel'), N_('Sleep with the Radeon, fast wake-up, charge limit, battery percent, mouse pointer'), 'system-run-symbolic'],
     'dgpu-off': [N_('Radeon Off at Startup'), N_('Needs Intel graphics and the kernel'), 'system-shutdown-symbolic'],
     lookfeel: [N_('Look and Feel Profile'), N_('Only on the command line'), 'preferences-other-symbolic'],
     check: [N_('System Check'), N_('Graphics, sleep, Wi-Fi, sound, camera'), 'security-high-symbolic'],
