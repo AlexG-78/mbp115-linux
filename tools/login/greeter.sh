@@ -1,5 +1,5 @@
 #!/bin/bash
-# Password field first: installs extension/ and lets GDM's shell load it. GDM's own mode allows no extensions, so
+# Login and lock screen: installs extension/ and lets GDM's shell load it. GDM's own mode allows no extensions, so
 # the login screen starts in the kit's mode (mbp115-gdm.json, parent: gdm). Both live in /usr/share/gnome-shell: the
 # greeter's XDG_DATA_DIRS has no /usr/local. Called by install.sh, with sudo for everything but *-ok.
 #   greeter.sh ext | remove-ext | ext-ok | mode | remove-mode | mode-ok      MBP115_ROOT prefixes every path (tests)

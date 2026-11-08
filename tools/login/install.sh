@@ -10,8 +10,8 @@
 # else your desktop picture) and the lock screen's avatar, name and password field; gdm.dconf drops Ubuntu's logo.
 # Both themes are switched with update-alternatives, so remove falls back cleanly; the previous choices are saved
 # in /var/lib/mbp115/login/. The lock screen's sharp picture comes from the theme step (Blur my Shell).
-# greeter.sh + extension/: with one user the login screen goes straight to the password field, and the lock screen
-# opens on it too (mbp115-ui lock-prompt).
+# greeter.sh + extension/: the user selection is laid out like the lock screen, and the lock screen opens on the
+# password field (mbp115-ui lock-prompt).
 # Each part can be switched off in MacBook Pro Control's settings (page Changes, mbp115-ui boot-logo/login-screen):
 # install and status then leave that part alone.
 # Apple's logo and wallpapers are never part of this kit, only copied from this machine.
@@ -97,7 +97,7 @@ TXT
                   picture: $([[ $pic == "$tmp"/* ]] && echo "the one installed before" || echo "$pic")
                   no Ubuntu logo under the prompt ($GDM_DCONF)
    display scale  the login screen uses your display settings, so it is as big as the lock screen ($MON)
-   user list      skipped with one user: avatar, name and password field at once (GDM starts in the shell mode mbp115-gdm)
+   user list      laid out like the lock screen, password field after a click (GDM starts in the shell mode mbp115-gdm)
 TXT
     [ $boot = no ] && echo "   boot splash    switched off in MacBook Pro Control's settings: unchanged"
     [ $login = no ] && echo "   login screen   switched off in MacBook Pro Control's settings: unchanged"

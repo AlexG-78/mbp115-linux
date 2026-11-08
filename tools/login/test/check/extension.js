@@ -17,8 +17,6 @@ export default class Check extends Extension {
         if (started)
             return;
         started = true;
-        this._clones = 0;   // the fade GNOME uses when a user is picked: a clone of the list in uiGroup
-        Main.uiGroup.connect('child-added', (_group, child) => (this._clones += child instanceof Clutter.Clone));
         (Main.sessionMode.isGreeter ? this.greeter() : this.lock())
             .catch(e => say(false, `exception: ${e}\n${e.stack}`))
             .finally(() => console.log('LOGIN-TEST END'));
@@ -29,18 +27,15 @@ export default class Check extends Extension {
     async greeter() {
         await later(5000);
         const d = Main.screenShield._dialog;
-        const users = d._userList.numItems();
-        say(d._authPrompt.visible === (users === 1), `${users} user(s): password field ${d._authPrompt.visible ? 'shown' : 'not shown'}`);
-        if (users !== 1)
+        const users = [...d._userList._items.values()];
+        say(!d._authPrompt.visible && d._notListedButton.visible, `${users.length} user(s): the user selection comes first`);
+        say(users.every(u => u._userWidget.orientation === Clutter.Orientation.VERTICAL), 'it is laid out like the login screen');
+        if (users.length !== 1)
             return;
-        d._authPrompt.setQuestion('Password');
-        await later(800);
-        say(this._clones === 0, 'no faded copy of the user list over the screen');
         const shot = name => {
             const st = Gio.File.new_for_path(`${GLib.getenv('LOGIN_OUT')}/${name}.png`).replace(null, false, 0, null);
             return new Promise(r => new Shell.Screenshot().screenshot(false, st, (o, res) => (o.screenshot_finish(res), st.close(null), r())));
         };
-        await shot('login');
         const avatarY = root => {   // the first avatar under root
             for (let c = root.get_first_child(); c; c = c.get_next_sibling()) {
                 if (c.has_style_class_name?.('user-icon'))
@@ -51,14 +46,19 @@ export default class Check extends Extension {
             }
             return null;
         };
-        const before = avatarY(d._authPrompt);
+        await shot('list');
+        const list = avatarY(d._userSelectionBox);
+        d._onUserListActivated(users[0]);
+        await later(800);
+        d._authPrompt.setQuestion('Password');
+        await later(800);
+        say(d._authPrompt.visible, 'picking the user shows the password field');
+        const page = avatarY(d._authPrompt);
+        say(Math.abs(list - page) <= 2, `avatar at the same height: list ${list}, password page ${page}`);
+        await shot('login');
         d._authPrompt.cancel();
         await later(1500);
-        say(!d._authPrompt.visible && d._notListedButton.visible, 'Cancel shows the user list');
-        const after = avatarY(d._userSelectionBox);
-        say(Math.abs(before - after) <= 2, `avatar at the same height: password page ${before}, list ${after}`);
-        say([...d._userList._items.values()][0]._userWidget.orientation === Clutter.Orientation.VERTICAL, 'the list is laid out like the login screen');
-        await shot('list');
+        say(!d._authPrompt.visible && d._notListedButton.visible, 'Cancel goes back to the user selection');
     }
 
     async lock() {
