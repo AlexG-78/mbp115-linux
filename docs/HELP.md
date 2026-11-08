@@ -55,6 +55,14 @@ macOS sets the startup graphics back to the Radeon. The menu and the app then of
 | Radeon Off at Startup | needs Intel graphics and the kernel | turn it on in the menu when needed |
 | System Check | checks graphics, sleep, Wi-Fi, sound and camera | |
 
+## Size of the menu bar
+
+Settings window › General › **Menu Bar**: icons in px, text in pt, applied at once. **Reset** goes back to 20 px and 13 pt.
+
+- Tray icons follow, unless you set a size in the tray extension (AppIndicator).
+- App menus follow (Global Menu's own font size is set to 0).
+- The Apple logo keeps the size set in Logo Menu.
+
 ## Reopen windows at login
 
 The dialog for Log Out, Restart and Power Off has a box for reopening your windows at the next login. It keeps its last state. Settings window › General › **Reopen Windows at Login** is the same setting.

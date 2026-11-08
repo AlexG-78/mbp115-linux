@@ -360,6 +360,22 @@ msgstr "Abmelden, Neustart und Ausschalten"
 msgid "Reopen Windows at Login"
 msgstr "Fenster beim Anmelden wieder öffnen"
 
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:109
+msgid "Menu Bar"
+msgstr "Menüleiste"
+
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:111
+msgid "Icon Size (px)"
+msgstr "Symbolgröße (px)"
+
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:111
+msgid "Text Size (pt)"
+msgstr "Schriftgröße (pt)"
+
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:118
+msgid "Reset"
+msgstr "Zurücksetzen"
+
 #: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:108
 #: tools/setup/wizard.js:255
 msgid "Graphics"

@@ -22,6 +22,7 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import * as QuickSettings from 'resource:///org/gnome/shell/ui/quickSettings.js';
 
 import {Ambient, screenSupported} from './lib/ambient.js';
+import {BarSize} from './lib/bar.js';
 import {EjectWatch} from './lib/eject.js';
 import {Reopen} from './lib/reopen.js';
 import {discover, readBattery, readFans, readLight, readRadeon, readSmcTemps} from './lib/hw.js';
@@ -70,6 +71,7 @@ class Indicator extends PanelMenu.Button {
         this._eject = new EjectWatch(name => this._notify(_('Disk Not Ejected Properly'),
             _('Eject “%s” before you remove it. Data still being written may be lost.').format(name)));
         this._reopen = new Reopen();
+        this._bar = new BarSize();
 
         // panel: laptop (badge when a kernel update/restart waits) + chip while the Radeon is on
         const panel = new St.BoxLayout({style_class: 'panel-status-indicators-box'});
@@ -493,10 +495,11 @@ class Indicator extends PanelMenu.Button {
             ? {quiet: _('Quiet'), normal: _('Normal'), cool: _('Cool'), max: _('Maximum Cooling')}[profile] ?? '' : '';
     }
 
-    // ---- panel.conf: automatic brightness
+    // ---- panel.conf: automatic brightness, size of the top bar
     _applyPanelConf() {
         const c = readConf(PANEL_CONF);
         this._ambient.configure({screen: c.auto_screen === '1', kbd: c.auto_kbd === '1', kbdIdle: Number(c.kbd_idle ?? 10)});
+        this._bar.apply(c);
         this._refreshLight();
     }
 
@@ -596,6 +599,7 @@ class Indicator extends PanelMenu.Button {
         this._ambient.destroy();
         this._eject.destroy();
         this._reopen.destroy();
+        this._bar.destroy();
         this._tile?.destroy();
         this._tile = null;
         this._source?.destroy();

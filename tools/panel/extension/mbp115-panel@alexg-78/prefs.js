@@ -8,7 +8,7 @@ import GLib from 'gi://GLib';
 import Gtk from 'gi://Gtk';
 
 import {ExtensionPreferences, gettext as _} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
-import {INPUT_CONF, PANEL_CONF, readConf, writeConf} from './lib/conf.js';
+import {BAR_DEFAULTS, INPUT_CONF, PANEL_CONF, readConf, writeConf} from './lib/conf.js';
 import {BIN, LIBEXEC, STATE_DIR, lastLines, openTerminal, run} from './lib/proc.js';
 import {askReset, changes} from './lib/changes.js';
 
@@ -101,7 +101,23 @@ export default class MacBookProControlPrefs extends ExtensionPreferences {
         confSwitch(light, _('Screen'), null, PANEL_CONF, 'auto_screen', false);
         confSwitch(light, _('Keyboard Backlight'), null, PANEL_CONF, 'auto_kbd', false);
         confSwitch(group(page, _('Log Out, Restart and Power Off')), _('Reopen Windows at Login'), null, PANEL_CONF, 'reopen', true);
+        this._menuBar(page);
         return page;
+    }
+
+    _menuBar(page) {
+        const g = group(page, _('Menu Bar'));
+        const conf = readConf(PANEL_CONF);
+        const rows = [[_('Icon Size (px)'), 'bar_icons', 14, 28], [_('Text Size (pt)'), 'bar_text', 9, 16]].map(([title, key, lower, upper]) => {
+            const row = new Adw.SpinRow({title, adjustment: new Gtk.Adjustment({lower, upper, step_increment: 1, page_increment: 2})});
+            row.value = Number(conf[key]) || BAR_DEFAULTS[key];
+            row.connect('notify::value', () => writeConf(PANEL_CONF, {[key]: row.value}));
+            g.add(row);
+            return [row, key];
+        });
+        const reset = new Adw.ButtonRow({title: _('Reset')});
+        reset.connect('activated', () => rows.forEach(([row, key]) => (row.value = BAR_DEFAULTS[key])));
+        g.add(reset);
     }
 
     _graphics(window) {

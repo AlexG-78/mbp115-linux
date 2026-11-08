@@ -70,6 +70,7 @@ keys() {   # keys <id>: "dconf path|kit value" of a settings change, the value w
     case $1 in
         shell-dark)    echo "$E/user-theme/name|'MacTahoe-Dark'" ;;
         menus-glass)   printf '%s\n' "$BMS/popup/preserve-shell-theme|true" "$BMS/popup/style-popup|2" ;;
+        global-menu)   echo "$E/global-menu/menu-font-size|0" ;;   # 0: the size of the top bar, its own default is 10 pt
         # the dark style tints anyway; brightness 0.6 (default) looked too dark
         menubar-glass) printf '%s\n' "$BMS/panel/blur|true" "$BMS/panel/static-blur|true" \
                            "$BMS/panel/override-background|true" "$BMS/panel/style-panel|2" "$BMS/panel/brightness|1.0" \

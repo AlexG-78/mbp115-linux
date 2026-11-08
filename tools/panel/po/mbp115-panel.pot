@@ -360,6 +360,22 @@ msgstr ""
 msgid "Reopen Windows at Login"
 msgstr ""
 
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:109
+msgid "Menu Bar"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:111
+msgid "Icon Size (px)"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:111
+msgid "Text Size (pt)"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:118
+msgid "Reset"
+msgstr ""
+
 #: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:108
 #: tools/setup/wizard.js:255
 msgid "Graphics"

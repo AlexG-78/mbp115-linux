@@ -5,6 +5,7 @@ import GLib from 'gi://GLib';
 export const CONF_DIR = GLib.build_filenamev([GLib.get_user_config_dir(), 'mbp115']);
 export const INPUT_CONF = GLib.build_filenamev([CONF_DIR, 'input.conf']);
 export const PANEL_CONF = GLib.build_filenamev([CONF_DIR, 'panel.conf']);
+export const BAR_DEFAULTS = {bar_icons: 20, bar_text: 13};   // top bar: icons in px, text in pt
 
 const decoder = new TextDecoder();
 

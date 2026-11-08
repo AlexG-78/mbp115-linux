@@ -133,6 +133,31 @@ export default class TestExtension extends Extension {
         return Main.panel.statusArea[UUID];
     }
 
+    // top bar size: "<icon px> <text pt> <tray key>"
+    async _barSize(ind) {
+        const tray = new Gio.Settings({schema_id: 'org.gnome.shell.extensions.appindicator'});
+        const pt = () => Math.round(Main.panel.get_theme_node().get_font().get_size() / 1024 * 0.75);
+        const expect = async (changes, want) => {
+            ind._setPanelConf(changes);
+            await wait(300);
+            const got = `${ind._icon.get_theme_node().get_length('icon-size')} ${pt()} ${tray.get_int('icon-size')}`;
+            this._check(got === want, `bar size ${JSON.stringify(changes)}: ${got}, expected ${want}`);
+        };
+        await expect({}, '20 13 20');
+        await expect({bar_icons: 24, bar_text: 15}, '24 15 24');
+        await expect({bar_icons: null, bar_text: null}, '20 13 20');
+        tray.set_int('icon-size', 18);   // set by the user in the tray extension
+        await expect({bar_icons: 22}, '22 13 18');
+        tray.reset('icon-size');
+        await expect({bar_icons: null}, '20 13 20');
+        Main.extensionManager.disableExtension(UUID);
+        await wait(300);
+        this._check(pt() !== 13 && tray.get_int('icon-size') === 0, `bar size after disable: ${pt()} pt, tray ${tray.get_int('icon-size')}`);
+        Main.extensionManager.enableExtension(UUID);
+        await wait(1000);
+        return Main.panel.statusArea[UUID];
+    }
+
     async _run() {
         await wait(2000);
         let ind = Main.panel.statusArea[UUID];
@@ -141,6 +166,7 @@ export default class TestExtension extends Extension {
         const snapshot = `${GLib.get_user_state_dir()}/mbp115/reopen.json`;
         const windows = await this._reopenRestore(snapshot);
         ind = await this._reopenDialog(ind, snapshot);
+        ind = await this._barSize(ind);
         windows.forEach(w => w.delete(global.get_current_time()));
         await wait(800);
         ind.menu.open(false);

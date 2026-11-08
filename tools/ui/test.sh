@@ -155,9 +155,10 @@ gsettings reset org.gnome.desktop.interface color-scheme
 rm -f "$T/ext/dhruva@narkagni"; touch "$T/late"
 MBP115_UI_WAIT=5 "$UI" apply dhruva 2>/dev/null; t "clicked late in GNOME's dialog: installed" "$(st dhruva)" "kit/on"
 rm -f "$T/late"; "$UI" revert dhruva
-# --- Global Menu: only its extension, no settings of its own
+# --- Global Menu: its extension, text size taken from the top bar
 "$UI" revert global-menu; t "app menus off: extension disabled" "$(cat "$T/ext/global-menu@unmade.space") $(st global-menu)" "INACTIVE missing/off"
 "$UI" apply global-menu; t "app menus on: enabled again"      "$(st global-menu)" "kit/on"
+t "app menus: top bar's text size"      "$(r $E/global-menu/menu-font-size)" 0
 rm -f "$T/accept" "$T/ext/blur-my-shell@aunetx"
 "$UI" apply dock-glass 2>/dev/null; t "cancelled: apply fails" $? 1
 
