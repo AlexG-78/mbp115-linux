@@ -22,7 +22,9 @@ apt-get install -y --no-install-recommends git build-essential mbpfan >/dev/null
 
 echo "== Build mbpfan 2.4.0 + patch"
 W=$(mktemp -d)
-git -c advice.detachedHead=false clone -q --depth 1 --branch v2.4.0 https://github.com/linux-on-mac/mbpfan.git "$W/mbpfan"
+# v2.4.0, pinned by commit (it is built and run as root)
+git init -q "$W/mbpfan" && git -C "$W/mbpfan" fetch -q --depth 1 https://github.com/linux-on-mac/mbpfan.git a9c324db67470a222b20d8ddaa9b4e1e488e9771 \
+    && git -C "$W/mbpfan" checkout -q FETCH_HEAD
 patch -d "$W/mbpfan" -p1 -s < "$HERE/mbpfan-hwmon-abi.patch"
 make -s -C "$W/mbpfan" > "$W/make.log" 2>&1 || { tail -20 "$W/make.log"; exit 1; }
 install -Dm755 "$W/mbpfan/bin/mbpfan" /usr/local/sbin/mbpfan

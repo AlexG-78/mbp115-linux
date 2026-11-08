@@ -8,8 +8,11 @@
 #   ./setup.sh --status        show which steps are done
 #   ./setup.sh --dry-run       show what would run, change nothing (no password needed)
 #   ./setup.sh --only kernel,touchpad    run only these steps
+#   ./setup.sh --again login   run these steps even if they are done
 #   ./setup.sh --skip igpu,dgpu-off      skip these steps
-#   ./setup.sh --answers FILE  take the answers from FILE (what MacBook Pro Setup writes, ~/.config/mbp115/setup.conf)
+#   ./setup.sh --answers FILE  take the answers from FILE (what MacBook Pro Setup writes, ~/.config/mbp115/setup.conf):
+#                              version=1  steps=a,b  kernel.cleanup=yes|no  keys.mode=keyd|gnome  theme.inter|blur|lamp=yes|no
+#                              login.logo=FILE  login.wallpaper=FILE
 #   ./setup.sh --gui           open MacBook Pro Setup, the app for all of this
 #   ./setup.sh --list          the state of every step, tab separated (for the app; no password)
 #   ./setup.sh --remove STEP   remove what a step installed (where the step can be removed)
@@ -44,13 +47,14 @@ RESUMER=$HOME/.local/share/mbp115/resume-setup.sh
 STEPS=(base touchpad panel keys theme login spotlight mail mbpfan prochot igpu kernel dgpu-off lookfeel check)
 
 ARGV=("$@")
-YES=no DRY=no STATUS=no ONLY="" SKIP="" RESUMED=no LIST=no GUI=no STOP=no REMOVE="" ANSWERS_FILE=""
+YES=no DRY=no STATUS=no ONLY="" AGAIN="" SKIP="" RESUMED=no LIST=no GUI=no STOP=no REMOVE="" ANSWERS_FILE=""
 while [ $# -gt 0 ]; do
     case $1 in
         --yes|-y) YES=yes ;;
         --dry-run) DRY=yes ;;
         --status) STATUS=yes ;;
         --only) ONLY=${2:?}; shift ;;
+        --again) AGAIN=${2:?}; shift ;;
         --skip) SKIP=${2:?}; shift ;;
         --resume) RESUMED=yes ;;       # started by the autostart entry after a reboot/logout
         --answers) ANSWERS_FILE=${2:?}; shift ;;
@@ -62,6 +66,11 @@ while [ $# -gt 0 ]; do
         *) echo "Unknown option: $1 (see --help)"; exit 2 ;;
     esac
     shift
+done
+[ -z "$AGAIN" ] || ONLY=${ONLY:+$ONLY,}$AGAIN
+IFS=, read -ra names <<<"$ONLY,$SKIP"
+for s in "${names[@]}"; do
+    [ -z "$s" ] || { [[ " ${STEPS[*]} " == *" $s "* && $s != *" "* ]]; } || { echo "Unknown step: $s (steps: ${STEPS[*]})"; exit 2; }
 done
 [ "$(id -u)" -ne 0 ] || { echo "Run as your normal user, not with sudo (some steps configure your desktop session)"; exit 1; }
 
@@ -84,7 +93,7 @@ apt_wait() {   # another software installation (unattended-upgrades after boot, 
 ask()  {   # ask "question" default(y|n) -> 0 = yes
     local q=$1 d=${2:-y} a
     [ "$YES" = yes ] && { [ "$d" = y ]; return; }
-    read -r -p "   $q [$([ "$d" = y ] && echo Y/n || echo y/N)] " a
+    read -r -p "   $q [$([ "$d" = y ] && echo Y/n || echo y/N)] " a || return 1   # end of input (Ctrl+D) is not a yes
     a=${a:-$d}; [[ $a =~ ^[YyJj] ]]
 }
 wanted() {  # step selected by --only/--skip?
@@ -95,7 +104,6 @@ wanted() {  # step selected by --only/--skip?
 }
 mark()   { sudo mkdir -p "$STATE" && sudo touch "$STATE/$1"; }
 marked() { [ -e "$STATE/$1" ]; }
-unmark() { sudo rm -f "$STATE/$1"; }
 
 k=$(uname -r)
 newest_generic() { ls /boot/vmlinuz-*-generic 2>/dev/null | sed 's|/boot/vmlinuz-||; s|-generic$||' | sort -V | tail -1; }
@@ -156,7 +164,7 @@ newer_than_shell() {   # file(s) installed after gnome-shell started
     return 1
 }
 # Spotlight Search and the trackpad parts are their own repositories; their steps clone them into tools/ (gitignored)
-SPOT_REPO=https://github.com/AlexG-78/spotlight-search   SPOT_REV=48c94a11961fd78652a5ff14ca3a56930dd312f5
+SPOT_REPO=https://github.com/AlexG-78/spotlight-search   SPOT_REV=03b22cb00928384f403ba67dfdcd18bbdc3f97db
 TOUCH_REPO=https://github.com/AlexG-78/maclike-trackpad  TOUCH_REV=49756c7c4eb0d17bf9cb793109cd8e00a5be36d0
 fetched() { [ -e "$KIT/tools/$1/.git" ] && [ "$(git -C "$KIT/tools/$1" rev-parse HEAD 2>/dev/null)" = "$2" ]; }   # fetched <dir> <rev>
 fetch() {   # fetch <dir> <repo> <rev>: exactly that commit into tools/<dir>, shallow
@@ -164,7 +172,7 @@ fetch() {   # fetch <dir> <repo> <rev>: exactly that commit into tools/<dir>, sh
     fetched "$1" "$3" && return 0
     command -v git >/dev/null || sudo apt-get install -y -qq git >/dev/null || return 1
     { [ -e "$d/.git" ] || git init -q "$d"; } && git -C "$d" fetch -q --depth 1 "$2" "$3" && git -C "$d" checkout -q FETCH_HEAD \
-        || { echo "Cannot fetch $2 at ${3:0:7} (private repository? then: gh auth login && gh auth setup-git)"; return 1; }
+        || { echo "Cannot fetch $2 at ${3:0:7} (no network? private repository? then: gh auth login && gh auth setup-git)"; return 1; }
 }
 
 # ---------------------------------------------------------------------------------------------------
@@ -207,17 +215,28 @@ kernel_state() {
     fi
     [ "$k" = "$krel" ] && echo "done" || echo "pending-reboot (installed $krel, running $k)"
 }
+kernel_phase() {   # same file as mbp115-kernel's phase(), read by MacBook Pro Setup and the menu; uses kernel_run's v, t0, log
+    local est; est=$(awk '$1=="buildmin" {m=$2} END {print m ? m : 75}' "$STATEDIR/kernel-watch" 2>/dev/null)
+    printf 'phase=%s\nversion=%s\nstarted=%s\nchanged=%s\npid=%s\nlog=%s\nestimate=%s\n' "$1" "$v" "$t0" "$(date +%s)" $$ "$log" "${est:-75}" > "$STATEDIR/kernel-build.tmp" \
+        && mv "$STATEDIR/kernel-build.tmp" "$STATEDIR/kernel-build"
+}
 kernel_run() {
     local v; v=$(newest_generic)
     local free; free=$(df -BG --output=avail "$HOME" | tail -1 | tr -dc 0-9)
     [ "${free:-0}" -ge 20 ] || { note "Need ~20 GB free in $HOME for the kernel build, have ${free} GB."; return 1; }
-    [ "$(cat /sys/class/power_supply/ADP1/online 2>/dev/null)" = 1 ] || note "Tip: connect the power adapter - the build takes 1-1.5 h at full load."
+    [ "$(cat /sys/class/power_supply/ADP1/online 2>/dev/null)" != 0 ] || { note "Connect the power adapter: the kernel build takes 1-1.5 h at full load."; return 1; }
     note "Building the kernel for $v. This takes about 1-1.5 hours; the fans will be loud."
-    local out; out=$(mktemp)
+    local out t0 log; out=$(mktemp); t0=$(date +%s); log=${KBUILD_DIR:-$HOME/kernel-build}/build-$v-mbp.log
+    mkdir -p "${log%/*}"; : > "$log"
+    kernel_phase build
     KVER=$v bash "$KIT/ubuntu/build-kernel-mbp115.sh" build 2>&1 | tee "$out"; local rc=${PIPESTATUS[0]}
-    if grep -q 'Nothing to apply' "$out"; then rm -f "$out"; mark "kernel-stock-ok-$v"; note "Stock kernel $v already contains all fixes."; return 0; fi
-    rm -f "$out"; [ "$rc" -eq 0 ] || return 1
-    sudo KVER="$v" bash "$KIT/ubuntu/build-kernel-mbp115.sh" install || return 1
+    if grep -q 'Nothing to apply' "$out"; then rm -f "$out"; kernel_phase stock; mark "kernel-stock-ok-$v"; note "Stock kernel $v already contains all fixes."; return 0; fi
+    rm -f "$out"; [ "$rc" -eq 0 ] || { kernel_phase failed; return 1; }
+    kernel_phase install
+    sudo KVER="$v" bash "$KIT/ubuntu/build-kernel-mbp115.sh" install || { kernel_phase failed; return 1; }
+    kernel_phase "done"
+    sed -i '/^buildmin /d' "$STATEDIR/kernel-watch" 2>/dev/null
+    echo "buildmin $(( ($(date +%s) - t0) / 60 ))" >> "$STATEDIR/kernel-watch"
     local c; c=$(ans kernel.cleanup)
     if [ -n "$c" ]; then [ "$c" = yes ]; else ask "Delete the kernel build tree now (frees ~10-15 GB; the .debs are kept)?" y; fi \
         && bash "$KIT/tools/mbp115-cleanup.sh" --apply
@@ -258,7 +277,7 @@ panel_state() {
     [ -e "$HOME/.local/share/gnome-shell/extensions/mbp115-panel@alexg-78/extension.js" ] || { echo todo; return; }
     outdated "${PANEL_FILES[@]}" && { echo "update (newer top-bar menu in the kit)"; return; }
     gsettings get org.gnome.shell enabled-extensions 2>/dev/null | grep -q "mbp115-panel@alexg-78" || { echo todo; return; }
-    gnome-extensions info mbp115-panel@alexg-78 2>/dev/null | grep -qiE '(State|Zustand): *(ACTIVE|ENABLED|AKTIV)' \
+    LC_ALL=C gnome-extensions info mbp115-panel@alexg-78 2>/dev/null | grep -qE 'State: *(ACTIVE|ENABLED)' \
         || { echo pending-logout; return; }
     newer_than_shell "$HOME/.local/share/gnome-shell/extensions/mbp115-panel@alexg-78/extension.js" \
         && { echo "pending-logout (new version)"; return; }
@@ -266,7 +285,8 @@ panel_state() {
 }
 panel_run() { bash "$KIT/tools/panel/install.sh"; }
 
-keys_state() { bash "$KIT/tools/keys/install.sh" status && echo "done" || echo "todo (optional, asks first)"; }
+stale() { [ -e "$1" ] && echo "update ($2)" || echo "todo (optional, asks first)"; }   # stale <its backup> <why>: installed once, differs now
+keys_state() { bash "$KIT/tools/keys/install.sh" status && echo "done" || stale "$HOME/.config/mbp115/keys.backup" "shortcuts differ from the kit"; }
 keys_run() {   # install.sh shows the shortcuts and asks itself, even with --yes; 3 = declined
     bash "$KIT/tools/keys/install.sh"; local rc=$?
     [ $rc -eq 3 ] && { note "keys: not changed"; return 0; }
@@ -274,7 +294,10 @@ keys_run() {   # install.sh shows the shortcuts and asks itself, even with --yes
 }
 
 spotlight_state() {
-    fetched spotlight "$SPOT_REV" && bash "$KIT/tools/spotlight/install.sh" status && { echo "done"; return; }
+    if fetched spotlight "$SPOT_REV" && bash "$KIT/tools/spotlight/install.sh" status; then
+        gnome-extensions info mbp115-spotlight@alexg-78 >/dev/null 2>&1 && echo "done" || echo pending-logout   # the shell knows it after a login
+        return
+    fi
     [ -e "$HOME/.local/share/gnome-shell/extensions/mbp115-spotlight@alexg-78" ] && echo "update (spotlight-search ${SPOT_REV:0:7})" \
         || echo "todo (optional, asks first)"
 }
@@ -285,14 +308,14 @@ spotlight_run() {   # same contract as keys: the installer lists everything and 
     return $rc
 }
 
-theme_state() { bash "$KIT/tools/theme/install.sh" status && echo "done" || echo "todo (optional, asks first)"; }
+theme_state() { bash "$KIT/tools/theme/install.sh" status && echo "done" || stale "$HOME/.config/mbp115/theme.backup" "look differs from the kit"; }
 theme_run() {   # same contract as keys: the installer lists everything and asks itself; 3 = declined
     bash "$KIT/tools/theme/install.sh"; local rc=$?
     [ $rc -eq 3 ] && { note "theme: not changed"; return 0; }
     return $rc
 }
 
-login_state() { bash "$KIT/tools/login/install.sh" status && echo "done" || echo "todo (optional, asks first)"; }
+login_state() { bash "$KIT/tools/login/install.sh" status && echo "done" || stale /var/lib/mbp115/login/alternatives "login screen differs from the kit"; }
 login_run() {   # same contract as keys: the installer lists everything and asks itself; 3 = declined
     local a=()
     [ -z "$(ans login.logo)" ] || a+=(--logo "$(ans login.logo)")
@@ -305,7 +328,7 @@ login_run() {   # same contract as keys: the installer lists everything and asks
 mail_state() {
     bash "$KIT/tools/mail/install.sh" status; case $? in
         0) echo "done" ;;
-        4) echo "n/a (no Thunderbird profile)" ;;
+        4) echo "n/a (start Thunderbird once first)" ;;
         *) [ -e "$HOME/.config/mbp115/mail.backup.json" ] && echo "update (Mail look)" || echo "todo (optional, asks first)" ;;
     esac
 }
@@ -321,13 +344,15 @@ igpu_state() {
         outdated "${IGPU_FILES[@]}" && echo "update (newer GPU tools in the kit)" || echo "done"
         return
     fi
-    marked igpu-requested && echo pending-reboot || echo "todo (optional)"
+    [ -e /run/mbp115-igpu-requested ] && echo pending-reboot || echo "todo (optional)"   # /run: a later Radeon boot (macOS resets the choice) is todo again
 }
 igpu_run() {
     sudo bash "$KIT/tools/igpu/install.sh" || return 1
     [ "$(boot_gpu)" = intel ] && return 0          # update only: firmware already boots on Intel
+    # back on the Radeon on purpose (the black-screen rescue records that): an automatic resume leaves the firmware alone
+    if [ "$RESUMED" = yes ] && [ -n "$ANSWERS" ] && [ "$(cat /etc/mbp115/boot-gpu 2>/dev/null)" = radeon ]; then note "Radeon chosen: firmware left alone."; return 0; fi
     sudo /usr/local/sbin/mbp115-gpu igpu || return 1
-    mark igpu-requested
+    sudo touch /run/mbp115-igpu-requested
 }
 
 dgpu_off_state() {
@@ -359,7 +384,7 @@ state_of() { local f=${1//-/_}_state; "$f" 2>/dev/null; }
 describe() {
     case $1 in
         base) echo "boot parameters, Wi-Fi/USB/sleep fixes, camera, sleep guard, kernel update watcher" ;;
-        kernel) echo "patched kernel (amdgpu suspend, cursor, fast resume, Radeon power-up, charge limit)" ;;
+        kernel) echo "patched kernel (amdgpu suspend, cursor, fast resume, Radeon power-up, charge limit, battery percent)" ;;
         mbpfan) echo "fan control for the Linux >= 7.3 applesmc interface" ;;
         prochot) echo "stop the SMC from pinning the CPU to 800 MHz" ;;
         touchpad) echo "macOS-like pointer curve, scroll factor, 3-finger drag" ;;
@@ -394,7 +419,7 @@ load_answers() {   # key=value lines, read without sourcing; unknown keys warn, 
     local f=$1 line k v s n=0 bad=0
     [ -r "$f" ] || { echo "Answers file not readable: $f"; exit 2; }
     while IFS= read -r line || [ -n "$line" ]; do
-        n=$((n+1)); line=${line%%#*}; [[ $line =~ ^[[:space:]]*$ ]] && continue
+        n=$((n+1)); [[ $line =~ ^[[:space:]]*(#.*)?$ ]] && continue   # only whole lines are comments: a picture's path may hold a #
         [[ $line =~ ^[[:space:]]*([a-z.]+)[[:space:]]*=[[:space:]]*(.*[^[:space:]])?[[:space:]]*$ ]] \
             || { echo "$f:$n: not key=value: $line"; bad=1; continue; }
         k=${BASH_REMATCH[1]} v=${BASH_REMATCH[2]}
@@ -404,13 +429,13 @@ load_answers() {   # key=value lines, read without sourcing; unknown keys warn, 
             kernel.cleanup|theme.inter|theme.lamp|theme.blur|lookfeel.monitors)
                 [[ $v =~ ^(yes|no)$ ]] || { echo "$f:$n: $k must be yes or no"; bad=1; } ;;
             keys.mode) [[ $v =~ ^(keyd|gnome)$ ]] || { echo "$f:$n: keys.mode must be keyd or gnome"; bad=1; } ;;
-            login.logo|login.wallpaper) [ -z "$v" ] || [ -r "$v" ] || { echo "$f:$n: $k: file not found: $v"; bad=1; } ;;
+            login.logo|login.wallpaper) [ -z "$v" ] || [ -r "$v" ] || { echo "$f:$n: $k: file not found, ignored: $v"; continue; } ;;
             *) echo "$f:$n: unknown key $k (ignored)"; continue ;;
         esac
         ANS[$k]=$v
     done < "$f"
     [ "${ANS[version]:-}" = 1 ] || { echo "$f: version=1 is missing"; bad=1; }
-    [ $bad -eq 0 ] || exit 2
+    [ $bad -eq 0 ] || { [ "$DRY" = yes ] || run_status pid=$$ started="$(date +%s)" phase=failed; exit 2; }   # the app waits for that file
     ANSWERS=$(readlink -f "$f"); export MBP115_ANSWERS=$ANSWERS   # the steps' installers read their answers too
     # the steps the user chose; --only on the command line wins; an empty list means none
     [ -n "$ONLY" ] || { [ -v 'ANS[steps]' ] && ONLY=${ANS[steps]:-none}; }
@@ -436,7 +461,7 @@ meta() {   # meta <step> -> part sudo after minutes needs (part 1 = needs you, 2
     case $1 in
         base) echo "1 yes reboot 5 -" ;;           touchpad|panel|keys) echo "1 yes logout 1 -" ;;
         theme) echo "1 yes - 5 -" ;;               login) echo "1 yes reboot 2 -" ;;
-        spotlight) echo "1 yes - 1 -" ;;           mail) echo "1 no - 1 -" ;;
+        spotlight) echo "1 yes logout 1 -" ;;           mail) echo "1 no - 1 -" ;;
         mbpfan) echo "2 yes - 2 -" ;;              prochot) echo "2 yes - 1 -" ;;
         igpu) echo "2 yes reboot 1 -" ;;           kernel) echo "2 yes reboot 75 base" ;;
         dgpu-off) echo "3 yes - 1 igpu,kernel" ;;  lookfeel) echo "3 yes - 3 -" ;;
@@ -472,7 +497,11 @@ remove_step() {   # 0 removed, 3 not possible from here, 2 unknown
         dgpu-off) sudo /usr/local/sbin/mbp115-gpu auto-off off ;;
         igpu) echo "To start on the Radeon again: MacBook Pro Control > Settings > Graphics > Startup GPU (or: sudo mbp115-gpu dgpu, then restart)."
               return 3 ;;
-        base|kernel|mbpfan|prochot|lookfeel|check) echo "$1 cannot be removed from setup.sh; see the README, section Uninstall."; return 3 ;;
+        base) sudo bash "$KIT/upgrade/3-setup-2610.sh" remove ;;
+        kernel) sudo bash "$KIT/ubuntu/build-kernel-mbp115.sh" remove ;;
+        mbpfan) sudo bash "$KIT/tools/mbpfan-hwmon/install.sh" remove ;;
+        prochot) sudo bash "$KIT/tools/prochot/install.sh" remove ;;
+        lookfeel|check) echo "$1 cannot be removed from setup.sh; see the README, section Uninstall."; return 3 ;;
         *) echo "Unknown step: $1 (steps: ${STEPS[*]})"; return 2 ;;
     esac
 }
@@ -497,17 +526,21 @@ install_launcher() {   # MacBook Pro Setup in the app grid (for this user), once
 # ---------------------------------------------------------------------------------------------------
 install_resume() {   # re-open setup.sh in a terminal after the next login
     mkdir -p "${RESUMER%/*}" "${AUTOSTART%/*}"
-    local resans=""; [ -z "$ANSWERS" ] || resans=" --answers '$ANSWERS'"   # the app's answers, so nothing is asked twice
+    local kit resans="" cmd msg
+    printf -v kit %q "$KIT"
+    [ -z "$ANSWERS" ] || printf -v resans ' --answers %q' "$ANSWERS"   # the app's answers, so nothing is asked twice
+    printf -v cmd %q "$kit/setup.sh --resume$resans; echo; read -r -p 'Press Enter to close' _"
+    printf -v msg %q "Open a terminal and run: $KIT/setup.sh"
     cat > "$RESUMER" <<EOF
 #!/bin/bash
 # written by setup.sh: continue the MacBook setup after a reboot/logout, in MacBook Pro Setup when it can open
-'$KIT/setup.sh' --gui --resume 2>/dev/null && exit 0
-cmd="'$KIT/setup.sh' --resume$resans; echo; read -r -p 'Press Enter to close' _"
+$kit/setup.sh --gui --resume 2>/dev/null && exit 0
+cmd=$cmd
 for t in ptyxis gnome-terminal kgx xterm; do
     command -v "\$t" >/dev/null || continue
     case \$t in xterm) exec xterm -e bash -c "\$cmd" ;; *) exec "\$t" -- bash -c "\$cmd" ;; esac
 done
-notify-send "MacBook setup" "Open a terminal and run: $KIT/setup.sh"
+notify-send "MacBook setup" $msg
 EOF
     chmod 755 "$RESUMER"
     cat > "$AUTOSTART" <<EOF
@@ -542,15 +575,18 @@ if [ "$GUI" = yes ]; then
 fi
 [ -z "$ANSWERS_FILE" ] || load_answers "$ANSWERS_FILE"
 if [ -n "$REMOVE" ]; then
+    [ "$DRY" != yes ] || { echo "Dry run: $REMOVE not removed."; exit 0; }
+    exec 9>"${XDG_RUNTIME_DIR:-/tmp}/mbp115-setup.lock"
+    flock -n 9 || { echo "setup.sh is already running (in another terminal or in MacBook Pro Setup)."; exit 5; }
     remove_step "$REMOVE"; rc=$?
     [ $rc -ne 0 ] || { unchoose "$REMOVE"; echo "$c_ok $REMOVE removed."; }
     exit $rc
 fi
 
 # a real run: the Mac does not fall asleep meanwhile (logind inhibitor), and only one run at a time
-if [ "$DRY" != yes ] && [ -z "${MBP115_INHIBITED:-}" ] && systemd-inhibit --what=sleep:idle --mode=block true 2>/dev/null; then
+if [ "$DRY" != yes ] && [ -z "${MBP115_INHIBITED:-}" ] && systemd-inhibit --what=sleep:idle:handle-lid-switch --mode=block true 2>/dev/null; then
     export MBP115_INHIBITED=1
-    exec systemd-inhibit --what=sleep:idle --who="MacBook Pro Setup" --why="Setting up the MacBook (setup.sh)" --mode=block \
+    exec systemd-inhibit --what=sleep:idle:handle-lid-switch --who="MacBook Pro Setup" --why="Setting up the MacBook (setup.sh)" --mode=block \
         "$KIT/setup.sh" "${ARGV[@]}"
 fi
 if [ "$DRY" != yes ]; then
@@ -593,6 +629,19 @@ run_status waiting=
 
 print_status
 
+# a terminal run: the questions of the steps that run alone come now, so that the kernel build really runs on its own
+declare -A DECIDED=()
+if [ -z "$ANSWERS" ] && [ "$YES" != yes ]; then
+    for s in mbpfan prochot igpu kernel; do
+        wanted "$s" || continue
+        st=$(state_of "$s"); case $st in todo*|update*) ;; *) continue ;; esac
+        if ask "$(describe "$s"): $([[ $st == update* ]] && echo update || echo set up)?" y; then DECIDED[$s]=yes; else DECIDED[$s]=no; fi
+    done
+    if [ "${DECIDED[kernel]:-}" = yes ]; then
+        if ask "Delete the kernel build tree afterwards (frees ~10-15 GB; the .debs are kept)?" y; then ANS[kernel.cleanup]=yes; else ANS[kernel.cleanup]=no; fi
+    fi
+fi
+
 need_reboot=no need_logout=no stopped=no failed=() ok=() skipped=()
 for s in "${STEPS[@]}"; do
     if [ -e "$STOPF" ]; then rm -f "$STOPF"; stopped=yes; break; fi   # setup.sh --stop (the app's "Stop ...")
@@ -600,7 +649,8 @@ for s in "${STEPS[@]}"; do
     [ "$s" = check ] && continue
     st=$(state_of "$s")
     case $st in
-        done*|n/a*) continue ;;
+        n/a*) continue ;;
+        done*) [[ ",$AGAIN," == *",$s,"* ]] || continue ;;
         pending-reboot*) need_reboot=yes; continue ;;
         pending-logout*) need_logout=yes; continue ;;
     esac
@@ -611,7 +661,8 @@ for s in "${STEPS[@]}"; do
     # every change to the system is confirmed first; keys/theme/login/spotlight/mail list their changes and ask themselves;
     # with --answers the user chose the steps in the app already
     case $s in keys|theme|login|spotlight|mail) ;;
-        *) [ -n "$ANSWERS" ] || ask "$([[ $st == update* ]] && echo Update || echo Do) this step?" "$([ "$s" = lookfeel ] && echo n || echo y)" \
+        *) [ -n "$ANSWERS" ] || [ "${DECIDED[$s]:-}" = yes ] || { [ -z "${DECIDED[$s]:-}" ] \
+               && ask "$([[ $st == update* ]] && echo Update || echo Do) this step?" "$([ "$s" = lookfeel ] && echo n || echo y)"; } \
                || { note "skipped"; skipped+=("$s"); run_status skipped="${skipped[*]}"; continue; } ;;
     esac
     f=${s//-/_}_run

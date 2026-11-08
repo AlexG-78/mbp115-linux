@@ -1,6 +1,8 @@
 #!/bin/bash
 # Step 3 - on Ubuntu 26.10: set up all settings and the camera.
 #   sudo bash upgrade/3-setup-2610.sh
+#   sudo bash upgrade/3-setup-2610.sh remove   take it back (the build tools stay; the kernel parameters too: without them a
+#                                              stock kernel on the Radeon can black out the screen: upgrade/grub-params.sh remove)
 # Does:
 #   - GRUB: intel_iommu=off amdgpu.ip_block_mask=0x7f mem_sleep_default=deep (+ NVMe APST off with an NVMe SSD),
 #     in /etc/default/grub, the one file OpenCore's OpenLinuxBoot also reads (upgrade/grub-params.sh)
@@ -12,6 +14,18 @@
 set -euo pipefail
 KIT=$(cd "$(dirname "$0")/.." && pwd)
 [ "$(id -u)" -eq 0 ] || { echo "Run with sudo"; exit 1; }
+if [ "${1:-}" = remove ]; then
+    rm -f /etc/NetworkManager/conf.d/99-mbp115.conf /etc/udev/rules.d/90-mbp115-wakeup.rules /usr/lib/systemd/system-sleep/50-mbp115 \
+          /usr/local/bin/mbp115-check /etc/default/grub.d/mbp115-default.cfg
+    grub-editenv /boot/grub/grubenv unset saved_entry 2>/dev/null || true
+    udevadm control --reload
+    bash "$KIT/upgrade/facetimehd.sh" remove
+    bash "$KIT/guard/install.sh" remove
+    bash "$KIT/tools/kernel/install.sh" remove
+    update-grub 2>&1 | tail -1
+    echo "Removed. Takes full effect after a restart. The kernel parameters stay; to remove them too: sudo bash $KIT/upgrade/grub-params.sh remove"
+    exit 0
+fi
 # shellcheck disable=SC1091
 . /etc/os-release
 [ "$VERSION_ID" = 26.10 ] || { echo "Expected Ubuntu 26.10, found: $VERSION_ID"; exit 1; }

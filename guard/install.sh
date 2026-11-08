@@ -55,7 +55,7 @@ case ${1:-install} in
     /usr/local/sbin/mbp115-sleep-guard --status
     ;;
   remove)
-    hid=$([ -e /etc/modprobe.d/mbp115-hid-apple.conf ] && echo yes)
+    hid=$([ -e $ISO ] && echo yes || true)
     systemctl disable mbp115-sleep-guard.service 2>/dev/null || true
     systemctl disable --now mbp115-fixcheck.timer 2>/dev/null || true
     rm -f /usr/local/sbin/mbp115-sleep-guard /etc/systemd/system/mbp115-sleep-guard.service \

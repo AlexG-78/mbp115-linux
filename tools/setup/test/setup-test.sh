@@ -62,8 +62,26 @@ reset; echo "pending-reboot" > "$T/after-base"
 t "reboot: phase" "$(st phase)" reboot
 t "reboot: no reboot by itself" "$(grep -c reboot "$T/sudo" 2>/dev/null || echo 0)" 0
 t "reboot: resume opens the app first" "$(grep -c -- '--gui --resume' "$HOME/.local/share/mbp115/resume-setup.sh")" 1
-t "reboot: resume keeps the answers" "$(grep -c -- "--answers '$CONF'" "$HOME/.local/share/mbp115/resume-setup.sh")" 1
+t "reboot: resume keeps the answers" "$(grep -c -- '--answers' "$HOME/.local/share/mbp115/resume-setup.sh")" 1
+bash -n "$HOME/.local/share/mbp115/resume-setup.sh"; t "reboot: resume script is valid" $? 0
 t "reboot: check waits for the reboot" "$(ran)" "base theme kernel"
+
+# --again: a done step runs only when asked for by name
+reset; answers 'version=1' 'steps=login'; echo done > "$T/state-login"
+"$S" --answers "$CONF" --only login </dev/null >/dev/null 2>&1; t "again: --only skips a done step" "$(ran)" ""
+reset; echo done > "$T/state-login"; "$S" --answers "$CONF" --only login --again login </dev/null >/dev/null 2>&1; t "again: --again runs it" "$(ran)" login
+reset; echo done > "$T/state-login"; "$S" --only mail --again login </dev/null >/dev/null 2>&1; t "again: adds to --only" "$(ran)" "login mail"
+"$S" --only nonsense </dev/null >/dev/null 2>&1; t "only: unknown step stops" $? 2
+
+# pictures: a # in the path, a picture that is gone
+reset; mkdir -p "$T/pics"; : > "$T/pics/Foto #1.png"; answers 'version=1' 'steps=mail' "login.wallpaper=$T/pics/Foto #1.png"
+"$S" --answers "$CONF" </dev/null >/dev/null 2>&1; t "answers: a # in a path is kept" "$?$(ran)" 0mail
+reset; answers 'version=1' 'steps=mail' "login.wallpaper=$T/pics/gone.png"; "$S" --answers "$CONF" </dev/null >/dev/null 2>&1
+t "answers: a missing picture does not stop the run" "$?$(ran)" 0mail
+
+# end of input is not a yes: no reboot
+reset; rm -f "$CONF"; echo pending-reboot > "$T/state-base"; "$S" --only base </dev/null >/dev/null 2>&1; t "ask: no reboot at end of input" "$(cat "$T/sudo" 2>/dev/null | grep -c reboot)" 0
+answers 'version=1' 'steps=base,theme,kernel,check' 'kernel.cleanup=no'
 
 # failures: a failed theme is listed and the rest goes on; a failed base stops everything
 reset; touch "$T/fail-theme"; "$S" --answers "$CONF" </dev/null >/dev/null 2>&1; rc=$?
@@ -90,7 +108,7 @@ exec 8>&-
 
 # --remove
 "$S" --remove igpu >/dev/null 2>&1; t "remove: igpu only through the settings" $? 3
-"$S" --remove kernel >/dev/null 2>&1; t "remove: kernel only by hand" $? 3
+"$S" --remove check >/dev/null 2>&1; t "remove: check has nothing to remove" $? 3
 "$S" --remove nonsense >/dev/null 2>&1; t "remove: unknown step" $? 2
 answers 'version=1' 'steps=base,mail,check'
 TEST_REMOVE_OK=1 "$S" --remove mail >/dev/null 2>&1; t "remove: ok" $? 0

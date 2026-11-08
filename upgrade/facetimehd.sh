@@ -2,6 +2,7 @@
 # FaceTime HD camera: facetimehd via DKMS from a pinned commit plus the kit patch, firmware with calibration files.
 #   sudo bash upgrade/facetimehd.sh     build and install (also replaces an older kit version of the driver)
 #   bash upgrade/facetimehd.sh status   exit 0 when this version is built for the running kernel
+#   sudo bash upgrade/facetimehd.sh remove
 # The patch makes the driver list fixed frame sizes, so Chromium-based browsers and apps find the camera.
 set -euo pipefail
 KIT=$(cd "$(dirname "$0")/.." && pwd)
@@ -10,6 +11,15 @@ if [ "${1:-}" = status ]; then
     [[ $(dkms status -m facetimehd -v "$V" -k "$(uname -r)" 2>/dev/null) == *installed* ]]; exit   # no grep -q: pipefail
 fi
 [ "$(id -u)" -eq 0 ] || { echo "Run with sudo"; exit 1; }
+if [ "${1:-}" = remove ]; then
+    modprobe -r facetimehd 2>/dev/null || true
+    for o in $(dkms status -m facetimehd 2>/dev/null | sed -n 's|^facetimehd/\([^,]*\),.*|\1|p' | sort -u); do
+        dkms remove -m facetimehd -v "$o" --all >/dev/null; rm -rf "/usr/src/facetimehd-$o"
+    done
+    rm -rf /lib/firmware/facetimehd
+    rm -f /etc/modules-load.d/facetimehd.conf /etc/modprobe.d/facetimehd-blacklist.conf
+    exit 0
+fi
 
 for old in facetimehd-dkms facetimehd; do
     dpkg-query -W -f='${Status}' "$old" 2>/dev/null | grep -q 'ok installed' && apt-get purge -y "$old"
@@ -36,5 +46,5 @@ echo facetimehd > /etc/modules-load.d/facetimehd.conf
 echo 'blacklist bdc_pci' > /etc/modprobe.d/facetimehd-blacklist.conf
 ls /lib/firmware/facetimehd/
 # load the new build now; a camera in use keeps the old one until the next suspend or restart
-if [ ! -d /sys/module/facetimehd ] || modprobe -r facetimehd 2>/dev/null; then modprobe facetimehd
+if [ ! -d /sys/module/facetimehd ] || modprobe -r facetimehd 2>/dev/null; then modprobe facetimehd || echo "WARNING: facetimehd not loaded"
 else echo "   camera in use: the new driver loads after the next suspend or restart"; fi

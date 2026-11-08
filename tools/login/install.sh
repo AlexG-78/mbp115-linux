@@ -63,7 +63,8 @@ desktop_picture() {
     local k=picture-uri u
     [ "$(gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null)" = "'prefer-dark'" ] && k=picture-uri-dark
     u=$(gsettings get org.gnome.desktop.background $k 2>/dev/null | tr -d "'"); u=${u#file://}
-    printf '%b' "${u//%/\\x}"
+    u=$(printf '%b' "${u//%/\\x}")
+    case ${u,,} in *.jpg|*.jpeg|*.png|*.webp) echo "$u" ;; esac   # not a slideshow's .xml
 }
 old_picture() {   # the picture inside the installed login theme, extracted to $tmp
     local r; r=$(gresource list "$GDM_RES" 2>/dev/null | grep -m1 "^$PIC\.") || return 0
@@ -77,10 +78,10 @@ case $cmd in
     for f in "$LOGO" "$PICTURE"; do [ -z "$f" ] || [ -s "$f" ] || { echo "Not found: $f"; exit 1; }; done
     tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
     logo=$(first "$LOGO" "$THEME_DIR/watermark.png" /usr/share/plymouth/themes/mac/boot.png "$KIT/logo.png")
-    pic=$(first "$PICTURE" "$(old_picture)" "$(desktop_picture)")
+    pic=$(first "$PICTURE" "$(old_picture)" "$(desktop_picture)" /usr/share/backgrounds/warty-final-ubuntu.png)
     [ $boot = no ] || [[ ${logo,,} == *.png ]] || { echo "The boot logo must be a PNG (Plymouth reads nothing else): $logo"; exit 1; }
     if [ $login = yes ]; then
-        case ${pic,,} in *.jpg|*.jpeg|*.png) ;;
+        case ${pic,,} in *.jpg|*.jpeg|*.png|*.webp) ;;
             *) echo "No JPEG or PNG picture for the login screen ('$pic'). Pass one: --wallpaper FILE"; exit 1 ;; esac
         base=$(gdm_base); [ -n "$base" ] || { echo "No GNOME Shell theme to build the login screen from."; exit 1; }
     fi
@@ -122,6 +123,10 @@ TXT
     fi
     if [ $login = yes ]; then
         ext=${pic##*.}; ext=${ext,,}; r=$tmp/res
+        if [ "$ext" = webp ]; then   # some of Ubuntu's own wallpapers; GNOME Shell's CSS loader wants a JPEG or PNG
+            gjs -c "imports.gi.GdkPixbuf.Pixbuf.new_from_file(ARGV[0]).savev(ARGV[1], 'jpeg', ['quality'], ['95'])" "$pic" "$tmp/pic.jpg" || exit 1
+            pic=$tmp/pic.jpg ext=jpg
+        fi
         {   echo '<gresources><gresource prefix="/">'
             for f in $(gresource list "$base"); do
                 mkdir -p "$r${f%/*}" && gresource extract "$base" "$f" > "$r$f" && echo "<file>${f#/}</file>"

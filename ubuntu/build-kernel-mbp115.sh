@@ -44,7 +44,11 @@ apply_patches() {
     fi
     touch "$m"
     for p in "$PATCHDIR"/*.patch; do
-        n=$(basename "$p")
+        n=$(basename "$p"); sum=$(sha256sum "$p" | cut -d' ' -f1)
+        if grep -q "^sum $n " "$m" && ! grep -qx "sum $n $sum" "$m"; then
+            echo "    $n changed since it was applied here - start fresh: rm -rf '$SRCDIR' '$OBJDIR'"; exit 1
+        fi
+        grep -q "^sum $n " "$m" || echo "sum $n $sum" >> "$m"
         if grep -qE "^(applied|upstream) $n\$" "$m"; then
             echo "    $n: done in an earlier run"
         elif patch -p1 -R --dry-run -s -f < "$p" >/dev/null 2>&1; then
@@ -77,7 +81,9 @@ prepare() {
         awk '/^Checksums-Sha256:/{on=1; next} /^[A-Z]/{on=0} on && NF==3 {print $1, $3}' "$dsc" |
         while read -r sum file; do
             [ -s "$file" ] || { echo "downloading $file"; curl -sfO "$ARCHIVE/$src/$file"; }
-            echo "$sum  $file" | sha256sum -c --quiet || { echo "checksum FAILED: $file"; exit 1; }
+            echo "$sum  $file" | sha256sum -c --quiet 2>/dev/null || {   # a dropped connection leaves part of the file
+                echo "downloading $file again"; rm -f "$file"; curl -sfO "$ARCHIVE/$src/$file"
+                echo "$sum  $file" | sha256sum -c --quiet || { echo "checksum FAILED: $file"; exit 1; }; }
         done
         echo "=== Unpacking to $SRCDIR"
         dpkg-source --no-check -x "$dsc" "$SRCDIR" >/dev/null
@@ -132,8 +138,8 @@ build() {
 install_kernel() {
     [ "$(id -u)" -eq 0 ] || { echo "Run with sudo"; exit 1; }
     local img hdr
-    img=$(ls -t "$WORK"/linux-image-"$KREL"_*.deb 2>/dev/null | head -1)
-    hdr=$(ls -t "$WORK"/linux-headers-"$KREL"_*.deb 2>/dev/null | head -1)
+    img=$(ls -t "$WORK"/linux-image-"$KREL"_*.deb 2>/dev/null | head -1 || true)
+    hdr=$(ls -t "$WORK"/linux-headers-"$KREL"_*.deb 2>/dev/null | head -1 || true)
     [ -n "$img" ] && [ -n "$hdr" ] || { echo "No packages for $KREL in $WORK; run build first"; exit 1; }
     # Only image + headers: never install the linux-libc-dev package the build also produces
     echo "=== Installing $(basename "$img") + $(basename "$hdr")"
