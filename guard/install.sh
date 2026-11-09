@@ -6,7 +6,7 @@
 # Installs:
 #   /usr/local/sbin/mbp115-sleep-guard     s2idle fallback when amdgpu runs without the fix (udev + systemd)
 #   /etc/kernel/postinst.d/zz-mbp115-kernel-check   reports after every kernel update whether it has the fix
-#   /usr/lib/systemd/system-sleep/62-mbp115-lid    sleep with the lid open: no instant wake-up, keys wake it
+#   /usr/lib/systemd/system-sleep/62-mbp115-lid    sleep with the lid open: no instant wake-up, keys and the lid wake it
 #   /usr/lib/systemd/system-sleep/63-mbp115-sdcard SD card reader back after sleep (USB controller reset on wake)
 #   /etc/sysctl.d/60-mbp115-power.conf     NMI watchdog off (saves 0.5-1.6 W idle)
 #   /usr/local/sbin/mbp115-set-default     pins the GRUB default to one kernel

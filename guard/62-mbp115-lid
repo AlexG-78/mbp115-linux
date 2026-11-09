@@ -1,17 +1,28 @@
 #!/bin/sh
 # MacBookPro11,5: sleep with the lid open (idle suspend, systemctl suspend).
-# Measured 2026-11-03: with the lid open, the lid wake source LID0 (GPE 0x23) wakes the Mac ~3 s after it fell
-#   asleep, and GNOME puts it back to sleep after the idle time: a loop. With LID0 off it stays asleep, and with
-#   the USB controller XHC1 on, a key press or a trackpad click wakes it (5-7 s); it did not wake on its own.
+# With the lid open and an old wake reason still in the EC (LW*, bytes 0x6c-0x6f), the lid wake source LID0 (GPE 0x23)
+#   woke the Mac ~3 s after it fell asleep. The firmware's _WAK clears those bytes only when the OS is not Darwin
+#   (acpi_osi=Darwin), so they are cleared here; LID0 stays on and opening the lid wakes the Mac, also when the lid was
+#   closed during the sleep (measured 2026-11-09). If they cannot be cleared, LID0 goes off for this sleep (no loop).
+# With the USB controller XHC1 on, a key press or a trackpad click wakes it (5-7 s); it did not wake on its own.
 # Lid closed: nothing changes (opening the lid wakes it; XHC1 stays off because of spurious wake-ups).
 # Bluetooth hangs off XHC1 as well; its devices must not wake the Mac.
 M=/run/mbp115-lid-open
 XHC=/sys/bus/pci/devices/0000:00:14.0/power/wakeup
 BT=$(readlink -f /sys/class/bluetooth/hci0/device/.. 2>/dev/null)/power/wakeup
+EC=/sys/kernel/debug/ec/ec0/io
+clear_wake_reasons() {
+    modprobe ec_sys write_support=1 2>/dev/null || return 1
+    printf '\0\0\0\0' | dd of=$EC bs=1 seek=108 count=4 conv=notrunc status=none 2>/dev/null
+    r=$(dd if=$EC bs=1 skip=108 count=4 status=none 2>/dev/null | od -An -tx1 | tr -d ' \n')
+    rmmod ec_sys 2>/dev/null
+    [ "$r" = 00000000 ]
+}
 [ "$2" = hibernate ] && exit 0
 case "$1" in
   pre)  grep -qs open /proc/acpi/button/lid/LID0/state || exit 0
-        lid=$(grep -c '^LID0.*\*enabled' /proc/acpi/wakeup)
+        lid=0
+        clear_wake_reasons || lid=$(grep -c '^LID0.*\*enabled' /proc/acpi/wakeup)
         echo "$lid $(cat $XHC) $(cat "$BT" 2>/dev/null)" > $M
         [ "$lid" = 1 ] && echo LID0 > /proc/acpi/wakeup
         [ -e "$BT" ] && echo disabled > "$BT"
