@@ -6,6 +6,7 @@ Update with `./setup.sh`; the top-bar menu needs one log-out.
 
 - `base`: a Mac that fell asleep with the lid open wakes when the lid opens, also when the lid was closed during the sleep (before, only a key press woke it). The sleep hook clears the old wake reasons in the embedded controller, which caused the wake-up after 3 s.
 - `mail`: the Thunderbird snap keeps its temporary files in its own folder instead of `Downloads/thunderbird.tmp`.
+- `mail`: one look for every window, popup and settings page of Thunderbird (reminders, Edit Contact, New Contact, calendar, settings, accounts, add-ons): capsule buttons and pop-up buttons, rounded fields, lists and groups as cards, tabs as a segmented control, light and dark. `tools/mail/test/survey.sh` opens all of them and measures the look.
 - `keys`: ⌘⌫ sends the Delete key in every app: Files moves the selection to the Trash, like the Finder. In text it deletes one character to the right now; ⌥⌫ still deletes a word. Plain ⌫ stays as it is.
 - Reopen windows: the windows now also come back when the extension finishes loading after the startup animation (before, they then stayed closed). They are also saved at every lock and before sleep, so a session lost there comes back at the next login.
 - `base`: GRUB's menu shows for 3 s when Ubuntu hides it. The ways back from a black screen or a bad kernel start there. A setting of your own stays.
