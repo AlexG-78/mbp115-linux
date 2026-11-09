@@ -78,7 +78,7 @@ First the steps that need you (questions, GNOME's extension dialogs, about 15 mi
 
 | Step | Content | Then |
 |---|---|---|
-| `base` | boot parameters, Wi-Fi/USB/sleep fixes, camera, ISO keyboard, NMI watchdog off (saves battery), sleep guard, kernel update watcher | – |
+| `base` | boot parameters, GRUB menu visible for 3 s, Wi-Fi/USB/sleep fixes, camera, ISO keyboard, NMI watchdog off (saves battery), sleep guard, kernel update watcher | – |
 | `touchpad` | trackpad library, three-finger drag | log out |
 | `panel` | top-bar menu; F3/F4 as Mission Control and Launchpad; notifications no longer turn on the locked screen; a warning when a disk is pulled out without ejecting, like macOS; keyboard light off after 10 s without input (adjustable); larger icons and text in the menu bar (adjustable) | log out |
 | `keys` ° | Mac keyboard via keyd (⌘⌫ deletes, in Files to the Trash), GNOME shortcuts | – |
@@ -117,7 +117,7 @@ First the steps that need you (questions, GNOME's extension dialogs, about 15 mi
 ./setup.sh --remove STEP                         # touchpad, panel, keys, theme, login, spotlight, mail, dgpu-off, mbpfan, prochot
 ./setup.sh --remove kernel                       # patched kernel (boot the -generic kernel first)
 ./setup.sh --remove base                         # Wi-Fi/USB/sleep fixes, camera, sleep guard, GRUB pin, kernel watcher, mbp115-check (last)
-sudo bash upgrade/grub-params.sh remove          # kernel parameters; a stock kernel on the Radeon can black out the screen without them
+sudo bash upgrade/grub-params.sh remove          # kernel parameters and the GRUB menu; a stock kernel on the Radeon can black out the screen without them
 sudo bash tools/igpu/install.sh remove           # GPU tools (back to the Radeon first: Settings › Graphics)
 rm -f ~/.local/share/applications/io.github.alexg78.mbp115.Setup.desktop ~/.local/share/icons/hicolor/scalable/apps/io.github.alexg78.mbp115.Setup.svg   # the app's launcher
 ```
@@ -126,7 +126,7 @@ rm -f ~/.local/share/applications/io.github.alexg78.mbp115.Setup.desktop ~/.loca
 
 | Problem | Fix |
 |---|---|
-| Black screen after switching to Intel | Tap Esc at startup if GRUB stays hidden; GRUB → `e` → append `mbp115.gpu=dgpu` to the `linux` line → F10 |
+| Black screen after switching to Intel | GRUB → `e` → append `mbp115.gpu=dgpu` to the `linux` line → F10 |
 | GRUB is black too | NVRAM reset: Cmd+Option+P+R at power-on, then Option → "EFI Boot" |
 | Login hangs after the trackpad step | Ctrl+Alt+F3, `touch ~/.config/mbp115/input.disable`, Ctrl+Alt+F1 |
 | Patched kernel misbehaves | GRUB → Advanced options → `-generic` kernel |

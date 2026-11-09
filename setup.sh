@@ -19,7 +19,7 @@
 #   ./setup.sh --stop          a running setup.sh stops after its current step
 #
 # Steps (in order: first the ones that need you, then the long kernel build, then what needs the reboot):
-#   base      boot parameters, Wi-Fi/USB/sleep fixes, FaceTime camera (DKMS), sleep guard, build tools,
+#   base      boot parameters, GRUB menu (3 s), Wi-Fi/USB/sleep fixes, FaceTime camera (DKMS), sleep guard, build tools,
 #             kernel update watcher (mbp115-kernel: notifies, builds only when you click/confirm)
 #   touchpad  macOS-like pointer curve, scroll factor, 3-finger drag (log out/in afterwards)
 #   panel     top-bar menu: sensors, fans, Radeon, brightness, kernel updates; settings window (log out/in)
@@ -185,7 +185,7 @@ base_state() {
         && [ -x /usr/local/sbin/mbp115-sleep-guard ] && [ -x /usr/local/bin/mbp115-check ] || { echo todo; return; }
     outdated "${BASE_FILES[@]}" && { echo "update (newer tools in the kit)"; return; }
     bash "$KIT/upgrade/facetimehd.sh" status || { echo "update (camera driver)"; return; }
-    bash "$KIT/upgrade/grub-params.sh" status || { echo "update (kernel parameters in /etc/default/grub)"; return; }
+    bash "$KIT/upgrade/grub-params.sh" status || { echo "update (GRUB settings)"; return; }
     # /etc/mbp115/iso-off: switched off in MacBook Pro Control's settings (page Changes)
     grep -qs '^0d$' /sys/bus/hid/devices/*:05AC:*/country && ! grep -qs 'iso_layout=1' /etc/modprobe.d/mbp115-hid-apple.conf \
         && [ ! -e /etc/mbp115/iso-off ] && { echo "update (ISO keyboard: ^ and < swapped)"; return; }
@@ -383,7 +383,7 @@ check_run() {   # only what setup installed and configured; the log analysis is 
 state_of() { local f=${1//-/_}_state; "$f" 2>/dev/null; }
 describe() {
     case $1 in
-        base) echo "boot parameters, Wi-Fi/USB/sleep fixes, camera, sleep guard, kernel update watcher" ;;
+        base) echo "boot parameters, GRUB menu (3 s), Wi-Fi/USB/sleep fixes, camera, sleep guard, kernel update watcher" ;;
         kernel) echo "patched kernel (amdgpu suspend, cursor, fast resume, Radeon power-up, charge limit, battery percent)" ;;
         mbpfan) echo "fan control for the Linux >= 7.3 applesmc interface" ;;
         prochot) echo "stop the SMC from pinning the CPU to 800 MHz" ;;

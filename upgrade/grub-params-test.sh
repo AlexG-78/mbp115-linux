@@ -62,5 +62,21 @@ gp remove; t "remove" $? 0
 t "remove: user's kept" "$(line)" '"quiet splash acpi_osi=Darwin"'
 gp active; t "removed: not active" $? 1
 
+# Ubuntu hides the menu: shown for 3 s through a drop-in, /etc/default/grub stays as it is; a choice of the user's stays
+menu() { sed -i '/^GRUB_TIMEOUT/d' "$T/etc/default/grub"; printf '%s\n' "$@" >> "$T/etc/default/grub"; }
+M=$T/etc/default/grub.d/mbp115-menu.cfg
+grub "\"$KIT\""; menu GRUB_TIMEOUT_STYLE=hidden GRUB_TIMEOUT=0
+gp status; t "menu hidden: status says update" $? 1
+gp >/dev/null; t "menu hidden: install" $? 0
+t "menu hidden: drop-in" "$(grep -v '^#' "$M" | xargs)" "GRUB_TIMEOUT_STYLE=menu GRUB_TIMEOUT=3"
+t "menu hidden: /etc/default/grub unchanged" "$(grep -c '^GRUB_TIMEOUT_STYLE=hidden' "$T/etc/default/grub")" 1
+gp status; t "menu hidden: status ok" $? 0
+gp remove; t "menu hidden: remove" "$? $([ -e "$M" ] && echo yes || echo no)" "0 no"
+grub "\"$KIT\""; menu GRUB_TIMEOUT_STYLE=menu GRUB_TIMEOUT=0
+gp status; t "timeout 0: counts as hidden" $? 1
+grub "\"$KIT\""; menu GRUB_TIMEOUT_STYLE=countdown GRUB_TIMEOUT=7
+gp status; t "own choice: status ok" $? 0
+gp >/dev/null; t "own choice: no drop-in" "$([ -e "$M" ] && echo yes || echo no)" no
+
 echo "$n checks, $([ $bad -eq 0 ] && echo "all passed" || echo "$bad failed")"
 [ $bad -eq 0 ]

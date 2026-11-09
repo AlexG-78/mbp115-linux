@@ -27,7 +27,7 @@ This means your desktop session on this Mac, not an online account. GNOME loads 
 | Situation | What to do |
 |---|---|
 | A patched kernel does not start | Pick the normal Ubuntu kernel in the GRUB menu. |
-| Black screen after switching to Intel | In GRUB press `e`, add `mbp115.gpu=dgpu` to the `linux` line, press F10. If GRUB stays hidden, tap Esc at startup. |
+| Black screen after switching to Intel | In GRUB press `e`, add `mbp115.gpu=dgpu` to the `linux` line, press F10. |
 | GRUB is black too | NVRAM reset: ⌘⌥P R at power-on, then hold ⌥ and choose "EFI Boot". |
 | The kernel build failed | Everything else stays set up. Until the patched kernel runs, the sleep guard allows sleep only as s2idle. |
 | No login screen | Press ⌃⌥F3, log in, run `sudo rm /etc/systemd/user/gnome-session@gnome-login.target.d/gnome-login.session.conf`, then `sudo systemctl restart gdm3`. |
@@ -41,7 +41,7 @@ macOS sets the startup graphics back to the Radeon. The menu and the app then of
 
 | Step | What it does | Why |
 |---|---|---|
-| System Fixes | boot parameters, Wi-Fi, USB, sleep, camera, ISO keyboard, kernel watcher | the hardware works and survives sleep |
+| System Fixes | boot parameters, GRUB menu for 3 s, Wi-Fi, USB, sleep, camera, ISO keyboard, kernel watcher | the hardware works and survives sleep; the menu is the way back to another kernel or the Radeon |
 | Trackpad | pointer curve, scroll speed, three-finger drag | feels like macOS |
 | MacBook Pro Control | sensors, fans, Radeon and brightness in the menu bar, settings window | also brings the F3/F4 keys and "No Banners on the Lock Screen" |
 | Mac Keyboard | ⌘C, ⌘V, ⌘Q and the Mac shortcuts; with keyd in every app (⌘⌫ is the Delete key: Files moves the selection to the Trash, in text it deletes the character to the right; ⌥⌫ deletes a word), ⌃ stays Control; without keyd ⌘ is Super (or Control with the option from Tweaks) and copy stays ⌃C | Your previous shortcuts are saved. |

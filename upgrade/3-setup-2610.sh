@@ -5,7 +5,7 @@
 #                                              stock kernel on the Radeon can black out the screen: upgrade/grub-params.sh remove)
 # Does:
 #   - GRUB: intel_iommu=off amdgpu.ip_block_mask=0x7f mem_sleep_default=deep (+ NVMe APST off with an NVMe SSD),
-#     in /etc/default/grub, the one file OpenCore's OpenLinuxBoot also reads (upgrade/grub-params.sh)
+#     in /etc/default/grub, the one file OpenCore's OpenLinuxBoot also reads; the menu visible for 3 s (upgrade/grub-params.sh)
 #   - Wi-Fi: power saving off (otherwise the brcmfmac firmware hangs after resume)
 #   - USB controller XHC1 no longer a wakeup source (spurious wakeups)
 #   - sleep hook: unload the Wi-Fi and camera modules before suspend/hibernate, reload them afterwards
@@ -16,7 +16,7 @@ KIT=$(cd "$(dirname "$0")/.." && pwd)
 [ "$(id -u)" -eq 0 ] || { echo "Run with sudo"; exit 1; }
 if [ "${1:-}" = remove ]; then
     rm -f /etc/NetworkManager/conf.d/99-mbp115.conf /etc/udev/rules.d/90-mbp115-wakeup.rules /usr/lib/systemd/system-sleep/50-mbp115 \
-          /usr/local/bin/mbp115-check /etc/default/grub.d/mbp115-default.cfg
+          /usr/local/bin/mbp115-check /etc/default/grub.d/mbp115-default.cfg /etc/default/grub.d/mbp115-menu.cfg
     grub-editenv /boot/grub/grubenv unset saved_entry 2>/dev/null || true
     udevadm control --reload
     bash "$KIT/upgrade/facetimehd.sh" remove

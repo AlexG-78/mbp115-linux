@@ -29,7 +29,7 @@ export const fmt = (s, ...args) => args.reduce((t, a) => t.replace(/%[sd]/, a), 
 
 // what the app says about each step (setup.sh --list gives state, part, duration and needs)
 export const STEPS = {
-    base: [N_('System Fixes'), N_('Boot parameters, Wi-Fi, USB, sleep, camera, ISO keyboard, kernel watcher'), 'applications-system-symbolic'],
+    base: [N_('System Fixes'), N_('Boot parameters, GRUB menu, Wi-Fi, USB, sleep, camera, ISO keyboard, kernel watcher'), 'applications-system-symbolic'],
     touchpad: [N_('Trackpad'), N_('Pointer curve, scroll speed, three-finger drag'), 'input-touchpad-symbolic'],
     panel: [N_('MacBook Pro Control'), N_('Sensors, fans, Radeon, brightness, settings window'), 'computer-symbolic'],
     keys: [N_('Mac Keyboard'), N_('⌘C, ⌘V, ⌘Q and the Mac shortcuts'), 'input-keyboard-symbolic'],
