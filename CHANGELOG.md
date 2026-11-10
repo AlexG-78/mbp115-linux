@@ -4,6 +4,7 @@
 
 Update with `./setup.sh`; the top-bar menu needs one log-out.
 
+- `theme`: trackpad gestures with four fingers, like macOS with three-finger drag on: spread thumb and three fingers for the desktop, tap with four fingers for the notification list; up and sideways stay overview and workspaces. Through Touchpad Gesture Customization (extensions.gnome.org); the kit sets its gestures before it starts, because its own defaults close the window on a four-finger pinch and the tab on a three-finger one. A switch on the Changes page, group Trackpad.
 - `base`: both speaker outputs again, from the next start. Linux 7.3 takes this Mac for a MacBook Air (a PCI ID that many Macs share) and switches the second output off; up to 7.2 both were on. A small HD-audio patch file sets the `mbp11` model for this Mac's sound chip only. With both outputs the speakers sound fuller; they are not louder (measured with the built-in mic).
 - `setup.sh` and the app: a step that changed nothing, because you said no or Thunderbird stayed open, counts as skipped, not as done.
 - `base`: a Mac that fell asleep with the lid open wakes when the lid opens, also when the lid was closed during the sleep (before, only a key press woke it). The sleep hook clears the old wake reasons in the embedded controller, which caused the wake-up after 3 s.

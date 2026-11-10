@@ -460,6 +460,7 @@ export class Wizard {
             know.add(row(_('Password'), _('In the terminal'), 'dialog-password-symbolic'));
         const exts = this.on('theme') ? [[true, 'User Themes'], [this.dock.selected === 0, 'Dhruva'],
             [this.changes.banners?.[1].active, 'Notification Configurator'], [this.changes['global-menu']?.[1].active, 'Global Menu'],
+            [this.changes.gestures?.[1].active, 'Touchpad Gesture Customization'],
             [on(this.blur), 'Blur my Shell'], [this.dock.selected === 1 && on(this.lamp), 'Magic Lamp']].filter(e => e[0]).map(e => e[1]) : [];
         if (exts.length)
             know.add(row(fmt(_('Extension Dialogs: Up to %d'), exts.length),

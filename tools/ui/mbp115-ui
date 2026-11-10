@@ -13,7 +13,7 @@
 # States: kit (kit values set), update (an older kit value: ensure renews it), original (never applied or
 #   reverted), changed (the user changed it after the kit set it), missing (its extension is not installed or
 #   switched off: apply installs it, GNOME asks, or turns it on; ensure leaves it, except that it installs
-#   Notification Configurator, Dhruva and Global Menu), na (the theme it needs is missing, or Ubuntu Dock is off for Dhruva).
+#   Notification Configurator, Dhruva, Global Menu and Touchpad Gesture Customization), na (the theme it needs is missing, or Ubuntu Dock is off for Dhruva).
 # A value is never overwritten when the user changed it after the kit: revert and ensure leave it alone.
 # Admin changes (boot-logo login-screen mac-keyboard iso-keys) are done by their setup steps with sudo, the step change
 #   mail (Thunderbird's profile) by its step without sudo: apply and revert run the step in this terminal; ensure and
@@ -31,11 +31,12 @@ UT=user-theme@gnome-shell-extensions.gcampax.github.com BLUR=blur-my-shell@aunet
 NOTIF=notification-configurator@exposedcat SPOTLIGHT=mbp115-spotlight@alexg-78 GMENU=global-menu@unmade.space
 MCLOCK=moveclock@kuvaus.org TBO=top-bar-organizer-plus@shibasishpaul.github.com
 DHRUVA=dhruva@narkagni UDOCK=ubuntu-dock@ubuntu.com DING=ding@rastersoft.com LAMP=compiz-alike-magic-lamp-effect@hermes83.github.com
+TGC=touchpad-gesture-customization@coooolapps.com
 E=/org/gnome/shell/extensions BMS=$E/blur-my-shell DOCK=$E/dash-to-dock
 SHARP=pipeline_mbp115_sharp   # a Blur my Shell pipeline without effects
 NC_GLOBAL='{"display":{"notificationPosition":"right","verticalPosition":"top"},"timeout":{"enabled":true,"notificationTimeout":5000,"ignoreIdle":true},"rateLimiting":{"enabled":false},"colors":{"enabled":false}}'
 IDS=(shell-dark menus-glass menubar-glass global-menu clock-right quick-settings titlebars buttons dhruva dock badges dock-glass desk-disks banners lock-notify
-    lock-prompt lock-sharp f3f4 accent sound)
+    lock-prompt lock-sharp f3f4 gestures accent sound)
 ADMIN=(boot-logo login-screen mac-keyboard iso-keys mail)
 LOGIN=mbp115-login@alexg-78
 R=${MBP115_ROOT:-}   # test prefix for the system files the admin changes read
@@ -60,7 +61,8 @@ info() {   # info <id>: group|title
         lock-prompt)    echo "lockscreen|Password field first, also after waking up" ;;
         lock-sharp)     echo "lockscreen|Sharp desktop picture on the lock screen (Blur my Shell)" ;;
         f3f4)           echo "keyboard|F3 opens the overview, F4 all apps" ;;
-        accent)         echo "colours|Blue accent colour (only replaces Ubuntu's orange)" ;;
+        gestures)       echo "trackpad|Four fingers: spread for the desktop, tap for notifications (Touchpad Gesture Customization)" ;;
+        accent)       echo "colours|Blue accent colour (only replaces Ubuntu's orange)" ;;
         sound)          echo "colours|elementary system sounds (only replaces the default sounds)" ;;
         boot-logo)      echo "startup|Boot logo with a progress bar (Plymouth)" ;;
         login-screen)   echo "startup|Login screen like the lock screen (GDM)" ;;
@@ -106,6 +108,13 @@ keys() {   # keys <id>: "dconf path|kit value" of a settings change, the value w
         # no sensor on this Mac: while fprintd starts on demand, GNOME drops the first password question (the field stays away)
         lock-prompt)   echo "/org/gnome/login-screen/enable-fingerprint-authentication|false" ;;
         lock-sharp)    printf '%s\n' "$BMS/lockscreen/blur|true" "$BMS/lockscreen/pipeline|'$SHARP'" ;;
+        # three fingers drag (mbp115-3fg), so four do GNOME's swipes; its own defaults close the window on a four-finger
+        # pinch and the tab on a three-finger one, and it always takes over GNOME's overview and workspace swipes
+        gestures)      printf "$E/touchpad-gesture-customization/%s\n" "vertical-swipe-3-fingers-gesture|'NONE'" \
+                           "horizontal-swipe-3-fingers-gesture|'NONE'" "pinch-3-finger-gesture|'NONE'" "tap-3-finger-gesture|'NONE'" \
+                           "vertical-swipe-4-fingers-gesture|'OVERVIEW_NAVIGATION'" "overview-navigation-states|'GNOME'" \
+                           "horizontal-swipe-4-fingers-gesture|'WORKSPACE_SWITCHING'" "workspace-switching-states|'DEFAULT'" \
+                           "pinch-4-finger-gesture|'SHOW_DESKTOP'" "tap-4-finger-gesture|'SHOW_NOTIFICATION_LIST'" ;;
         accent)        echo "/org/gnome/desktop/interface/accent-color|'blue'" ;;
         sound)         echo "/org/gnome/desktop/sound/theme-name|'elementary'" ;;
     esac
@@ -139,6 +148,7 @@ ext_of() {   # ext_of <id>: the extension a change works through
         banners) echo "$NOTIF" ;;
         dhruva) echo "$DHRUVA" ;;
         global-menu) echo "$GMENU" ;;
+        gestures) echo "$TGC" ;;
         clock-right) tbo_on || echo "$MCLOCK" ;;
         desk-disks) echo "$DING" ;;
     esac
@@ -356,9 +366,17 @@ differs() {   # differs <id>: every setting that is not the kit's value: name, v
         p=${p#/org/gnome/shell/extensions/}; printf '%s\t%s\t%s\n' "${p#/org/gnome/}" "$c" "$v"
     done < <(keys "$1")
 }
+write_keys() {   # write_keys <id>: the kit's values, the user's saved first; not over what the user set since
+    local p v
+    while IFS='|' read -r p v; do
+        own "$p" "$v" && continue
+        snapshot "$p"; put "$p" "$v"; store "$APPLIED" "$p" "$v"
+    done < <(keys "$1")
+}
 apply() {
     local id=$1 p v u
     possible "$id" || { echo "$id: needs $(needs "$id")" >&2; return 1; }
+    [ "$id" != gestures ] || write_keys "$id"   # before it starts: its defaults close the window on a four-finger pinch
     u=$(ext_of "$id")
     if [ -n "$u" ] && ! ext_on "$u"; then
         # setup (ensure) only installs a missing Notification Configurator; one the user switched off stays off
@@ -380,10 +398,7 @@ apply() {
             [[ $s == *"'$SHARP'"* ]] || gsettings --schemadir "$d/schemas" set org.gnome.shell.extensions.blur-my-shell pipelines \
                 "${s%\}}, '$SHARP': {'name': <'Sharp'>, 'effects': <@av []>}}"
         fi
-        while IFS='|' read -r p v; do
-            own "$p" "$v" && continue
-            snapshot "$p"; put "$p" "$v"; store "$APPLIED" "$p" "$v"
-        done < <(keys "$id")
+        write_keys "$id"
         if [ "$id" = dhruva ]; then   # one dock, one minimize effect
             ext_on "$UDOCK" && ext_set disable "$UDOCK"
             ext_on "$LAMP" && ext_set disable "$LAMP" && store "$APPLIED" ext:lamp 1
@@ -418,6 +433,7 @@ revert() {   # revert <id>: the user's values back, except where the user change
         done < <(keys "$id")
         [ "$id" = banners ] && ext_on "$NOTIF" && ext_set disable "$NOTIF"
         [ "$id" = global-menu ] && ext_on "$GMENU" && ext_set disable "$GMENU"
+        [ "$id" = gestures ] && ext_on "$TGC" && ext_set disable "$TGC"   # GNOME's own swipes come back
         if [ "$id" = dhruva ]; then
             ext_on "$DHRUVA" && ext_set disable "$DHRUVA"; ext_ok "$UDOCK" && ext_set enable "$UDOCK"
             lookup "$APPLIED" ext:lamp >/dev/null && { ext_ok "$LAMP" && ext_set enable "$LAMP"; store "$APPLIED" ext:lamp; }
@@ -447,7 +463,7 @@ todo() {   # todo <id>: ensure would apply it
     off "$1" && return 1
     case $(state "$1") in
         original|update) wanted "$1" ;;
-        missing) case $1 in banners|dhruva|global-menu) ! ext_ok "$(ext_of "$1")" ;; *) false ;; esac ;;   # never Blur my Shell: an extra the user chooses
+        missing) case $1 in banners|dhruva|global-menu|gestures) ! ext_ok "$(ext_of "$1")" ;; *) false ;; esac ;;   # never Blur my Shell: an extra the user chooses
         *) false ;;
     esac
 }
@@ -463,7 +479,7 @@ if [ "$cmd" = diff ]; then   # no extension calls either
     differs "$1"; exit 0
 fi
 EXPLICIT=0; [[ $cmd =~ ^(apply|reset)$ ]] && EXPLICIT=1   # the user switched it on: an extension switched off is turned on too
-for u in "$UT" "$BLUR" "$NOTIF" "$GMENU" "$DHRUVA" "$UDOCK" "$LAMP" "$TBO" "$MCLOCK"; do ext_info "$u" >/dev/null; done   # fill the cache here: $(state) runs in subshells
+for u in "$UT" "$BLUR" "$NOTIF" "$GMENU" "$DHRUVA" "$UDOCK" "$LAMP" "$TBO" "$MCLOCK" "$TGC"; do ext_info "$u" >/dev/null; done   # fill the cache here: $(state) runs in subshells
 case $cmd in
     list)
         for id in "${IDS[@]}" "${ADMIN[@]}"; do
@@ -494,9 +510,10 @@ case $cmd in
                     [ "$st" = changed ] && ! off "$id" && echo "   kept your setting: $(title "$id")"
                     todo "$id" || continue
                     if apply "$id"; then echo "   $(title "$id")"
-                    elif [[ " banners dhruva global-menu " == *" $id "* ]]; then   # cancelled in GNOME's dialog, or no network: do not ask again
+                    elif [[ " banners dhruva global-menu gestures " == *" $id "* ]]; then   # cancelled in GNOME's dialog, or no network: do not ask again
                         choose "$id" off
-                        case $id in banners) m="Banners stay as in GNOME" ;; dhruva) m="The Dock stays Ubuntu Dock" ;; *) m="No app menus in the menu bar" ;; esac
+                        case $id in banners) m="Banners stay as in GNOME" ;; dhruva) m="The Dock stays Ubuntu Dock" ;;
+                            gestures) m="Trackpad gestures stay as in GNOME" ;; *) m="No app menus in the menu bar" ;; esac
                         echo "   $m. Later: switch it on in MacBook Pro Control's settings (page Changes)."
                     else rc=1; fi ;;
             esac

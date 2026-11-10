@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: mbp115-panel 2\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-09 08:17+0100\n"
+"POT-Creation-Date: 2026-11-10 14:18+0100\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -435,6 +435,7 @@ msgid "Restart Now"
 msgstr "Jetzt neu starten"
 
 #: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:193
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:28
 #: tools/setup/kit.js:33 tools/setup/wizard.js:34
 msgid "Trackpad"
 msgstr "Trackpad"
@@ -881,7 +882,7 @@ msgid "At the end of the menu bar"
 msgstr "Am Ende der Menüleiste"
 
 #: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:40
-#: tools/setup/wizard.js:476
+#: tools/setup/wizard.js:477
 msgid "Dhruva Dock"
 msgstr "Dhruva-Dock"
 
@@ -946,64 +947,72 @@ msgid "F3: overview, F4: all apps"
 msgstr "F3: Übersicht, F4: alle Apps"
 
 #: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:49
+msgid "Four-Finger Gestures"
+msgstr "Vier-Finger-Gesten"
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:49
+msgid "Spread: desktop, tap: notifications"
+msgstr "Spreizen: Schreibtisch, Tippen: Mitteilungen"
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:50
 msgid "Blue Accent Color"
 msgstr "Blaue Akzentfarbe"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:49
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:50
 msgid "Replaces Ubuntu’s orange only"
 msgstr "Ersetzt nur Ubuntus Orange"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:50
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:51
 msgid "elementary Sounds"
 msgstr "elementary-Töne"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:50
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:51
 msgid "Replaces the default sounds only"
 msgstr "Ersetzt nur die Standard-Töne"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:51
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:52
 #: tools/setup/wizard.js:339
 msgid "Boot Logo"
 msgstr "Startlogo"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:51
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:52
 #: tools/setup/wizard.js:339
 msgid "Logo and progress bar"
 msgstr "Logo und Fortschrittsbalken"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:52
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:53
 #: tools/setup/wizard.js:341
 msgid "Login Screen"
 msgstr "Anmeldebildschirm"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:52
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:53
 #: tools/setup/wizard.js:341
 msgid "Same layout as the lock screen"
 msgstr "Wie der Sperrbildschirm"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:53
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:54
 #: tools/setup/kit.js:35
 msgid "Mac Keyboard"
 msgstr "Mac-Tastatur"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:53
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:54
 msgid "⌘ shortcuts via keyd"
 msgstr "⌘-Kürzel über keyd"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:54
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:55
 msgid "ISO Keys"
 msgstr "ISO-Tasten"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:54
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:55
 msgid "Swaps ^/° and </>"
 msgstr "Tauscht ^/° und </>"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:55
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:56
 #: tools/setup/kit.js:39
 msgid "Thunderbird Like Mail"
 msgstr "Thunderbird wie Mail"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:55
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:56
 msgid "Sidebar, message list, toolbar"
 msgstr "Seitenleiste, Nachrichtenliste, Symbolleiste"
 
@@ -1285,8 +1294,8 @@ msgstr "Look-&-Feel-Profil"
 msgid "Only on the command line"
 msgstr "Nur in der Kommandozeile"
 
-#: tools/setup/kit.js:46 tools/setup/manage.js:190 tools/setup/run.js:334
-#: tools/setup/run.js:336
+#: tools/setup/kit.js:46 tools/setup/manage.js:190 tools/setup/run.js:336
+#: tools/setup/run.js:338
 msgid "System Check"
 msgstr "Systemprüfung"
 
@@ -1411,7 +1420,7 @@ msgstr "Nach Neustart"
 msgid "After Desktop Login"
 msgstr "Nach Desktop-Anmeldung"
 
-#: tools/setup/manage.js:138 tools/setup/manage.js:139 tools/setup/run.js:326
+#: tools/setup/manage.js:138 tools/setup/manage.js:139 tools/setup/run.js:328
 #: tools/setup/wizard.js:121
 msgid "Set Up"
 msgstr "Eingerichtet"
@@ -1432,7 +1441,7 @@ msgstr "Erneut ausführen"
 msgid "Start on the Radeon …"
 msgstr "Mit der Radeon starten …"
 
-#: tools/setup/manage.js:158 tools/setup/manage.js:193 tools/setup/run.js:339
+#: tools/setup/manage.js:158 tools/setup/manage.js:193 tools/setup/run.js:341
 msgid "Open Settings"
 msgstr "Einstellungen öffnen"
 
@@ -1459,7 +1468,7 @@ msgid "%d of %d on · Dock: %s"
 msgstr "%d von %d an · Dock: %s"
 
 #: tools/setup/manage.js:178 tools/setup/wizard.js:322
-#: tools/setup/wizard.js:476
+#: tools/setup/wizard.js:477
 msgid "Ubuntu Dock"
 msgstr "Ubuntu Dock"
 
@@ -1595,7 +1604,7 @@ msgstr "Das Terminal wartet auf dein Passwort."
 msgid "The terminal is waiting for you."
 msgstr "Das Terminal wartet auf dich."
 
-#: tools/setup/run.js:167
+#: tools/setup/run.js:167 tools/setup/run.js:322
 msgid "Skipped"
 msgstr "Übersprungen"
 
@@ -1616,7 +1625,7 @@ msgstr "Teil %d von %d"
 msgid "Starting …"
 msgstr "Startet …"
 
-#: tools/setup/run.js:181 tools/setup/run.js:309 tools/setup/wizard.js:479
+#: tools/setup/run.js:181 tools/setup/run.js:309 tools/setup/wizard.js:480
 msgid "After the Restart"
 msgstr "Nach dem Neustart"
 
@@ -1729,7 +1738,7 @@ msgstr "Ein Neustart ist trotzdem nötig, für %s."
 msgid "Almost Done"
 msgstr "Fast fertig"
 
-#: tools/setup/run.js:300 tools/setup/run.js:329
+#: tools/setup/run.js:300 tools/setup/run.js:331
 #, javascript-format
 msgid "Steps done: %d."
 msgstr "Erledigte Schritte: %d."
@@ -1776,36 +1785,36 @@ msgstr "Die App öffnet sich nach der nächsten Anmeldung wieder."
 msgid "Log Out of Desktop Now"
 msgstr "Jetzt vom Desktop abmelden"
 
-#: tools/setup/run.js:322
+#: tools/setup/run.js:324
 msgid "Still to Do"
 msgstr "Noch zu tun"
 
-#: tools/setup/run.js:322
+#: tools/setup/run.js:324
 msgid "Turn On the Add-on in Thunderbird"
 msgstr "Add-on in Thunderbird einschalten"
 
-#: tools/setup/run.js:322
+#: tools/setup/run.js:324
 msgid "Add-ons and Themes › Extensions › “Mail Quick Actions”"
 msgstr "Add-ons und Themes › Erweiterungen › „Mail Quick Actions“"
 
-#: tools/setup/run.js:328
+#: tools/setup/run.js:330
 msgid "Setup Complete"
 msgstr "Einrichtung abgeschlossen"
 
-#: tools/setup/run.js:329
+#: tools/setup/run.js:331
 msgid "Nothing to do."
 msgstr "Nichts zu tun."
 
-#: tools/setup/run.js:334
+#: tools/setup/run.js:336
 #, javascript-format
 msgid "Report in %s"
 msgstr "Bericht in %s"
 
-#: tools/setup/run.js:335
+#: tools/setup/run.js:337
 msgid "Show Report"
 msgstr "Bericht zeigen"
 
-#: tools/setup/run.js:342 tools/setup/wizard.js:393
+#: tools/setup/run.js:344 tools/setup/wizard.js:393
 msgid "_Done"
 msgstr "_Fertig"
 
@@ -1985,7 +1994,7 @@ msgid "Needs Ubuntu 26.10, found %s (see README)"
 msgstr "Braucht Ubuntu 26.10, gefunden: %s (siehe README)"
 
 #: tools/setup/wizard.js:248 tools/setup/wizard.js:417
-#: tools/setup/wizard.js:497
+#: tools/setup/wizard.js:498
 #, javascript-format
 msgid "Step %d of %d"
 msgstr "Schritt %d von %d"
@@ -2156,72 +2165,72 @@ msgstr "Passwort"
 msgid "In the terminal"
 msgstr "Im Terminal"
 
-#: tools/setup/wizard.js:465
+#: tools/setup/wizard.js:466
 #, javascript-format
 msgid "Extension Dialogs: Up to %d"
 msgstr "Erweiterungs-Dialoge: bis zu %d"
 
-#: tools/setup/wizard.js:468
+#: tools/setup/wizard.js:469
 msgid "Connect the Power Adapter"
 msgstr "Netzteil anschließen"
 
-#: tools/setup/wizard.js:470
+#: tools/setup/wizard.js:471
 msgid "Restart at the End"
 msgstr "Neustart am Ende"
 
-#: tools/setup/wizard.js:472
+#: tools/setup/wizard.js:473
 msgid "Log Out of the Desktop at the End"
 msgstr "Am Ende vom Desktop abmelden"
 
-#: tools/setup/wizard.js:472
+#: tools/setup/wizard.js:473
 msgid "Open apps close"
 msgstr "Offene Apps schließen sich"
 
-#: tools/setup/wizard.js:475
+#: tools/setup/wizard.js:476
 #, javascript-format
 msgid "Mac Keyboard (keyd) and %d Shortcuts"
 msgstr "Mac-Tastatur (keyd) und %d Kürzel"
 
-#: tools/setup/wizard.js:475
+#: tools/setup/wizard.js:476
 #, javascript-format
 msgid "%d Mac Shortcuts in GNOME"
 msgstr "%d Mac-Kürzel in GNOME"
 
-#: tools/setup/wizard.js:476
+#: tools/setup/wizard.js:477
 #, javascript-format
 msgid "macOS Look, %s, %d Changes"
 msgstr "macOS-Look, %s, %d Änderungen"
 
-#: tools/setup/wizard.js:477
+#: tools/setup/wizard.js:478
 msgid "Patched Kernel, Build Folder Deleted Afterwards"
 msgstr "Gepatchter Kernel, Build-Ordner danach löschen"
 
-#: tools/setup/wizard.js:479
+#: tools/setup/wizard.js:480
 #, javascript-format
 msgid "Part 1 · With You · %s"
 msgstr "Teil 1 · mit dir · %s"
 
-#: tools/setup/wizard.js:479
+#: tools/setup/wizard.js:480
 #, javascript-format
 msgid "Part 2 · Without You · %s"
 msgstr "Teil 2 · ohne dich · %s"
 
-#: tools/setup/wizard.js:487 tools/setup/wizard.js:489
+#: tools/setup/wizard.js:488 tools/setup/wizard.js:490
 msgid "Your Answers"
 msgstr "Deine Antworten"
 
-#: tools/setup/wizard.js:488
+#: tools/setup/wizard.js:489
 msgid "Show"
 msgstr "Anzeigen"
 
-#: tools/setup/wizard.js:491
+#: tools/setup/wizard.js:492
 msgid "Close"
 msgstr "Schließen"
 
-#: tools/setup/wizard.js:495
+#: tools/setup/wizard.js:496
 msgid "_Set Up"
 msgstr "_Einrichten"
 
-#: tools/setup/wizard.js:497
+#: tools/setup/wizard.js:498
 msgid "Summary"
 msgstr "Zusammenfassung"

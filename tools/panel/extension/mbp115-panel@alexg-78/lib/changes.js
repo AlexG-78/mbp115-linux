@@ -25,7 +25,7 @@ export function changes(_) {
     const groups = {
         menubar: _('Menu Bar and Menus'), quicksettings: _('Quick Settings'), windows: _('Windows'), dock: _('Dock'), desktop: _('Desktop'),
         notifications: _('Notifications'), lockscreen: _('Lock Screen'), startup: _('Startup and Login'),
-        keyboard: _('Keyboard'), colours: _('Colors and Sounds'), apps: _('Apps'),
+        keyboard: _('Keyboard'), trackpad: _('Trackpad'), colours: _('Colors and Sounds'), apps: _('Apps'),
     };
     const texts = {
         'shell-dark': [_('Dark Menus and Quick Settings'), _('MacTahoe-Dark')],
@@ -46,6 +46,7 @@ export function changes(_) {
         'lock-prompt': [_('Password Field First'), _('Also after waking up')],
         'lock-sharp': [_('Sharp Desktop Picture'), _('Blur my Shell')],
         'f3f4': [_('Mission Control and Launchpad Keys'), _('F3: overview, F4: all apps')],
+        'gestures': [_('Four-Finger Gestures'), _('Spread: desktop, tap: notifications')],
         'accent': [_('Blue Accent Color'), _('Replaces Ubuntu’s orange only')],
         'sound': [_('elementary Sounds'), _('Replaces the default sounds only')],
         'boot-logo': [_('Boot Logo'), _('Logo and progress bar')],

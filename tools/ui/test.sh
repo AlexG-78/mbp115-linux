@@ -19,6 +19,8 @@ esac
 EOF
     cat > "$T/bin/gdbus" <<'EOF'
 #!/bin/bash
+[ "${@: -1}" = touchpad-gesture-customization@coooolapps.com ] &&   # what it finds when it starts
+    dconf read /org/gnome/shell/extensions/touchpad-gesture-customization/pinch-4-finger-gesture > "$T/tgc-pinch"
 [ -e "$T/late" ] && { sleep 2; echo ACTIVE > "$T/ext/${@: -1}"; echo "('successful',)"; exit 0; }   # the shell answers when the dialog closes
 if [ -e "$T/accept" ]; then echo ACTIVE > "$T/ext/${@: -1}"; echo "('successful',)"; else echo "('cancelled',)"; fi
 EOF
@@ -68,8 +70,9 @@ t "after an older kit: sounds"          "$(st sound)" "original/on"
 t "after an older kit: Quick Settings"  "$(st quick-settings)" "original/on"
 "$UI" ok shell-dark buttons banners accent sound; t "ok without CSS work" $? 0
 "$UI" ok quick-settings; t "old CSS block needs an update" $? 1
-"$UI" ensure --all >/dev/null
+"$UI" ensure --all >/dev/null 2>&1   # gestures: not installed, GNOME's dialog cancelled
 "$UI" ok --all; t "ensure leaves nothing to do" $? 0
+t "gestures: cancelled dialog remembered" "$(st gestures)" "missing/off"
 t "disks on the desktop"                "$(r $E/ding/show-volumes)/$(st desk-disks)" "true/kit/on"
 s=$HOME/.themes/MacTahoe-Dark/gnome-shell/gnome-shell.css
 t "old compact block gone"              "$(grep -c mbp115-compact "$s")" 0
@@ -169,6 +172,13 @@ rm -f "$T/late"; "$UI" revert dhruva
 "$UI" revert global-menu; t "app menus off: extension disabled" "$(cat "$T/ext/global-menu@unmade.space") $(st global-menu)" "INACTIVE missing/off"
 "$UI" apply global-menu; t "app menus on: enabled again"      "$(st global-menu)" "kit/on"
 t "app menus: top bar's text size"      "$(r $E/global-menu/menu-font-size)" 0
+# --- trackpad gestures: four fingers only, set before the extension starts (its defaults close windows on a pinch)
+G=$E/touchpad-gesture-customization TGC=touchpad-gesture-customization@coooolapps.com
+rm -f "$T/ext/$TGC"; dconf reset -f $G/; sed -i "\|^$G/|d" "$HOME/.config/mbp115/ui-applied" "$HOME/.config/mbp115/ui-original"
+"$UI" apply gestures 2>/dev/null; t "gestures: installed and set" "$(st gestures)" "kit/on"
+t "gestures: set before it starts"      "$(cat "$T/tgc-pinch")" "'SHOW_DESKTOP'"
+t "gestures: no three-finger pinch"     "$(r $G/pinch-3-finger-gesture)" "'NONE'"
+"$UI" revert gestures; t "gestures off: extension off, its defaults" "$(r $G/pinch-4-finger-gesture)|$(cat "$T/ext/$TGC")|$(st gestures)" "|INACTIVE|missing/off"
 # --- the clock: a setting only, off until switched on, through Move Clock or Top Bar Organizer's lists
 "$UI" ensure global-menu; t "clock: not installed, not applied" "$(st clock-right)" "missing/on"
 "$UI" apply clock-right; t "clock right: Move Clock on" "$(st clock-right)" "kit/on"
