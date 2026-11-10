@@ -130,6 +130,7 @@ BASE_FILES=("tools/mbp115-check /usr/local/bin/mbp115-check" "guard/mbp115-sleep
     "guard/62-mbp115-lid /usr/lib/systemd/system-sleep/62-mbp115-lid"
     "guard/63-mbp115-sdcard /usr/lib/systemd/system-sleep/63-mbp115-sdcard"
     "guard/60-mbp115-power.conf /etc/sysctl.d/60-mbp115-power.conf"
+    "guard/mbp115-audio.fw /usr/lib/firmware/mbp115-audio.fw" "guard/mbp115-audio.conf /etc/modprobe.d/mbp115-audio.conf"
     "tools/mbp115-set-default /usr/local/sbin/mbp115-set-default"
     "tools/kernel/mbp115-kernel /usr/local/bin/mbp115-kernel"
     "tools/kernel/mbp115-kernel-watch.service /etc/systemd/user/mbp115-kernel-watch.service"
@@ -189,6 +190,9 @@ base_state() {
     # /etc/mbp115/iso-off: switched off in MacBook Pro Control's settings (page Changes)
     grep -qs '^0d$' /sys/bus/hid/devices/*:05AC:*/country && ! grep -qs 'iso_layout=1' /etc/modprobe.d/mbp115-hid-apple.conf \
         && [ ! -e /etc/mbp115/iso-off ] && { echo "update (ISO keyboard: ^ and < swapped)"; return; }
+    # the speaker fix (mbp115-audio.fw) takes effect when the sound driver loads at the next start
+    local cs; cs=$(grep -ls 0x10134208 /sys/class/sound/hwC*D0/vendor_id | head -1)
+    [ -n "$cs" ] && [ "$(cat "${cs%/*}/modelname" 2>/dev/null)" != mbp11 ] && { echo pending-reboot; return; }
     grep -qw intel_iommu=off /proc/cmdline && echo "done" || echo pending-reboot
 }
 base_run() {

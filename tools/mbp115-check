@@ -353,6 +353,11 @@ if have wpctl; then
     grep -qiE 'speaker|analog|built-in' <<<"$sinks" || warn "no internal speaker output found"
 else warn "wpctl missing (PipeWire?)"; fi
 mod snd_hda_codec_cs420x && ok "Cirrus CS4208 codec driver loaded" || warn "snd_hda_codec_cs420x not loaded"
+cs=$(grep -ls 0x10134208 /sys/class/sound/hwC*D0/vendor_id | head -1)
+if [ -n "$cs" ]; then
+    [ "$(cat "${cs%/*}/modelname" 2>/dev/null)" = mbp11 ] && ok "speakers: both outputs (CS4208 model mbp11)" \
+        || warn "speakers: one of two outputs only (CS4208 not on model mbp11; base step, then restart)"
+fi
 
 # ---------------------------------------------------------------------------------------------------
 section "Camera"

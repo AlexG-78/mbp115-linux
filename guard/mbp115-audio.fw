@@ -1,0 +1,8 @@
+# mbp115 kit: HD-audio patch file for the CS4208 codec of the MacBookPro11,5 (codec SSID 106b:8000).
+# Linux 7.3 picks the MacBook Air pin table by the shared PCI SSID 8086:7270, which turns off the
+# second speaker output (pin 0x13). Model mbp11 keeps the firmware's pins: both outputs, as up to 7.2.
+[codec]
+0x10134208 0x106b8000 0
+
+[model]
+mbp11

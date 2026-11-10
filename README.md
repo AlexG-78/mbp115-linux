@@ -78,7 +78,7 @@ First the steps that need you (questions, GNOME's extension dialogs, about 15 mi
 
 | Step | Content | Then |
 |---|---|---|
-| `base` | boot parameters, GRUB menu visible for 3 s, Wi-Fi/USB/sleep fixes, camera, ISO keyboard, NMI watchdog off (saves battery), sleep guard, kernel update watcher | – |
+| `base` | boot parameters, GRUB menu visible for 3 s, Wi-Fi/USB/sleep fixes, camera, both speaker outputs, ISO keyboard, NMI watchdog off (saves battery), sleep guard, kernel update watcher | – |
 | `touchpad` | trackpad library, three-finger drag | log out |
 | `panel` | top-bar menu; F3/F4 as Mission Control and Launchpad; notifications no longer turn on the locked screen; a warning when a disk is pulled out without ejecting, like macOS; keyboard light off after 10 s without input (adjustable); larger icons and text in the menu bar (adjustable) | log out |
 | `keys` ° | Mac keyboard via keyd (⌘⌫ deletes, in Files to the Trash), GNOME shortcuts | – |
