@@ -173,7 +173,7 @@ export class RunView {
     }
 
     progress(page, view, s) {
-        const current = s.step ? this.part(s.step) : this.resume ? 3 : this.part(this.steps.find(x => !s.done.includes(x)));
+        const current = s.step ? this.part(s.step) : this.resume ? 3 : this.part(this.steps.find(x => !s.done.includes(x) && !s.skipped.includes(x)));
         const rows = this.steps.filter(x => this.part(x) === current);
         const parts = new Set(this.steps.map(x => this.part(x)).filter(p => p < 3)).size;
         const wt = this.page.windowTitle;
@@ -311,13 +311,15 @@ export class RunView {
         }
         if (s.done.includes('igpu'))
             group(page).add(row(title('igpu'), _('Takes effect after a restart. If the screen stays black: in GRUB press e, add mbp115.gpu=dgpu to the linux line, press F10.'), 'video-display-symbolic'));
-        this.addonHint(page, s);
+        this.hints(page, s);
         const end = group(page);
         end.add(pills(button(logout ? _('Log Out Later') : _('Restart Later'), () => this.app.toast(_('The app opens again after the next login.'))),
             button(logout ? _('Log Out of Desktop Now') : _('Restart Now'), () => run(['gnome-session-quit', logout ? '--logout' : '--reboot']), 'suggested-action')));
     }
 
-    addonHint(page, s) {
+    hints(page, s) {
+        if (s.skipped.length)
+            group(page).add(stateRow('todo', _('Skipped'), s.skipped.map(title).join(', ')));
         if (s.done.includes('mail'))
             group(page, _('Still to Do')).add(row(_('Turn On the Add-on in Thunderbird'), _('Add-ons and Themes › Extensions › “Mail Quick Actions”'), 'mail-unread-symbolic'));
     }
@@ -326,8 +328,8 @@ export class RunView {
         this.page.windowTitle.title = _('Set Up');
         this.page.windowTitle.subtitle = '';
         group(page).add(header({icon: 'object-select-symbolic', iconClass: 'success', title: _('Setup Complete'),
-            description: s.done.length ? fmt(_('Steps done: %d.'), s.done.length) : this.resume ? '' : _('Nothing to do.')}));
-        this.addonHint(page, s);
+            description: s.done.length ? fmt(_('Steps done: %d.'), s.done.length) : this.resume || s.skipped.length ? '' : _('Nothing to do.')}));
+        this.hints(page, s);
         const report = lastReport();
         if (report) {   // its last lines: "All checks passed (0 warnings)." or "2 check(s) failed, …"
             const sum = new TextDecoder().decode(GLib.file_get_contents(report)[1]).match(/^(All checks passed.*|\d+ check\(s\) failed.*)$/m);

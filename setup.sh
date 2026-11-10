@@ -287,11 +287,7 @@ panel_run() { bash "$KIT/tools/panel/install.sh"; }
 
 stale() { [ -e "$1" ] && echo "update ($2)" || echo "todo (optional, asks first)"; }   # stale <its backup> <why>: installed once, differs now
 keys_state() { bash "$KIT/tools/keys/install.sh" status && echo "done" || stale "$HOME/.config/mbp115/keys.backup" "shortcuts differ from the kit"; }
-keys_run() {   # install.sh shows the shortcuts and asks itself, even with --yes; 3 = declined
-    bash "$KIT/tools/keys/install.sh"; local rc=$?
-    [ $rc -eq 3 ] && { note "keys: not changed"; return 0; }
-    return $rc
-}
+keys_run() { bash "$KIT/tools/keys/install.sh"; }   # shows the shortcuts and asks itself, even with --yes; 3 = nothing changed (main loop)
 
 spotlight_state() {
     if fetched spotlight "$SPOT_REV" && bash "$KIT/tools/spotlight/install.sh" status; then
@@ -301,28 +297,20 @@ spotlight_state() {
     [ -e "$HOME/.local/share/gnome-shell/extensions/mbp115-spotlight@alexg-78" ] && echo "update (spotlight-search ${SPOT_REV:0:7})" \
         || echo "todo (optional, asks first)"
 }
-spotlight_run() {   # same contract as keys: the installer lists everything and asks itself; 3 = declined
+spotlight_run() {   # same contract as keys
     fetch spotlight "$SPOT_REPO" "$SPOT_REV" || return 1
-    bash "$KIT/tools/spotlight/install.sh"; local rc=$?
-    [ $rc -eq 3 ] && { note "spotlight: not changed"; return 0; }
-    return $rc
+    bash "$KIT/tools/spotlight/install.sh"
 }
 
 theme_state() { bash "$KIT/tools/theme/install.sh" status && echo "done" || stale "$HOME/.config/mbp115/theme.backup" "look differs from the kit"; }
-theme_run() {   # same contract as keys: the installer lists everything and asks itself; 3 = declined
-    bash "$KIT/tools/theme/install.sh"; local rc=$?
-    [ $rc -eq 3 ] && { note "theme: not changed"; return 0; }
-    return $rc
-}
+theme_run() { bash "$KIT/tools/theme/install.sh"; }   # same contract as keys
 
 login_state() { bash "$KIT/tools/login/install.sh" status && echo "done" || stale /var/lib/mbp115/login/alternatives "login screen differs from the kit"; }
-login_run() {   # same contract as keys: the installer lists everything and asks itself; 3 = declined
+login_run() {   # same contract as keys
     local a=()
     [ -z "$(ans login.logo)" ] || a+=(--logo "$(ans login.logo)")
     [ -z "$(ans login.wallpaper)" ] || a+=(--wallpaper "$(ans login.wallpaper)")
-    bash "$KIT/tools/login/install.sh" install "${a[@]}"; local rc=$?
-    [ $rc -eq 3 ] && { note "login: not changed"; return 0; }
-    return $rc
+    bash "$KIT/tools/login/install.sh" install "${a[@]}"
 }
 
 mail_state() {
@@ -332,11 +320,7 @@ mail_state() {
         *) [ -e "$HOME/.config/mbp115/mail.backup.json" ] && echo "update (Mail look)" || echo "todo (optional, asks first)" ;;
     esac
 }
-mail_run() {   # same contract as keys: the installer lists everything and asks itself; 3 = declined
-    bash "$KIT/tools/mail/install.sh"; local rc=$?
-    [ $rc -eq 3 ] && { note "mail: not changed"; return 0; }
-    return $rc
-}
+mail_run() { bash "$KIT/tools/mail/install.sh"; }   # same contract as keys; also 3 while Thunderbird stays open
 
 igpu_state() {
     if [ "$(boot_gpu)" = intel ]; then
@@ -668,7 +652,11 @@ for s in "${STEPS[@]}"; do
     f=${s//-/_}_run
     run_status step="$s"
     apt_wait
-    if "$f"; then
+    "$f"; rc=$?
+    if [ $rc -eq 3 ] && [[ $s =~ ^(keys|theme|login|spotlight|mail)$ ]]; then   # only these installers ask themselves
+        note "$s: not changed"
+        skipped+=("$s"); run_status skipped="${skipped[*]}"
+    elif [ $rc -eq 0 ]; then
         st=$(state_of "$s")
         case $st in pending-reboot*) need_reboot=yes ;; pending-logout*) need_logout=yes ;; esac
         note "$c_ok $s: ${st}"

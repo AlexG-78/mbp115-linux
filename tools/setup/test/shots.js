@@ -174,6 +174,7 @@ async function main() {
     await runShot('10-stopped', {phase: 'stopped', done: 'base touchpad panel keys theme'});
     await runShot('10-ended-unexpectedly', {pid: 999999, step: 'theme', done: 'base touchpad'});
     await runShot('11-almost-done', {phase: 'reboot', done: `${P1} ${P2}`});
+    await runShot('11-almost-done-skipped', {phase: 'logout', done: 'panel', skipped: 'mail'});
     writeAnswers({steps: `${P1.replaceAll(' ', ',')},${P2.replaceAll(' ', ',')},dgpu-off,check`});
     await reloadAs('installed');
     await runShot('12-after-restart', {step: 'dgpu-off', waiting: 'sudo', done: ''}, {resume: true});

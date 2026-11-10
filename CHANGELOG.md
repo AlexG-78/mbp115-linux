@@ -4,6 +4,7 @@
 
 Update with `./setup.sh`; the top-bar menu needs one log-out.
 
+- `setup.sh` and the app: a step that changed nothing, because you said no or Thunderbird stayed open, counts as skipped, not as done.
 - `base`: a Mac that fell asleep with the lid open wakes when the lid opens, also when the lid was closed during the sleep (before, only a key press woke it). The sleep hook clears the old wake reasons in the embedded controller, which caused the wake-up after 3 s.
 - `mail`: the Thunderbird snap keeps its temporary files in its own folder instead of `Downloads/thunderbird.tmp`.
 - `mail`: one look for every window, popup and settings page of Thunderbird (reminders, Edit Contact, New Contact, calendar, settings, accounts, add-ons): capsule buttons and pop-up buttons, rounded fields, lists and groups as cards, tabs as a segmented control, light and dark. `tools/mail/test/survey.sh` opens all of them and measures the look.

@@ -13,7 +13,7 @@ cat > "$T/stubs.sh" <<'EOF'
 # every step's state comes from $T/state-<step> (default todo), its run appends to $T/ran and fails if $T/fail-<step> exists
 for _s in "${STEPS[@]}"; do
     eval "${_s//-/_}_state() { cat \"\$TT/state-$_s\" 2>/dev/null || echo todo; }"
-    eval "${_s//-/_}_run() { echo $_s >> \"\$TT/ran\"; [ ! -e \"\$TT/after-$_s\" ] || cp \"\$TT/after-$_s\" \"\$TT/state-$_s\"; [ ! -e \"\$TT/stop-in-$_s\" ] || touch \"\$STOPF\"; [ ! -e \"\$TT/fail-$_s\" ]; }"
+    eval "${_s//-/_}_run() { echo $_s >> \"\$TT/ran\"; [ ! -e \"\$TT/after-$_s\" ] || cp \"\$TT/after-$_s\" \"\$TT/state-$_s\"; [ ! -e \"\$TT/stop-in-$_s\" ] || touch \"\$STOPF\"; [ ! -e \"\$TT/decline-$_s\" ] || return 3; [ ! -e \"\$TT/fail-$_s\" ]; }"
 done
 check_run() { echo check >> "$TT/ran"; }
 sudo() { case $1 in -v|-n) return 0 ;; *) echo "sudo $*" >> "$TT/sudo"; return 0 ;; esac; }
@@ -24,7 +24,7 @@ export TT=$T MBP115_SETUP_TEST=$T/stubs.sh MBP115_INHIBITED=1 HOME=$T/home XDG_C
 mkdir -p "$HOME" "$XDG_RUNTIME_DIR"
 S=$KIT/setup.sh RUNF=$XDG_STATE_HOME/mbp115/setup-run CONF=$XDG_CONFIG_HOME/mbp115/setup.conf
 st() { sed -n "s/^$1=//p" "$RUNF"; }
-reset() { rm -f "$T"/state-* "$T"/after-* "$T"/fail-* "$T"/stop-in-* "$T/ran" "$T/sudo" "$RUNF"; }
+reset() { rm -f "$T"/state-* "$T"/after-* "$T"/fail-* "$T"/decline-* "$T"/stop-in-* "$T/ran" "$T/sudo" "$RUNF"; }
 answers() { mkdir -p "${CONF%/*}"; printf '%s\n' "$@" > "$CONF"; }
 ran() { tr '\n' ' ' < "$T/ran" 2>/dev/null | sed 's/ $//'; }
 
@@ -65,6 +65,21 @@ t "reboot: resume opens the app first" "$(grep -c -- '--gui --resume' "$HOME/.lo
 t "reboot: resume keeps the answers" "$(grep -c -- '--answers' "$HOME/.local/share/mbp115/resume-setup.sh")" 1
 bash -n "$HOME/.local/share/mbp115/resume-setup.sh"; t "reboot: resume script is valid" $? 0
 t "reboot: check waits for the reboot" "$(ran)" "base theme kernel"
+
+# an installer that changed nothing (exit 3, e.g. Thunderbird still open): skipped, not done, and the run goes on
+reset; answers 'version=1' 'steps=base,mail,kernel'; touch "$T/decline-mail"
+out=$("$S" --answers "$CONF" </dev/null 2>&1)
+t "declined: the run goes on" "$(ran)" "base mail kernel"
+t "declined: not in done" "$(st 'done')" "base kernel"
+t "declined: in skipped" "$(st skipped)" mail
+t "declined: not failed" "$(st failed)" ""
+t "declined: phase done" "$(st phase)" 'done'
+t "declined: says so" "$(grep -c 'mail: not changed' <<<"$out")" 1
+# exit 3 from a step without its own question is a failure
+reset; answers 'version=1' 'steps=mbpfan'; touch "$T/decline-mbpfan"
+"$S" --answers "$CONF" </dev/null >/dev/null 2>&1
+t "exit 3 elsewhere: failed" "$(st failed)" mbpfan
+t "exit 3 elsewhere: not skipped" "$(st skipped)" ""
 
 # --again: a done step runs only when asked for by name
 reset; answers 'version=1' 'steps=login'; echo done > "$T/state-login"
