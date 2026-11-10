@@ -41,7 +41,7 @@ macOS sets the startup graphics back to the Radeon. The menu and the app then of
 
 | Step | What it does | Why |
 |---|---|---|
-| System Fixes | boot parameters, GRUB menu for 3 s, Wi-Fi, USB, sleep, camera, ISO keyboard, kernel watcher | the hardware works and survives sleep; the menu is the way back to another kernel or the Radeon |
+| System Fixes | boot parameters, GRUB menu for 3 s, Wi-Fi, USB, sleep, camera, video decoding in Brave and Chrome, ISO keyboard, kernel watcher | the hardware works and survives sleep; the menu is the way back to another kernel or the Radeon |
 | Trackpad | pointer curve, scroll speed, three-finger drag | feels like macOS |
 | MacBook Pro Control | sensors, fans, Radeon and brightness in the menu bar, settings window | also brings the F3/F4 keys and "No Banners on the Lock Screen" |
 | Mac Keyboard | ⌘C, ⌘V, ⌘Q and the Mac shortcuts; with keyd in every app (⌘⌫ is the Delete key: Files moves the selection to the Trash, in text it deletes the character to the right; ⌥⌫ deletes a word), ⌃ stays Control; without keyd ⌘ is Super (or Control with the option from Tweaks) and copy stays ⌃C | Your previous shortcuts are saved. |

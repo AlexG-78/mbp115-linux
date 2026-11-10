@@ -186,6 +186,7 @@ base_state() {
         && [ -x /usr/local/sbin/mbp115-sleep-guard ] && [ -x /usr/local/bin/mbp115-check ] || { echo todo; return; }
     outdated "${BASE_FILES[@]}" && { echo "update (newer tools in the kit)"; return; }
     bash "$KIT/upgrade/facetimehd.sh" status || { echo "update (camera driver)"; return; }
+    bash "$KIT/upgrade/i965.sh" status || { echo "update (video decoding)"; return; }
     bash "$KIT/upgrade/grub-params.sh" status || { echo "update (GRUB settings)"; return; }
     # /etc/mbp115/iso-off: switched off in MacBook Pro Control's settings (page Changes)
     grep -qs '^0d$' /sys/bus/hid/devices/*:05AC:*/country && ! grep -qs 'iso_layout=1' /etc/modprobe.d/mbp115-hid-apple.conf \
@@ -200,12 +201,14 @@ base_run() {
         sudo bash "$KIT/guard/install.sh" >/dev/null && sudo install -Dm755 "$KIT/tools/mbp115-check" /usr/local/bin/mbp115-check \
             && sudo bash "$KIT/tools/kernel/install.sh" \
             && { bash "$KIT/upgrade/facetimehd.sh" status || sudo bash "$KIT/upgrade/facetimehd.sh"; } \
+            && { bash "$KIT/upgrade/i965.sh" status || { sudo bash "$KIT/upgrade/i965.sh" && systemctl --user daemon-reload; } || true; } \
             && { bash "$KIT/upgrade/grub-params.sh" status || sudo bash "$KIT/upgrade/grub-params.sh"; }
         return
     fi
     sudo MBP115_SETUP=1 bash "$KIT/upgrade/3-setup-2610.sh" || return 1
     sudo install -Dm755 "$KIT/tools/mbp115-check" /usr/local/bin/mbp115-check
     sudo bash "$KIT/tools/kernel/install.sh"
+    systemctl --user daemon-reload   # the user manager outlives a log-out; a reload reads environment.d again (i965 path)
 }
 
 kernel_state() {
@@ -371,7 +374,7 @@ check_run() {   # only what setup installed and configured; the log analysis is 
 state_of() { local f=${1//-/_}_state; "$f" 2>/dev/null; }
 describe() {
     case $1 in
-        base) echo "boot parameters, GRUB menu (3 s), Wi-Fi/USB/sleep fixes, camera, sleep guard, kernel update watcher" ;;
+        base) echo "boot parameters, GRUB menu (3 s), Wi-Fi/USB/sleep fixes, camera, video decoding in Brave/Chrome, sleep guard, kernel update watcher" ;;
         kernel) echo "patched kernel (amdgpu suspend, cursor, fast resume, Radeon power-up, charge limit, battery percent)" ;;
         mbpfan) echo "fan control for the Linux >= 7.3 applesmc interface" ;;
         prochot) echo "stop the SMC from pinning the CPU to 800 MHz" ;;

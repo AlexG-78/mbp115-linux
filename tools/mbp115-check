@@ -237,6 +237,11 @@ if have vulkaninfo; then
     elif [ "$dis_off" = yes ]; then info "no Vulkan device while the Radeon is off (Ubuntu's Mesa has no Vulkan driver for Haswell; games use the Radeon)"
     else warn "no Vulkan device (ICDs: $(ls /usr/share/vulkan/icd.d/ 2>/dev/null | tr '\n' ' '))"; fi
 fi
+if [ "$igd" = yes ]; then   # upgrade/i965.sh: Ubuntu's i965 makes Chromium-based browsers decode on the CPU
+    if [ ! -s /usr/local/lib/mbp115/dri/i965_drv_video.so ]; then warn "video decoding in Brave/Chrome on the CPU (patched i965 driver missing: ./setup.sh)"
+    elif [[ ${LIBVA_DRIVERS_PATH:-} == /usr/local/lib/mbp115/dri* ]]; then ok "video decoding in Brave/Chrome on the GPU (patched i965)"
+    else warn "patched i965 driver installed, not active in this session (log out and back in)"; fi
+fi
 [ "${XDG_SESSION_TYPE:-}" = wayland ] && ok "session: Wayland" || info "session: ${XDG_SESSION_TYPE:-unknown}"
 # current scale from Mutter (monitors.xml can also hold old layouts, e.g. from Radeon mode)
 s=$(gdbus call --session --dest org.gnome.Mutter.DisplayConfig --object-path /org/gnome/Mutter/DisplayConfig \

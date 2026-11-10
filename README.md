@@ -13,7 +13,7 @@ hardware fixes, a patched kernel and an optional macOS-style desktop.
 | Area | Content |
 |---|---|
 | Kernel | Ubuntu kernel plus 6 patches: Radeon resume from sleep, faster wake-up, Radeon power-on, cursor, battery charge limit, no false battery percentage |
-| Graphics | desktop on the Intel Iris Pro, Radeon R9 M370X on demand, boot GPU switch |
+| Graphics | desktop on the Intel Iris Pro, Radeon R9 M370X on demand, boot GPU switch, video decoding on the GPU in Brave and Chrome |
 | Power and thermal | sleep (S3) with the lid closed or open, hibernate, SMC CPU-brake fix, fan control for Linux ≥ 7.3, lower idle power, charge limit (GNOME's battery health option) |
 | Devices | Wi-Fi after sleep, FaceTime HD camera, ISO keyboard layout, light sensor |
 | Trackpad | macOS pointer curve, scroll acceleration, three-finger drag |
@@ -32,6 +32,7 @@ hardware fixes, a patched kernel and an optional macOS-style desktop.
 |---|---|
 | Intel GPU, Wayland | ✅ |
 | Radeon R9 M370X | ✅ on demand |
+| Video decoding in Brave/Chrome | ✅ H.264 on the GPU · VP8/VP9 on the CPU (not in this GPU) |
 | Sleep (S3) | ✅ |
 | Hibernate | ✅ Radeon on · 🔍 Radeon off |
 | Charge limit | ✅ |
@@ -78,7 +79,7 @@ First the steps that need you (questions, GNOME's extension dialogs, about 15 mi
 
 | Step | Content | Then |
 |---|---|---|
-| `base` | boot parameters, GRUB menu visible for 3 s, Wi-Fi/USB/sleep fixes, camera, both speaker outputs, ISO keyboard, NMI watchdog off (saves battery), sleep guard, kernel update watcher | – |
+| `base` | boot parameters, GRUB menu visible for 3 s, Wi-Fi/USB/sleep fixes, camera, video decoding in Brave/Chrome, both speaker outputs, ISO keyboard, NMI watchdog off (saves battery), sleep guard, kernel update watcher | – |
 | `touchpad` | trackpad library, three-finger drag | log out |
 | `panel` | top-bar menu; F3/F4 as Mission Control and Launchpad; notifications no longer turn on the locked screen; a warning when a disk is pulled out without ejecting, like macOS; keyboard light off after 10 s without input (adjustable); larger icons and text in the menu bar (adjustable) | log out |
 | `keys` ° | Mac keyboard via keyd (⌘⌫ deletes, in Files to the Trash), GNOME shortcuts | – |
@@ -141,6 +142,7 @@ rm -f ~/.local/share/applications/io.github.alexg78.mbp115.Setup.desktop ~/.loca
 | [mkucharek/mbp-2015-linux](https://github.com/mkucharek/mbp-2015-linux) | basis of the kernel build script and the sleep guard | MIT |
 | Kernel patches | 0001 Maciej Kucharek, 0002 Alex Deucher (AMD), 0003 Chris Paulson-Ellis, 0004 and 0006 this repo, 0005 based on [c---/applesmc-next](https://github.com/c---/applesmc-next) (Chris Osgood) | GPL-2.0 |
 | [patjak/facetimehd](https://github.com/patjak/facetimehd), [facetimehd-firmware](https://github.com/patjak/facetimehd-firmware) | camera driver, patched so Chromium-based apps find the camera; firmware extracted from Apple's driver download at install time | GPL-2.0 |
+| [intel/intel-vaapi-driver](https://github.com/intel/intel-vaapi-driver) | Intel video driver (i965), patched so Chromium-based browsers decode video on the GPU | MIT |
 | [linux-on-mac/mbpfan](https://github.com/linux-on-mac/mbpfan) | fan daemon, patched for Linux ≥ 7.3 | GPL-3.0 |
 | [rawneo/3-finger-drag](https://github.com/rawneo/3-finger-drag) | idea for the three-finger drag | MIT |
 | [0xbb/gpu-switch](https://github.com/0xbb/gpu-switch) | firmware GPU switch | MIT |

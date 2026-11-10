@@ -10,6 +10,7 @@
 #   - USB controller XHC1 no longer a wakeup source (spurious wakeups)
 #   - sleep hook: unload the Wi-Fi and camera modules before suspend/hibernate, reload them afterwards
 #   - camera: facetimehd via DKMS from a pinned commit plus the kit patch + firmware (upgrade/facetimehd.sh)
+#   - video decoding on the Intel GPU in Chromium-based browsers: patched i965 driver (upgrade/i965.sh)
 #   - build tools for the kernel build (step 4)
 set -euo pipefail
 KIT=$(cd "$(dirname "$0")/.." && pwd)
@@ -20,6 +21,7 @@ if [ "${1:-}" = remove ]; then
     grub-editenv /boot/grub/grubenv unset saved_entry 2>/dev/null || true
     udevadm control --reload
     bash "$KIT/upgrade/facetimehd.sh" remove
+    bash "$KIT/upgrade/i965.sh" remove
     bash "$KIT/guard/install.sh" remove
     bash "$KIT/tools/kernel/install.sh" remove
     update-grub 2>&1 | tail -1
@@ -74,6 +76,9 @@ apt-get install -y --no-install-recommends gir1.2-vte-3.91 || echo "   gir1.2-vt
 
 echo "== Camera (facetimehd)"
 bash "$KIT/upgrade/facetimehd.sh"
+
+echo "== Video decoding in Brave and Chrome (i965)"
+bash "$KIT/upgrade/i965.sh" || true   # without it the browsers decode on the CPU, as before
 
 echo "== Release-upgrade leftovers"
 # dpkg keeps the obsolete conffile logrotate.d/cloud-init next to its successor cloud-init-base; logrotate fails on the duplicate
