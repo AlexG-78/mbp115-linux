@@ -1,4 +1,5 @@
 // Headless test driver for the top-bar menu. Run through ../run.sh, never install it.
+import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Shell from 'gi://Shell';
@@ -167,6 +168,35 @@ export default class TestExtension extends Extension {
         return Main.panel.statusArea[UUID];
     }
 
+    // Apps with a four-finger pinch-in, only while Touchpad Gesture Customization is on (fake events, stubbed lookups)
+    _appsPinch(ind) {
+        const apps = ind._apps, mgr = Main.extensionManager, lookup = mgr.lookup, showApps = Main.overview.showApps;
+        let gestures = false, opened = 0;
+        mgr.lookup = uuid => uuid === 'touchpad-gesture-customization@coooolapps.com' ? {state: gestures ? 1 : 2}
+            : uuid === 'mbp115-spotlight@alexg-78' ? undefined : lookup.call(mgr, uuid);
+        Main.overview.showApps = () => opened++;
+        const P = Clutter.TouchpadGesturePhase;
+        const pinch = (fingers, scale) => [[P.BEGIN, 1], [P.UPDATE, (1 + scale) / 2], [P.UPDATE, scale], [P.END, 0]]
+            .forEach(([phase, sc]) => apps._event({type: () => Clutter.EventType.TOUCHPAD_PINCH,
+                get_touchpad_gesture_finger_count: () => fingers, get_gesture_phase: () => phase, get_gesture_pinch_scale: () => sc}));
+        const desktopShown = apps._desktopShown;
+        try {
+            this._check(apps._id > 0, 'pinch: event filter added');
+            pinch(4, 0.5); this._check(opened === 0, 'pinch: nothing without the gesture extension');
+            gestures = true;
+            pinch(4, 0.5); this._check(opened === 1, 'pinch: four fingers together open Apps');
+            pinch(4, 0.8); this._check(opened === 1, 'pinch: a small pinch does nothing');
+            pinch(4, 1.6); this._check(opened === 1, 'pinch: spreading does nothing (Show Desktop)');
+            pinch(3, 0.5); this._check(opened === 1, 'pinch: three fingers do nothing');
+            apps._desktopShown = () => true;
+            pinch(4, 0.5); this._check(opened === 1, 'pinch: after Show Desktop it only brings the windows back');
+        } finally {
+            mgr.lookup = lookup;
+            Main.overview.showApps = showApps;
+            apps._desktopShown = desktopShown;
+        }
+    }
+
     async _run() {
         // enabled after the startup animation: that is when the restore used to be skipped
         while (Main.layoutManager._startingUp)
@@ -180,6 +210,7 @@ export default class TestExtension extends Extension {
         const windows = await this._reopenRestore(snapshot);
         ind = await this._reopenDialog(ind, snapshot);
         ind = await this._barSize(ind);
+        this._appsPinch(ind);
         windows.forEach(w => w.delete(global.get_current_time()));
         await wait(800);
         ind.menu.open(false);

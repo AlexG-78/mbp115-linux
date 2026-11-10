@@ -46,7 +46,7 @@ export function changes(_) {
         'lock-prompt': [_('Password Field First'), _('Also after waking up')],
         'lock-sharp': [_('Sharp Desktop Picture'), _('Blur my Shell')],
         'f3f4': [_('Mission Control and Launchpad Keys'), _('F3: overview, F4: all apps')],
-        'gestures': [_('Four-Finger Gestures'), _('Spread: desktop, tap: notifications')],
+        'gestures': [_('Four-Finger Gestures'), _('Spread: desktop, pinch: apps, tap: notifications')],
         'accent': [_('Blue Accent Color'), _('Replaces Ubuntu’s orange only')],
         'sound': [_('elementary Sounds'), _('Replaces the default sounds only')],
         'boot-logo': [_('Boot Logo'), _('Logo and progress bar')],

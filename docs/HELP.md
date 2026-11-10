@@ -105,7 +105,7 @@ Each change has a switch in **MacBook Pro Setup › Single Changes** and in the 
 | Magic Lamp | windows shrink into the dock like the genie effect. Only with Ubuntu Dock | Magic Lamp |
 | Disks on the Desktop | memory cards and USB disks show up on the desktop, like in the Finder; right-click to eject | Desktop Icons |
 | Banners Top Right | gone after 5 seconds, also when you were away | Notification Configurator |
-| Four-Finger Gestures | spread thumb and three fingers: desktop, pinch them together: windows back; tap with four fingers: notifications; four fingers up: overview, again: all apps; sideways: workspaces. Three fingers drag. Its own defaults close a window or tab on a pinch: the kit sets them to the above | Touchpad Gesture Customization |
+| Four-Finger Gestures | spread thumb and three fingers: desktop, pinch them together: windows back, otherwise all apps (Spotlight's app view, without Spotlight GNOME's app grid); tap with four fingers: notifications; four fingers up: overview, again: all apps; sideways: workspaces. Three fingers drag. Its own defaults close a window or tab on a pinch: the kit sets them to the above | Touchpad Gesture Customization, MacBook Pro Control |
 | No Banners on the Lock Screen | banners turned the screen back on; they wait in the list until you unlock | GNOME setting |
 | Sharp Desktop Picture | on the lock screen, instead of blurred and darkened | Blur my Shell |
 | Mission Control and Launchpad Keys | F3 opens the overview, F4 all apps | GNOME shortcuts |

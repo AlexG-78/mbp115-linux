@@ -148,8 +148,8 @@ This installs a macOS look (variant: $V, follows your light/dark style) for your
                                       macOS Dock, icons close together, hides when a window needs room
    notification banners               top right, gone after 5 s (Notification Configurator, extensions.gnome.org)
    memory cards, USB disks            on the desktop like in the Finder (Desktop Icons); right-click to eject
-   trackpad gestures                  four fingers: spread for the desktop, tap for notifications (Touchpad Gesture
-                                      Customization, extensions.gnome.org)
+   trackpad gestures                  four fingers: spread for the desktop, pinch for apps, tap for notifications
+                                      (Touchpad Gesture Customization, extensions.gnome.org)
    build tools via apt (sudo)         sassc libglib2.0-dev-bin libxml2-utils git, if missing
 Then three optional extras, each asked separately: Inter font, Magic Lamp, Blur my Shell (with it also: frosted
 dark menu bar, glass Dock, sharp desktop picture on the lock screen).

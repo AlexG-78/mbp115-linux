@@ -61,7 +61,7 @@ info() {   # info <id>: group|title
         lock-prompt)    echo "lockscreen|Password field first, also after waking up" ;;
         lock-sharp)     echo "lockscreen|Sharp desktop picture on the lock screen (Blur my Shell)" ;;
         f3f4)           echo "keyboard|F3 opens the overview, F4 all apps" ;;
-        gestures)       echo "trackpad|Four fingers: spread for the desktop, tap for notifications (Touchpad Gesture Customization)" ;;
+        gestures)       echo "trackpad|Four fingers: spread for the desktop, pinch for apps, tap for notifications (Touchpad Gesture Customization)" ;;
         accent)       echo "colours|Blue accent colour (only replaces Ubuntu's orange)" ;;
         sound)          echo "colours|elementary system sounds (only replaces the default sounds)" ;;
         boot-logo)      echo "startup|Boot logo with a progress bar (Plymouth)" ;;
