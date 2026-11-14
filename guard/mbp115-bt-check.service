@@ -1,0 +1,11 @@
+[Unit]
+Description=MBP11,5: Bluetooth back when its chip missed the reset at boot
+After=bluetooth.service
+
+[Service]
+# exec, not oneshot: a recovery takes 15-30 s and must not hold up the desktop
+Type=exec
+ExecStart=/usr/local/sbin/mbp115-bt-check
+
+[Install]
+WantedBy=multi-user.target

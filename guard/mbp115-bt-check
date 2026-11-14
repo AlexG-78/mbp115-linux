@@ -1,0 +1,26 @@
+#!/bin/bash
+# mbp115-bt-check - brings Bluetooth back when its chip missed the reset at boot.
+#
+# The Apple BCM20703 (USB 05ac:8290) misses its reset on about half the boots ("hci0: BCM: Reset
+# failed (-110)"), and Bluetooth then stays away until the first sleep. Reloading btusb alone does
+# not wake a hung chip, so it is also reset on the USB bus, up to 3 times. Runs once per boot
+# (mbp115-bt-check.service, in the background). Log: journalctl -u mbp115-bt-check -b
+# Port of bt-check from github.com/mkucharek/mbp-2015-linux (MIT).
+set -u
+lsusb -d 05ac:8290 >/dev/null 2>&1 || { echo "no Apple Bluetooth chip"; exit 0; }
+# bluetoothd lists only controllers that came up; without it a missing one cannot be told apart
+systemctl is-active -q bluetooth.service || { echo "bluetoothd not running, nothing to check"; exit 0; }
+for attempt in 0 1 2 3; do   # 0: wait only; after each reset, wait again (the original skipped that after the last one)
+    if [ $attempt -gt 0 ]; then
+        echo "no Bluetooth controller: USB reset and btusb reload (attempt $attempt)"
+        modprobe -r btusb; sleep 1
+        usbreset 05ac:8290 || true; sleep 2
+        modprobe btusb; sleep 3
+    fi
+    for _ in $(seq 10); do
+        timeout 3 bluetoothctl list 2>/dev/null | grep -q '^Controller' && { echo "controller OK"; exit 0; }
+        sleep 1
+    done
+done
+echo "Bluetooth controller still missing after 3 attempts (sleep and wake, or shut down and start, bring it back)"
+exit 1

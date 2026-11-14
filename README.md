@@ -79,7 +79,7 @@ First the steps that need you (questions, GNOME's extension dialogs, about 15 mi
 
 | Step | Content | Then |
 |---|---|---|
-| `base` | boot parameters, GRUB menu visible for 3 s, Wi-Fi/USB/sleep fixes, camera, video decoding in Brave/Chrome, both speaker outputs, ISO keyboard, NMI watchdog off (saves battery), sleep guard, kernel update watcher | – |
+| `base` | boot parameters, GRUB menu visible for 3 s, Wi-Fi/USB/sleep fixes, camera, video decoding in Brave/Chrome, both speaker outputs, Bluetooth after a failed start, ISO keyboard, NMI watchdog off (saves battery), sleep guard, kernel update watcher | – |
 | `touchpad` | trackpad library, three-finger drag | log out |
 | `panel` | top-bar menu; F3/F4 as Mission Control and Launchpad; notifications no longer turn on the locked screen; a warning when a disk is pulled out without ejecting, like macOS; keyboard light off after 10 s without input (adjustable); larger icons and text in the menu bar (adjustable) | log out |
 | `keys` ° | Mac keyboard via keyd (⌘⌫ deletes, in Files to the Trash), GNOME shortcuts | – |
@@ -139,7 +139,7 @@ rm -f ~/.local/share/applications/io.github.alexg78.mbp115.Setup.desktop ~/.loca
 
 | Project | Used for | License |
 |---|---|---|
-| [mkucharek/mbp-2015-linux](https://github.com/mkucharek/mbp-2015-linux) | basis of the kernel build script and the sleep guard | MIT |
+| [mkucharek/mbp-2015-linux](https://github.com/mkucharek/mbp-2015-linux) | basis of the kernel build script, the sleep guard and the Bluetooth check at boot | MIT |
 | Kernel patches | 0001 Maciej Kucharek, 0002 Alex Deucher (AMD), 0003 Chris Paulson-Ellis, 0004 and 0006 this repo, 0005 based on [c---/applesmc-next](https://github.com/c---/applesmc-next) (Chris Osgood) | GPL-2.0 |
 | [patjak/facetimehd](https://github.com/patjak/facetimehd), [facetimehd-firmware](https://github.com/patjak/facetimehd-firmware) | camera driver, patched so Chromium-based apps find the camera; firmware extracted from Apple's driver download at install time | GPL-2.0 |
 | [intel/intel-vaapi-driver](https://github.com/intel/intel-vaapi-driver) | Intel video driver (i965), patched so Chromium-based browsers decode video on the GPU | MIT |

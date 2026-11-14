@@ -343,6 +343,7 @@ else bad "no Wi-Fi interface"; fi
 if have bluetoothctl; then
     bluetoothctl show 2>/dev/null | grep -q 'Powered: yes' && ok "Bluetooth controller on ($(bluetoothctl show | sed -n 's/^Controller //p' | cut -d' ' -f1))" \
         || warn "Bluetooth controller off or missing"
+    J -u mbp115-bt-check | grep -q 'USB reset' && info "Bluetooth chip missed its reset at boot; mbp115-bt-check reset it ($(J -u mbp115-bt-check | tail -1))"
 fi
 rfkill list 2>/dev/null | grep -q 'blocked: yes' && warn "rfkill: something is blocked ($(rfkill list | grep -B2 'blocked: yes' | sed -n 's/^[0-9]*: //p' | tr '\n' ' '))" || ok "nothing blocked by rfkill"
 

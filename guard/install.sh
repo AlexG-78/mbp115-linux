@@ -12,6 +12,7 @@
 #   /usr/local/sbin/mbp115-set-default     pins the GRUB default to one kernel
 #   /etc/modprobe.d/mbp115-hid-apple.conf  ISO keyboards only: ^/° and </> in the right place (hid_apple iso_layout=1)
 #   /usr/lib/firmware/mbp115-audio.fw, /etc/modprobe.d/mbp115-audio.conf   both speaker outputs (from the next start)
+#   /usr/local/sbin/mbp115-bt-check (+ .service)   Bluetooth back when its chip missed the reset at boot
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 tools=$here/../tools
@@ -41,6 +42,8 @@ case ${1:-install} in
     install -Dm644 "$here/60-mbp115-power.conf"          /etc/sysctl.d/60-mbp115-power.conf
     install -Dm644 "$here/mbp115-audio.fw"               /usr/lib/firmware/mbp115-audio.fw
     install -Dm644 "$here/mbp115-audio.conf"             /etc/modprobe.d/mbp115-audio.conf   # snd-hda-intel is not in the initramfs
+    install -Dm755 "$here/mbp115-bt-check"               /usr/local/sbin/mbp115-bt-check
+    install -Dm644 "$here/mbp115-bt-check.service"       /etc/systemd/system/mbp115-bt-check.service
     sysctl -q -p /etc/sysctl.d/60-mbp115-power.conf
     mkdir -p /etc/mbp115; touch /etc/mbp115/fixed-kernels
     iso_apply
@@ -49,7 +52,7 @@ case ${1:-install} in
     rm -f /usr/local/sbin/mbp115-fixcheck /etc/systemd/system/mbp115-fixcheck.service /etc/systemd/system/mbp115-fixcheck.timer
     systemctl daemon-reload
     udevadm control --reload
-    systemctl enable mbp115-sleep-guard.service
+    systemctl enable mbp115-sleep-guard.service mbp115-bt-check.service
     # classify every installed kernel once
     for k in /boot/vmlinuz-*; do
         [ -e "$k" ] || continue
@@ -59,12 +62,13 @@ case ${1:-install} in
     ;;
   remove)
     hid=$([ -e $ISO ] && echo yes || true)
-    systemctl disable mbp115-sleep-guard.service 2>/dev/null || true
+    systemctl disable mbp115-sleep-guard.service mbp115-bt-check.service 2>/dev/null || true
     systemctl disable --now mbp115-fixcheck.timer 2>/dev/null || true
     rm -f /usr/local/sbin/mbp115-sleep-guard /etc/systemd/system/mbp115-sleep-guard.service \
           /etc/udev/rules.d/90-mbp115-guard.rules /etc/kernel/postinst.d/zz-mbp115-kernel-check \
           /usr/lib/systemd/system-sleep/62-mbp115-lid /usr/lib/systemd/system-sleep/63-mbp115-sdcard \
           /etc/sysctl.d/60-mbp115-power.conf /usr/lib/firmware/mbp115-audio.fw /etc/modprobe.d/mbp115-audio.conf \
+          /usr/local/sbin/mbp115-bt-check /etc/systemd/system/mbp115-bt-check.service \
           /usr/local/sbin/mbp115-fixcheck /usr/local/sbin/mbp115-set-default /etc/modprobe.d/mbp115-hid-apple.conf \
           /etc/systemd/system/mbp115-fixcheck.service /etc/systemd/system/mbp115-fixcheck.timer
     systemctl daemon-reload; udevadm control --reload
