@@ -214,6 +214,13 @@ t "lock prompt: no fingerprint check"   "$(r /org/gnome/login-screen/enable-fing
 "$UI" revert lock-prompt; t "lock prompt: off" "$(st lock-prompt)" "original/off"
 t "lock prompt: out of the list"        "$(gsettings get org.gnome.shell enabled-extensions | grep -c mbp115-login)" 0
 t "lock prompt: fingerprint check back" "$(r /org/gnome/login-screen/enable-fingerprint-authentication)" ""
+# disabled-extensions wins over enabled-extensions: an old entry there keeps the extension off
+gsettings set org.gnome.shell disabled-extensions "['other@x', 'mbp115-login@alexg-78']"
+"$UI" apply lock-prompt; t "lock prompt: on despite the old entry" "$(st lock-prompt)" "kit/on"
+t "lock prompt: out of disabled list"   "$(gsettings get org.gnome.shell disabled-extensions)" "['other@x']"
+gsettings set org.gnome.shell disabled-extensions "['mbp115-login@alexg-78']"
+t "lock prompt: disabled counts as off" "$(st lock-prompt)" "original/on"
+"$UI" revert lock-prompt; gsettings reset org.gnome.shell disabled-extensions
 hid=$R/sys/bus/hid/devices/0003:05AC:0274.0001
 mkdir -p "$R/etc/alternatives" "$hid"; echo 0d > "$hid/country"
 ln -s /usr/share/plymouth/themes/mbp115/mbp115.plymouth "$R/etc/alternatives/default.plymouth"

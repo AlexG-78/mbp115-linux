@@ -24,9 +24,15 @@ ext_enable() {   # $1 enable|disable; also works before GNOME has seen the exten
     if [ "$1" = enable ]; then
         case $cur in *"'$UUID'"*) ;; "@as []"|"[]") gsettings set org.gnome.shell enabled-extensions "['$UUID']" ;;
             *) gsettings set org.gnome.shell enabled-extensions "${cur%]}, '$UUID']" ;; esac
+        # GNOME keeps an extension off while disabled-extensions lists it, also when enabled-extensions does
+        cur=$(gsettings get org.gnome.shell disabled-extensions)
+        case $cur in *"'$UUID'"*) gsettings set org.gnome.shell disabled-extensions "$(echo "$cur" | sed "s/, '$UUID'//;s/'$UUID', //;s/'$UUID'//")" ;; esac
     else
         gsettings set org.gnome.shell enabled-extensions "$(echo "$cur" | sed "s/, '$UUID'//;s/'$UUID', //;s/'$UUID'//")"
     fi
+}
+ext_on() {   # in enabled-extensions and not in disabled-extensions, which wins
+    gsettings get org.gnome.shell enabled-extensions | grep -q "'$UUID'" && ! gsettings get org.gnome.shell disabled-extensions | grep -q "'$UUID'"
 }
 same() { diff -rq "$here/extension/$UUID" "$EXTDIR" >/dev/null 2>&1; }   # diff follows the kit's symlinks
 
@@ -65,7 +71,7 @@ TXT
     echo "removed (log out and back in to unload it)"
     ;;
   status)
-    same && gsettings get org.gnome.shell enabled-extensions | grep -q "'$UUID'" \
+    same && ext_on \
         && bash "$here/../ui/install.sh" status && "$UI" ok f3f4 lock-notify
     ;;
   *) echo "Usage: $0 [install|remove|status]"; exit 2 ;;

@@ -140,7 +140,10 @@ ext_ok() { ext_info "$1" >/dev/null; }
 ext_on() { ext_info "$1" | grep -qE 'State: *(ACTIVE|ENABLED)'; }
 ext_dir() { ext_info "$1" | sed -n 's/^ *Path: //p'; }
 ext_set() { gnome-extensions "$1" "$2" && unset "EXT[$2]"; }   # ext_set enable|disable <uuid>
-spotlight_on() { gsettings get org.gnome.shell enabled-extensions 2>/dev/null | grep -q "'$SPOTLIGHT'"; }
+spotlight_on() {   # disabled-extensions wins over enabled-extensions
+    gsettings get org.gnome.shell enabled-extensions 2>/dev/null | grep -q "'$SPOTLIGHT'" \
+        && ! gsettings get org.gnome.shell disabled-extensions 2>/dev/null | grep -q "'$SPOTLIGHT'"
+}
 ext_of() {   # ext_of <id>: the extension a change works through
     case $1 in
         shell-dark) echo "$UT" ;;
@@ -291,7 +294,8 @@ state() {
         return
     fi
     # enabled by name, not through the shell: right after the login step it does not know the extension yet
-    if [ "$1" = lock-prompt ] && ! KB=org.gnome.shell has enabled-extensions "$LOGIN"; then echo original; return; fi
+    if [ "$1" = lock-prompt ] && { ! KB=org.gnome.shell has enabled-extensions "$LOGIN" \
+            || KB=org.gnome.shell has disabled-extensions "$LOGIN"; }; then echo original; return; fi
     if [ "$1" = f3f4 ]; then
         while read -r k sym; do has "$k" "$sym" || kit=0; done < <(f3f4_pairs)
         [ $kit = 1 ] && echo kit && return
@@ -384,7 +388,8 @@ apply() {
         else install_ext "$u" || { echo "$id: $u was not installed (cancelled, or no network)" >&2; return 1; }
              store "$APPLIED" "ext:installed:$u" 1; fi
     fi
-    [ "$id" != lock-prompt ] || KB=org.gnome.shell strv add enabled-extensions "$LOGIN"
+    # disabled-extensions wins over enabled-extensions
+    [ "$id" != lock-prompt ] || { KB=org.gnome.shell strv add enabled-extensions "$LOGIN"; KB=org.gnome.shell strv del disabled-extensions "$LOGIN"; }
     if [ "$id" = clock-right ] && tbo_on; then
         [ "$(clock_box)" = right ] || store "$APPLIED" tbo:clock "$(clock_box)"   # where it goes back to; one the user put there stays
         clock_to right

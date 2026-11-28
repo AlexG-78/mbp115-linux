@@ -24,6 +24,9 @@ ext_enable() {   # $1 enable|disable; also works before GNOME has seen the exten
     if [ "$1" = enable ]; then
         case $cur in *"'$UUID'"*) ;; "@as []"|"[]") gsettings set org.gnome.shell enabled-extensions "['$UUID']" ;;
             *) gsettings set org.gnome.shell enabled-extensions "${cur%]}, '$UUID']" ;; esac
+        # GNOME keeps an extension off while disabled-extensions lists it, also when enabled-extensions does
+        cur=$(gsettings get org.gnome.shell disabled-extensions)
+        case $cur in *"'$UUID'"*) gsettings set org.gnome.shell disabled-extensions "$(echo "$cur" | sed "s/, '$UUID'//;s/'$UUID', //;s/'$UUID'//")" ;; esac
     else
         gsettings set org.gnome.shell enabled-extensions "$(echo "$cur" | sed "s/, '$UUID'//;s/'$UUID', //;s/'$UUID'//")"
     fi

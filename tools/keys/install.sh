@@ -86,13 +86,16 @@ make_plan() {    # keyd if its config is installed or $1 = keyd, otherwise Contr
       ) ;;
     esac
     # ⌘Space belongs to Spotlight Search (tools/spotlight) while that extension is enabled
-    if gsettings get org.gnome.shell enabled-extensions | grep -q "'mbp115-spotlight@alexg-78'"; then
+    if spotlight_on; then
         for i in "${!PLAN[@]}"; do [[ ${PLAN[$i]} == *"toggle-overview <$CMD>space"* ]] && unset 'PLAN[i]'; done
     fi
 }
 
 has_key() { gsettings writable "$1" "$2" >/dev/null 2>&1; }      # schema missing (e.g. no Ubuntu Dock) -> skip
 has() { gsettings get "$1" "$2" | grep -qF "'$3'"; }
+spotlight_on() {   # enabled; GNOME keeps it off while disabled-extensions lists it, also when enabled-extensions does
+    has org.gnome.shell enabled-extensions mbp115-spotlight@alexg-78 && ! has org.gnome.shell disabled-extensions mbp115-spotlight@alexg-78
+}
 plan_lines() {   # what the plan changes, as the step lists it: op<TAB>text (no drop of a value that is not there)
     local p op s k a
     for p in "${PLAN[@]}"; do
@@ -197,7 +200,7 @@ case ${1:-install} in
     fi
     applied || { echo "Some changes could not be made."; exit 1; }
     echo "Done - the shortcuts work right away."
-    [ $MODE = keyd ] && gsettings get org.gnome.shell enabled-extensions | grep -q "'mbp115-spotlight@alexg-78'" \
+    [ $MODE = keyd ] && spotlight_on \
         && ! bash "$here/../spotlight/install.sh" status 2>/dev/null && echo "   Spotlight moves to ⌘Space with: ./setup.sh --only spotlight"
     true
     ;;
