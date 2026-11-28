@@ -2238,3 +2238,50 @@ msgstr "_Einrichten"
 #: tools/setup/wizard.js:498
 msgid "Summary"
 msgstr "Zusammenfassung"
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/applemenu.js:47
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:33
+msgid "Apple Menu"
+msgstr "Apple-Menü"
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:33
+msgid "Instead of Activities at the left end"
+msgstr "Statt „Aktivitäten“ ganz links"
+
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:79
+msgid "About This Mac"
+msgstr "Über diesen Mac"
+
+#: tools/desktop/extension/mbp115-desktop@alexg-78/extension.js:29
+msgid "About This Computer"
+msgstr "Über diesen Computer"
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/applemenu.js:65
+msgid "System Settings…"
+msgstr "Systemeinstellungen …"
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/applemenu.js:68
+msgid "Force Quit…"
+msgstr "Sofort beenden …"
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/applemenu.js:70
+msgid "Sleep"
+msgstr "Ruhezustand"
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/applemenu.js:71
+msgid "Restart…"
+msgstr "Neustart …"
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/applemenu.js:72
+msgid "Shut Down…"
+msgstr "Ausschalten …"
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/applemenu.js:74
+msgctxt "action"
+msgid "Lock Screen"
+msgstr "Bildschirm sperren"
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/applemenu.js:75
+#, javascript-format
+msgid "Log Out %s…"
+msgstr "%s abmelden …"

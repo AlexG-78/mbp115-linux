@@ -48,11 +48,12 @@ case ${1:-install} in
     cat <<TXT
 
 Done. Log out once and back in; then:
+The Apple menu sits at the left end of the top bar, in place of Activities (the overview: Super or F3).
 Log out, restart and power off ask whether to reopen your windows at the next login.
 Pull out a disk without ejecting it and a warning says so, like macOS.
 The top bar has larger icons and text, F3 and F4 of an Apple keyboard open the overview and all apps,
 and notifications no longer turn on the locked screen.
-Settings (top bar size, every change the kit made, each one switchable): Extensions app, mbp115 Desktop,
+Settings (Apple menu, top bar size, every change the kit made, each one switchable): Extensions app, mbp115 Desktop,
 or: gnome-extensions prefs $UUID
 TXT
     ;;

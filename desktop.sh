@@ -14,8 +14,8 @@
 # Steps:
 #   theme      MacTahoe theme, icons, cursors, sounds, blue accent, slim title bars, Quick Settings, Dock like macOS,
 #              app menus in the menu bar, banners top right, disks on the desktop, Blur my Shell (tools/theme)
-#   desktop    mbp115 Desktop, the parts of MacBook Pro Control that need no MacBook: windows reopen at login, a
-#              warning for disks pulled out, top-bar size, a settings window with the page Changes (tools/desktop)
+#   desktop    mbp115 Desktop, the parts of MacBook Pro Control that need no MacBook: the Apple menu, windows reopen
+#              at login, a warning for disks pulled out, top-bar size, a settings window with the page Changes (tools/desktop)
 #   keys       Mac keyboard via keyd and Mac shortcuts; only with an Apple keyboard attached (tools/keys)
 #   mail       Thunderbird like Apple's Mail (tools/mail)
 #   spotlight  Spotlight Search on ⌘Space; needs GNOME 51 (Ubuntu 26.10)
@@ -151,7 +151,7 @@ state_of() { "$1_state" 2>/dev/null; }
 describe() {
     case $1 in
         theme) echo "macOS look: MacTahoe theme, icons, cursors, sounds, Dock, app menus, banners (+ Inter, Magic Lamp, Blur my Shell)" ;;
-        desktop) echo "windows reopen at login, warning for disks pulled out, top-bar size; settings window with the page Changes" ;;
+        desktop) echo "Apple menu, windows reopen at login, warning for disks pulled out, top-bar size; settings with the page Changes" ;;
         keys) echo "Mac keyboard (keyd: ⌘C/⌘V, ⌃ as Control) and shortcuts: screenshots, search, Spaces, lock" ;;
         mail) echo "Thunderbird like Mail: grey sidebar, plain message list, icon toolbar, coloured window buttons" ;;
         spotlight) echo "Spotlight Search on ⌘Space: apps, files, settings, actions, calculator" ;;

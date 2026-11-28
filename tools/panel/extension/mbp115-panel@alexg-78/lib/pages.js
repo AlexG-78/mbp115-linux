@@ -25,10 +25,12 @@ export function confSwitch(g, title, subtitle, path, key, defaultOn) {
     return row;
 }
 
-// page General: reopen windows (lib/reopen.js) and the size of the top bar (lib/bar.js), both read panel.conf
+// page General: reopen windows (lib/reopen.js), the Apple menu (lib/applemenu.js) and the size of the top bar
+// (lib/bar.js), all in panel.conf
 export function sessionGroups(_, page) {
     confSwitch(group(page, _('Log Out, Restart and Power Off')), _('Reopen Windows at Login'), null, PANEL_CONF, 'reopen', true);
     const g = group(page, _('Menu Bar'));
+    confSwitch(g, _('Apple Menu'), _('Instead of Activities at the left end'), PANEL_CONF, 'apple_menu', true);
     const conf = readConf(PANEL_CONF);
     const rows = [[_('Icon Size (px)'), 'bar_icons', 14, 28], [_('Text Size (pt)'), 'bar_text', 9, 16]].map(([title, key, lower, upper]) => {
         const row = new Adw.SpinRow({title, adjustment: new Gtk.Adjustment({lower, upper, step_increment: 1, page_increment: 2})});

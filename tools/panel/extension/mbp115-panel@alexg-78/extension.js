@@ -22,6 +22,7 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import * as QuickSettings from 'resource:///org/gnome/shell/ui/quickSettings.js';
 
 import {Ambient, screenSupported} from './lib/ambient.js';
+import {AppleMenu} from './lib/applemenu.js';
 import {AppsPinch} from './lib/apps.js';
 import {BarSize} from './lib/bar.js';
 import {EjectWatch} from './lib/eject.js';
@@ -75,6 +76,7 @@ class Indicator extends PanelMenu.Button {
         this._reopen = new Reopen();
         this._bar = new BarSize();
         this._apps = new AppsPinch();
+        this._apple = new AppleMenu(_('About This Mac'));
 
         // panel: laptop (badge when a kernel update/restart waits) + chip while the Radeon is on
         const panel = new St.BoxLayout({style_class: 'panel-status-indicators-box'});
@@ -511,6 +513,7 @@ class Indicator extends PanelMenu.Button {
         const c = readConf(PANEL_CONF);
         this._ambient.configure({screen: c.auto_screen === '1', kbd: c.auto_kbd === '1', kbdIdle: Number(c.kbd_idle ?? 10)});
         this._bar.apply(c);
+        this._apple.apply(c);
         this._refreshLight();
     }
 
@@ -612,6 +615,7 @@ class Indicator extends PanelMenu.Button {
         this._reopen.destroy();
         this._bar.destroy();
         this._apps.destroy();
+        this._apple.destroy();
         this._tile?.destroy();
         this._tile = null;
         this._source?.destroy();

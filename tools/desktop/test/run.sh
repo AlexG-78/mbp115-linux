@@ -1,7 +1,7 @@
 #!/bin/bash
 # Headless test for mbp115 Desktop: a throwaway GNOME Shell (50 or 51) on a virtual monitor with its own home,
 # config and session bus. Checks the reopen check box and the restore at login, the eject warning, the top bar's
-# size and the pinch, opens both settings pages (screenshots to out/), and switches a change on the page Changes
+# size, the Apple menu and the pinch, opens both settings pages (screenshots to out/), and switches a change on the page Changes
 # with the kit's mbp115-ui, installed below the throwaway home. Borrows this desktop's shell theme, icons and
 # font; changes nothing outside its temporary directories.
 set -euo pipefail

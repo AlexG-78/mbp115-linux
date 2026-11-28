@@ -205,6 +205,38 @@ export default class TestExtension extends Extension {
         await this._shot('eject-warning');
     }
 
+    // the Apple menu in place of Activities, switchable in panel.conf, gone again with the extension
+    async _appleMenu() {
+        const button = () => Main.panel.statusArea['mbp115-apple-menu'];
+        const activities = Main.panel.statusArea.activities.container;
+        const first = () => Main.panel._leftBox.get_first_child();
+        this._check(button() && first() === button().container && !activities.visible, 'apple: first in the top bar, Activities hidden');
+        const items = button().menu._getMenuItems().filter(i => i.label?.text);
+        console.log(`DESKTOP-TEST apple: items ${items.map(i => `${i.label.text}${i.visible ? '' : ' (hidden)'}`).join(' | ')}`);
+        const labels = items.map(i => i.label.text);
+        this._check(labels[0] === 'About This Computer' && labels.includes('System Settings…') && labels.includes('Restart…') &&
+            labels.some(l => l.startsWith('Log Out ')), 'apple: menu items');
+        const gicon = button()._icon.gicon;
+        const file = gicon instanceof Gio.FileIcon ? gicon.get_file().get_basename() : null;
+        this._check(!file || file.endsWith('-symbolic.svg'), `apple: logo ${file ?? 'of the distribution'}`);
+        button().menu.open(false);
+        await wait(800);
+        await this._shot('apple-menu');
+        button().menu.close(false);
+        this._conf.writeConf(this._conf.PANEL_CONF, {apple_menu: 0});
+        await wait(600);
+        this._check(!button() && activities.visible, 'apple: switched off, Activities back');
+        this._conf.writeConf(this._conf.PANEL_CONF, {apple_menu: null});
+        await wait(600);
+        this._check(button() && !activities.visible, 'apple: on again');
+        Main.extensionManager.disableExtension(UUID);
+        await wait(300);
+        this._check(!button() && activities.visible, 'apple: disable puts Activities back');
+        Main.extensionManager.enableExtension(UUID);
+        await wait(1000);
+        this._check(button() && first() === button().container && !activities.visible, 'apple: back after enable');
+    }
+
     // Apps with a four-finger pinch-in, only while Touchpad Gesture Customization is on (fake events, stubbed lookups)
     _appsPinch() {
         const apps = ext()._apps, mgr = Main.extensionManager, lookup = mgr.lookup, showApps = Main.overview.showApps;
@@ -280,9 +312,10 @@ export default class TestExtension extends Extension {
         await wait(800);
         await this._barSize();
         await this._eject();
+        await this._appleMenu();
         this._appsPinch();
         await this._toggle();   // off and on, as at every lock and unlock
-        this._check(Boolean(ext()?._eject && ext()._bar && ext()._apps), 'enabled again');
+        this._check(Boolean(ext()?._eject && ext()._bar && ext()._apps && ext()._apple), 'enabled again');
         await this._prefs();
         await this._changesPage();
         console.log(`DESKTOP-TEST panel.conf: ${read(this._conf.PANEL_CONF).trim().split('\n').join(' ')}`);

@@ -5,12 +5,14 @@
 //   eject.js   "Disk Not Ejected Properly"
 //   bar.js     size of the top bar's icons and text (panel.conf, set in the settings window)
 //   apps.js    all apps with a four-finger pinch, while Touchpad Gesture Customization is on
+//   applemenu.js  the Apple menu at the left end of the top bar (panel.conf)
 import Gio from 'gi://Gio';
 
 import {Extension, gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as MessageTray from 'resource:///org/gnome/shell/ui/messageTray.js';
 
+import {AppleMenu} from './lib/applemenu.js';
 import {AppsPinch} from './lib/apps.js';
 import {BarSize} from './lib/bar.js';
 import {PANEL_CONF, readConf} from './lib/conf.js';
@@ -24,10 +26,17 @@ export default class Mbp115DesktopExtension extends Extension {
         this._reopen = new Reopen();
         this._bar = new BarSize();
         this._apps = new AppsPinch();
+        this._apple = new AppleMenu(_('About This Computer'));
         // the settings window writes panel.conf (atomic rename): the top bar follows at once
-        this._bar.apply(readConf(PANEL_CONF));
+        this._applyConf();
         this._confMonitor = Gio.File.new_for_path(PANEL_CONF).monitor_file(Gio.FileMonitorFlags.WATCH_MOVES, null);
-        this._confMonitor.connect('changed', () => this._bar.apply(readConf(PANEL_CONF)));
+        this._confMonitor.connect('changed', () => this._applyConf());
+    }
+
+    _applyConf() {
+        const c = readConf(PANEL_CONF);
+        this._bar.apply(c);
+        this._apple.apply(c);
     }
 
     _notify(title, body) {
@@ -45,7 +54,7 @@ export default class Mbp115DesktopExtension extends Extension {
     disable() {
         this._confMonitor?.cancel();
         this._confMonitor = null;
-        for (const part of ['_eject', '_reopen', '_bar', '_apps']) {
+        for (const part of ['_eject', '_reopen', '_bar', '_apps', '_apple']) {
             this[part]?.destroy();
             this[part] = null;
         }
