@@ -18,7 +18,7 @@
 #              at login, a warning for disks pulled out, top-bar size, a settings window with the page Changes (tools/desktop)
 #   keys       Mac keyboard via keyd and Mac shortcuts; only with an Apple keyboard attached (tools/keys)
 #   mail       Thunderbird like Apple's Mail (tools/mail)
-#   spotlight  Spotlight Search on ⌘Space; needs GNOME 51 (Ubuntu 26.10)
+#   spotlight  Spotlight Search on ⌘Space, its app view on F4
 #   login      boot logo and login screen; needs GNOME 51 (Ubuntu 26.10)
 # Left out because they are for the MacBook's hardware: base touchpad panel mbpfan prochot igpu kernel dgpu-off check.
 # The four-finger trackpad gestures of the theme step stay off without a touchpad. Where a step points to MacBook
@@ -75,7 +75,7 @@ fetch() {   # exactly the pinned commit, shallow
     { [ -e "$d/.git" ] || git init -q "$d"; } && git -C "$d" fetch -q --depth 1 "$SPOT_REPO" "$SPOT_REV" && git -C "$d" checkout -q FETCH_HEAD \
         || { echo "Cannot fetch $SPOT_REPO at ${SPOT_REV:0:7} (no network?)"; return 1; }
 }
-needs51() {   # spotlight and login use GNOME 51's shell API (on GNOME 50 the extensions would not load)
+needs51() {   # login uses GNOME 51's shell API (on GNOME 50 its extension would not load)
     [ "${GNOME:-0}" -ge 51 ] && return 0
     echo "n/a (needs GNOME 51 / Ubuntu 26.10, here ${GNOME:-?})"; return 1
 }
@@ -132,7 +132,6 @@ mail_state() {
 mail_run() { bash "$KIT/tools/mail/install.sh"; }   # also 3 while Thunderbird stays open
 
 spotlight_state() {
-    needs51 || return 0
     if fetched && bash "$KIT/tools/spotlight/install.sh" status; then
         gnome-extensions info mbp115-spotlight@alexg-78 >/dev/null 2>&1 && echo "done" || echo pending-logout   # the shell knows it after a login
         return

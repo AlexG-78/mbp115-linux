@@ -113,7 +113,7 @@ git clone https://github.com/AlexG-78/mbp115-linux.git && cd mbp115-linux
 | `desktop` | **mbp115 Desktop**, the parts of MacBook Pro Control that need no MacBook, without its menu: the Apple menu at the left end of the menu bar; log out, restart and power off can reopen your windows at the next login; a warning when a disk is pulled out without ejecting; larger icons and text in the menu bar; F3/F4 of an Apple keyboard as Mission Control and Launchpad; no banners on the lock screen. Its settings window (Extensions app, or `gnome-extensions prefs mbp115-desktop@alexg-78`) has the pages General and Changes |
 | `keys` | Mac keyboard via keyd for the Apple keyboards attached (USB or Bluetooth; another one later: `--again keys`); skipped without one |
 | `mail` | Thunderbird like Apple's Mail |
-| `spotlight` | needs GNOME 51 (Ubuntu 26.10): on GNOME 50 the extension does not load |
+| `spotlight` | as in the table above, on GNOME 50 and 51 |
 | `login` | needs GNOME 51 (Ubuntu 26.10): its login screen extension is written for GNOME 51 |
 
 The menu MacBook Pro Control and the hardware steps are not part of it. Where a step points to the menu's settings (page Changes), use mbp115 Desktop's settings; in a terminal, `./desktop.sh --changes` lists the single changes and `mbp115-ui apply ID` / `mbp115-ui revert ID` switches one. Each step asks first; options: `--status`, `--dry-run`, `--only a,b`, `--again a,b`, `--remove STEP`. Log: `~/.local/state/mbp115/desktop.log`.
