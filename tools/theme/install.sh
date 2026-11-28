@@ -251,7 +251,9 @@ TXT
             echo "   removing $p"; rm -rf "$p" ;; esac
     done
     rm -rf "$B"
-    [ -d "$HOME/.local/share/gnome-shell/extensions/mbp115-panel@alexg-78" ] || bash "$here/../ui/install.sh" remove   # the last of the two steps that use it
+    # the last of the steps that use it (panel; desktop on other computers)
+    [ -d "$HOME/.local/share/gnome-shell/extensions/mbp115-panel@alexg-78" ] || [ -d "$HOME/.local/share/gnome-shell/extensions/mbp115-desktop@alexg-78" ] \
+        || bash "$here/../ui/install.sh" remove
     echo "Previous look restored (the Inter font package stays installed)."
     ;;
   status) applied ;;

@@ -1,0 +1,12 @@
+{
+  "uuid": "mbp115-desktop@alexg-78",
+  "name": "mbp115 Desktop",
+  "description": "The parts of MacBook Pro Control that need no MacBook, for any GNOME desktop: windows reopen at the next login (a check box when you log out, restart or power off), a warning when a disk is pulled out without ejecting it, larger icons and text in the top bar, all apps with a four-finger pinch (with Touchpad Gesture Customization), and in the settings window every desktop change of the kit, each one switchable. No menu of its own.",
+  "url": "https://github.com/AlexG-78/mbp115-linux",
+  "shell-version": [
+    "50",
+    "51"
+  ],
+  "version": 1,
+  "gettext-domain": "mbp115-panel"
+}

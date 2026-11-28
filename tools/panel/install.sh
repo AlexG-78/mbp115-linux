@@ -56,6 +56,8 @@ case ${1:-install} in
         echo "GNOME's switch that turns off all extensions was on: switched it off, so the menu can show."
     fi
     ext_enable enable
+    # mbp115 Desktop (desktop.sh, other computers) is a part of this menu: both would do it twice
+    [ ! -d "$HOME/.local/share/gnome-shell/extensions/mbp115-desktop@alexg-78" ] || bash "$here/../desktop/install.sh" remove
     # F3/F4 as Mission Control and Launchpad, no banners on the lock screen: single changes (tools/ui/mbp115-ui),
     # each can be switched off in the settings window (page Changes); one switched off there stays off here
     bash "$here/../ui/install.sh"

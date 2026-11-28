@@ -1,0 +1,6 @@
+{
+  "uuid": "mbp115-desktop-test@alexg-78",
+  "name": "mbp115 Desktop headless test",
+  "description": "Checks mbp115 Desktop in a headless shell, opens its settings and takes screenshots. Test use only.",
+  "shell-version": ["50", "51"]
+}

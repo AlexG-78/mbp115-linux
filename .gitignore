@@ -3,6 +3,8 @@ tools/spotlight/
 tools/input/
 # screenshots of tools/panel/test/run.sh
 tools/panel/test/out/
+# screenshots of tools/desktop/test/run.sh
+tools/desktop/test/out/
 # screenshots of tools/mail/test/run.sh
 tools/mail/test/out/
 # Python caches

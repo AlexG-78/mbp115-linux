@@ -14,16 +14,19 @@
 # Steps:
 #   theme      MacTahoe theme, icons, cursors, sounds, blue accent, slim title bars, Quick Settings, Dock like macOS,
 #              app menus in the menu bar, banners top right, disks on the desktop, Blur my Shell (tools/theme)
+#   desktop    mbp115 Desktop, the parts of MacBook Pro Control that need no MacBook: windows reopen at login, a
+#              warning for disks pulled out, top-bar size, a settings window with the page Changes (tools/desktop)
 #   keys       Mac keyboard via keyd and Mac shortcuts; only with an Apple keyboard attached (tools/keys)
 #   mail       Thunderbird like Apple's Mail (tools/mail)
 #   spotlight  Spotlight Search on ⌘Space; needs GNOME 51 (Ubuntu 26.10)
 #   login      boot logo and login screen; needs GNOME 51 (Ubuntu 26.10)
 # Left out because they are for the MacBook's hardware: base touchpad panel mbpfan prochot igpu kernel dgpu-off check.
 # The four-finger trackpad gestures of the theme step stay off without a touchpad. Where a step points to MacBook
-# Pro Control's settings (page Changes), use ./desktop.sh --changes and mbp115-ui here. Log: ~/.local/state/mbp115/desktop.log
+# Pro Control's settings (page Changes), use mbp115 Desktop's settings (step desktop), or ./desktop.sh --changes and
+# mbp115-ui. Log: ~/.local/state/mbp115/desktop.log
 set -uo pipefail
 KIT=$(cd "$(dirname "$0")" && pwd)
-STEPS=(theme keys mail spotlight login)
+STEPS=(theme desktop keys mail spotlight login)
 
 STATUS=no DRY=no CHANGES=no ONLY="" AGAIN="" REMOVE=""
 while [ $# -gt 0 ]; do
@@ -55,6 +58,11 @@ IDS=$HOME/.config/mbp115/keyd-ids                # read by tools/keys/install.sh
 UI=$KIT/tools/ui/mbp115-ui
 GNOME=$(LC_ALL=C gnome-shell --version 2>/dev/null | sed -n 's/^GNOME Shell \([0-9]*\).*/\1/p')
 wanted() { [ -z "$ONLY" ] || [[ ",$ONLY," == *",$1,"* ]]; }
+EXT=$HOME/.local/share/gnome-shell/extensions DESK=mbp115-desktop@alexg-78
+newer_than_shell() {   # installed after gnome-shell started: it runs the old code until the next login
+    local pid; pid=$(pgrep -xu "$USER" gnome-shell | head -1); [ -n "$pid" ] || return 1
+    [ "$(stat -c %Y "$1" 2>/dev/null || echo 0)" -gt $(( $(date +%s) - $(ps -o etimes= -p "$pid") )) ]
+}
 
 # Spotlight Search is its own repository; setup.sh pins the commit, the step clones it into tools/spotlight (gitignored)
 SPOT_REPO=$(sed -n 's/^SPOT_REPO=\([^ ]*\).*/\1/p' "$KIT/setup.sh")
@@ -96,6 +104,17 @@ theme_run() {
     bash "$KIT/tools/theme/install.sh"
 }
 
+desktop_state() {   # like setup.sh's panel step
+    [ -d "$EXT/mbp115-panel@alexg-78" ] && { echo "n/a (MacBook Pro Control has it)"; return; }
+    if bash "$KIT/tools/desktop/install.sh" status; then
+        LC_ALL=C gnome-extensions info $DESK 2>/dev/null | grep -qE 'State: *(ACTIVE|ENABLED)' || { echo pending-logout; return; }
+        newer_than_shell "$EXT/$DESK/extension.js" && { echo "pending-logout (new version)"; return; }
+        echo "done"; return
+    fi
+    [ -e "$EXT/$DESK" ] && echo "update (newer mbp115 Desktop in the kit)" || echo todo
+}
+desktop_run() { bash "$KIT/tools/desktop/install.sh"; }
+
 keys_state() {
     bash "$KIT/tools/keys/install.sh" status && { echo "done"; return; }
     [ -s "$IDS" ] || [ -n "$(apple_keyboards)" ] || { echo "n/a (no Apple keyboard attached)"; return; }
@@ -132,6 +151,7 @@ state_of() { "$1_state" 2>/dev/null; }
 describe() {
     case $1 in
         theme) echo "macOS look: MacTahoe theme, icons, cursors, sounds, Dock, app menus, banners (+ Inter, Magic Lamp, Blur my Shell)" ;;
+        desktop) echo "windows reopen at login, warning for disks pulled out, top-bar size; settings window with the page Changes" ;;
         keys) echo "Mac keyboard (keyd: ⌘C/⌘V, ⌃ as Control) and shortcuts: screenshots, search, Spaces, lock" ;;
         mail) echo "Thunderbird like Mail: grey sidebar, plain message list, icon toolbar, coloured window buttons" ;;
         spotlight) echo "Spotlight Search on ⌘Space: apps, files, settings, actions, calculator" ;;
@@ -170,7 +190,7 @@ TXT
 }
 remove_step() {
     case $1 in
-        theme|mail|login) bash "$KIT/tools/$1/install.sh" remove ;;
+        theme|desktop|mail|login) bash "$KIT/tools/$1/install.sh" remove ;;
         keys) bash "$KIT/tools/keys/install.sh" remove && rm -f "$IDS" ;;
         spotlight) fetch && bash "$KIT/tools/spotlight/install.sh" remove ;;
     esac
@@ -227,7 +247,8 @@ if [ "$DRY" = yes ]; then
     fi
     echo; echo "Dry run: nothing changed."; exit 0
 fi
-note "The steps point to MacBook Pro Control's settings (page Changes): on this computer ./desktop.sh --changes and $(ui_cmd)."
+note "The steps point to MacBook Pro Control's settings (page Changes): on this computer mbp115 Desktop's settings (step desktop),"
+note "or ./desktop.sh --changes and $(ui_cmd)."
 
 print_status
 need_logout=no need_reboot=no ok=() failed=() skipped=()

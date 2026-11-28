@@ -594,6 +594,10 @@ msgstr "Aus stellt deine vorherige Einstellung wieder her."
 msgid "Run MacBook Pro Setup first."
 msgstr "Zuerst MacBook Pro Setup ausführen."
 
+#: tools/desktop/extension/mbp115-desktop@alexg-78/prefs.js:22
+msgid "Run ./desktop.sh first."
+msgstr "Zuerst ./desktop.sh ausführen."
+
 #: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:354
 msgid "Restore…"
 msgstr "Wiederherstellen …"
