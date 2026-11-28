@@ -48,7 +48,7 @@ hardware fixes, a patched kernel and an optional macOS-style desktop.
 
 ## Limitations
 
-- MacBookPro11,5 with Ubuntu 26.10 only.
+- MacBookPro11,5 with Ubuntu 26.10 only. The look alone also works on other GNOME desktops: [Other computers](#other-computers-only-the-look).
 - No live GPU switching; the GPU is chosen at boot.
 - Not supported: Force Touch, smart zoom, edge swipes.
 - No AirDrop. [LocalSend](https://localsend.org) is a free alternative; the kit links to it and does not install it.
@@ -96,6 +96,26 @@ First the steps that need you (questions, GNOME's extension dialogs, about 15 mi
 | `check` | system check | – |
 
 ° optional
+
+## Other computers: only the look
+
+`desktop.sh` sets up only the parts of the kit that leave the hardware alone, for a PC or another laptop with GNOME 50 or 51 (Ubuntu 26.04 or 26.10):
+
+```bash
+git clone https://github.com/AlexG-78/mbp115-linux.git && cd mbp115-linux
+./desktop.sh --dry-run   # what it would do; changes nothing
+./desktop.sh
+```
+
+| Step | Content |
+|---|---|
+| `theme` | as in the table above; the four-finger gestures only when a touchpad is attached |
+| `keys` | Mac keyboard via keyd for the Apple keyboards attached (USB or Bluetooth; another one later: `--again keys`); skipped without one |
+| `mail` | Thunderbird like Apple's Mail |
+| `spotlight` | needs GNOME 51 (Ubuntu 26.10): on GNOME 50 the extension does not load |
+| `login` | needs GNOME 51 (Ubuntu 26.10): its login screen extension is written for GNOME 51 |
+
+The menu MacBook Pro Control and the hardware steps are not part of it. Where a step points to the menu's settings (page Changes), `./desktop.sh --changes` lists the single changes and `mbp115-ui apply ID` / `mbp115-ui revert ID` switches one. Each step asks first; options: `--status`, `--dry-run`, `--only a,b`, `--again a,b`, `--remove STEP`. Log: `~/.local/state/mbp115/desktop.log`.
 
 ## Commands
 

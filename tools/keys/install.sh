@@ -12,11 +12,13 @@
 #            (ctrl:swap_lwin_lctl + altwin:ctrl_rwin), so ⌃⌘Q, ⌃⌘F and ⌃←/→/↑ work like on a Mac.
 # Previous values are saved in ~/.config/mbp115/keys.backup. Switched off in MacBook Pro Control's settings (page
 # Changes, mbp115-ui mac-keyboard), install and status leave the keyboard alone.
+# keyd changes the MacBook's internal keyboard only; on another computer desktop.sh writes the Apple keyboards it
+# finds to ~/.config/mbp115/keyd-ids (vendor:product, one per line), and keyd changes those instead.
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 # shellcheck source=../answer.sh
 . "$here/../answer.sh"
-BACKUP=$HOME/.config/mbp115/keys.backup
+BACKUP=$HOME/.config/mbp115/keys.backup IDS=$HOME/.config/mbp115/keyd-ids
 R=${MBP115_ROOT:-}    # test prefix, like the panel's
 KEYD_CONF=$R/etc/keyd/mbp115.conf QUIRKS=$R/etc/libinput/local-overrides.quirks
 XKB=org.gnome.desktop.input-sources TILE=org.gnome.shell.extensions.tiling-assistant
@@ -115,7 +117,15 @@ apply() {     # values may contain '|' (Ptyxis trigger alternatives): the descri
     done
 }
 keyd_ok() {
-    cmp -s "$here/keyd.conf" "$KEYD_CONF" && grep -qs 'mbp115-keyd' "$QUIRKS" && systemctl is-active -q keyd
+    cmp -s <(keyd_conf) "$KEYD_CONF" && grep -qs 'mbp115-keyd' "$QUIRKS" && systemctl is-active -q keyd
+}
+other_ids() { grep -sxE '[0-9a-f]{4}:[0-9a-f]{4}' "$IDS" | sed 's/^/k:/'; }   # the keyboards of desktop.sh, as keyd ids
+keyd_conf() {   # keyd.conf here; with $IDS its [ids] name those keyboards instead of the internal one
+    local ids; ids=$(other_ids)
+    [ -n "$ids" ] || { cat "$here/keyd.conf"; return; }
+    IDS_LINES=$ids awk '/^\[ids\]$/ { print; print "# the Apple keyboards desktop.sh found (~/.config/mbp115/keyd-ids)"
+                                       print ENVIRON["IDS_LINES"]; skip = 1; next }
+        skip && /^\[/ { skip = 0; print "" } !skip' "$here/keyd.conf"
 }
 applied() {    # 0 if every planned change is in place
     local p op s k a
@@ -126,9 +136,10 @@ applied() {    # 0 if every planned change is in place
     done
     [ $MODE != keyd ] || keyd_ok
 }
-keyd_install() {    # sudo: package, config for the internal keyboard, libinput rule
+keyd_install() {    # sudo: package, config for the internal keyboard (or desktop.sh's), libinput rule
     dpkg -s keyd >/dev/null 2>&1 || sudo apt-get install -y -qq keyd >/dev/null || return 1
-    sudo install -Dm644 "$here/keyd.conf" "$KEYD_CONF" || return 1
+    local t; t=$(mktemp) && keyd_conf > "$t" && sudo install -Dm644 "$t" "$KEYD_CONF"; local rc=$?
+    rm -f "$t"; [ $rc -eq 0 ] || return 1
     # keyd types through a virtual keyboard; libinput pauses the trackpad while typing only for internal keyboards
     grep -qs 'mbp115-keyd' "$QUIRKS" || printf '%s\n' '# mbp115-keyd begin' '[mbp115 keyd virtual keyboard]' \
         'MatchUdevType=keyboard' 'MatchName=keyd virtual keyboard' 'AttrKeyboardIntegration=internal' '# mbp115-keyd end' \
@@ -152,7 +163,8 @@ case ${1:-install} in
     fi
     applied && { echo "macOS shortcuts are already set."; exit 0; }
     echo "These changes will be made (⌘ = Command, ⌥ = Option, ⌃ = Control; existing shortcuts are kept):"
-    [ $MODE = keyd ] && echo "   keyd (apt, sudo) with $KEYD_CONF for the internal keyboard, and a libinput rule in $QUIRKS" \
+    [ $MODE = keyd ] && echo "   keyd (apt, sudo) with $KEYD_CONF for $([ -n "$(other_ids)" ] \
+        && echo "your Apple keyboard ($(other_ids | sed 's/^k://' | paste -sd' '))" || echo "the internal keyboard"), and a libinput rule in $QUIRKS" \
         && echo "        so the trackpad still ignores touches while typing (after logging out once)"
     plan_lines | cut -f2 | sed 's/^/   /'
     case $MODE in
