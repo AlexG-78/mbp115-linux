@@ -156,7 +156,7 @@ print_changes() {   # mbp115-ui's list, without what only the MacBook has
     printf '\n%-15s %-9s %s\n' CHANGE STATE TITLE
     bash "$UI" list | while IFS=$'\t' read -r id group state choice title kind; do
         [[ $hide == *" $id "* ]] && continue
-        [ "$choice" = off ] && [ "$state" = original ] && state=off
+        [ "$choice" = off ] && state=off   # also when its extension was never installed (missing)
         printf '%-15s %-9s %s\n' "$id" "$state" "$title"
     done
     cat <<TXT
