@@ -19,7 +19,7 @@
 #   keys       Mac keyboard via keyd and Mac shortcuts; only with an Apple keyboard attached (tools/keys)
 #   mail       Thunderbird like Apple's Mail (tools/mail)
 #   spotlight  Spotlight Search on ⌘Space, its app view on F4
-#   login      boot logo and login screen; needs GNOME 51 (Ubuntu 26.10)
+#   login      boot logo, login screen like the lock screen, password field first on the lock screen (tools/login)
 # Left out because they are for the MacBook's hardware: base touchpad panel mbpfan prochot igpu kernel dgpu-off check.
 # The four-finger trackpad gestures of the theme step stay off without a touchpad. Where a step points to MacBook
 # Pro Control's settings (page Changes), use mbp115 Desktop's settings (step desktop), or ./desktop.sh --changes and
@@ -74,10 +74,6 @@ fetch() {   # exactly the pinned commit, shallow
     [ -n "$SPOT_REPO" ] && [ -n "$SPOT_REV" ] || { echo "No Spotlight Search commit pinned in setup.sh."; return 1; }
     { [ -e "$d/.git" ] || git init -q "$d"; } && git -C "$d" fetch -q --depth 1 "$SPOT_REPO" "$SPOT_REV" && git -C "$d" checkout -q FETCH_HEAD \
         || { echo "Cannot fetch $SPOT_REPO at ${SPOT_REV:0:7} (no network?)"; return 1; }
-}
-needs51() {   # login uses GNOME 51's shell API (on GNOME 50 its extension would not load)
-    [ "${GNOME:-0}" -ge 51 ] && return 0
-    echo "n/a (needs GNOME 51 / Ubuntu 26.10, here ${GNOME:-?})"; return 1
 }
 apple_keyboards() {   # vendor:product of every Apple keyboard attached (USB 05ac, Bluetooth 004c), as keyd names them
     awk '/^I:/ { v = p = ""; for (i = 2; i <= NF; i++) { if ($i ~ /^Vendor=/) v = substr($i, 8); if ($i ~ /^Product=/) p = substr($i, 9) } }
@@ -141,7 +137,6 @@ spotlight_state() {
 spotlight_run() { fetch && bash "$KIT/tools/spotlight/install.sh"; }
 
 login_state() {
-    needs51 || return 0
     bash "$KIT/tools/login/install.sh" status && echo "done" || stale /var/lib/mbp115/login/alternatives "login screen differs from the kit"
 }
 login_run() { bash "$KIT/tools/login/install.sh"; }
@@ -170,8 +165,7 @@ ui_cmd() {   # the theme step installs it to ~/.local/bin; before that, the kit'
     [ "$PWD" = "$KIT" ] && echo "bash tools/ui/mbp115-ui" || echo "bash $UI"
 }
 print_changes() {   # mbp115-ui's list, without what only the MacBook has
-    local id group state choice title kind hide=" lock-prompt iso-keys "
-    [ "${GNOME:-0}" -ge 51 ] || hide+="boot-logo login-screen "
+    local id group state choice title kind hide=" iso-keys "
     printf '\n%-15s %-9s %s\n' CHANGE STATE TITLE
     bash "$UI" list | while IFS=$'\t' read -r id group state choice title kind; do
         [[ $hide == *" $id "* ]] && continue

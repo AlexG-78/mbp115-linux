@@ -1,1 +1,1 @@
-{"uuid": "check@t", "name": "check", "description": "Test helper of tools/login/test/run.sh", "shell-version": ["51"], "session-modes": ["user", "unlock-dialog", "gdm"]}
+{"uuid": "check@t", "name": "check", "description": "Test helper of tools/login/test/run.sh", "shell-version": ["50", "51"], "session-modes": ["user", "unlock-dialog", "gdm"]}

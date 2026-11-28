@@ -2,6 +2,6 @@
   "uuid": "mbp115-login@alexg-78",
   "name": "MacBook Pro Login",
   "description": "Login screen like the lock screen, password field first on the lock screen.",
-  "shell-version": ["51"],
+  "shell-version": ["50", "51"],
   "session-modes": ["user", "unlock-dialog", "gdm"]
 }

@@ -2,6 +2,7 @@
 import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 
+import * as Config from 'resource:///org/gnome/shell/misc/config.js';
 import * as LoginManager from 'resource:///org/gnome/shell/misc/loginManager.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {LoginDialog} from 'resource:///org/gnome/shell/gdm/loginDialog.js';
@@ -38,7 +39,8 @@ export default class MacBookProLogin extends Extension {
                 widget.add_style_class_name('vertical');
                 item.style = 'background-color: transparent;';   // no box around a picture this big
             });
-            dialog._userSelectionBox.translation_y = -26;   // measured: the avatar where the password page has it
+            // measured (test/run.sh): the avatar where the password page has it; GNOME 50 lays the list out 20 px higher
+            dialog._userSelectionBox.translation_y = Number.parseInt(Config.PACKAGE_VERSION) < 51 ? -6 : -26;
         };
         this._injections.overrideMethod(LoginDialog.prototype, '_showUserList', orig => function () {
             orig.call(this);
