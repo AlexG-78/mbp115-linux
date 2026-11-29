@@ -252,7 +252,7 @@ build() {
     printf '  %-18s %s\n' "disk" "${free:-?} GB free in $HOME (needs ~20 GB)"
     printf '  %-18s %s\n' "power" "$([ "$ac" = 1 ] && echo "AC adapter connected" || echo "ON BATTERY - connect the AC adapter")"
     printf '  %-18s %s\n' "afterwards" "install $v-mbp as the boot default, ask before reboot"
-    echo "  Sleep is blocked while building; do not close the lid."
+    echo "  While building: no sleep, no screen lock, closing the lid does nothing."
     echo
     old=$(bash "$KIT/tools/mbp115-cleanup.sh" --keep "$v" 2>/dev/null)
     if [ -n "$old" ] && ! grep -q '^Total: 0$' <<<"$old"; then
@@ -274,9 +274,8 @@ build() {
     fi
     log=$HOME/mbp115-kernel-$v.log
     phase build
-    local inh=(); systemd-inhibit --what=sleep:idle --who=mbp115-kernel --why=test true 2>/dev/null \
-        && inh=(systemd-inhibit --what=sleep:idle --who=mbp115-kernel --why="Building kernel $v-mbp")
-    "${inh[@]}" env KVER="$v" bash "$BUILD" build 2>&1 | tee "$log"; rc=${PIPESTATUS[0]}
+    env KVER="$v" MBP115_ESTIMATE_MIN="$(awk '$1=="buildmin" {m=$2} END {print m ? m : 75}' "$STATEF")" \
+        bash "$BUILD" build 2>&1 | tee "$log"; rc=${PIPESTATUS[0]}
     if grep -q 'Nothing to apply' "$log"; then
         sudo mkdir -p "$SETUP_STATE" && sudo touch "$SETUP_STATE/kernel-stock-ok-$v"
         phase stock

@@ -243,7 +243,8 @@ kernel_run() {
     local out t0 log; out=$(mktemp); t0=$(date +%s); log=${KBUILD_DIR:-$HOME/kernel-build}/build-$v-mbp.log
     mkdir -p "${log%/*}"; : > "$log"
     kernel_phase build
-    KVER=$v bash "$KIT/ubuntu/build-kernel-mbp115.sh" build 2>&1 | tee "$out"; local rc=${PIPESTATUS[0]}
+    KVER=$v MBP115_ESTIMATE_MIN=$(awk '$1=="buildmin" {m=$2} END {print m ? m : 75}' "$STATEDIR/kernel-watch" 2>/dev/null) \
+        bash "$KIT/ubuntu/build-kernel-mbp115.sh" build 2>&1 | tee "$out"; local rc=${PIPESTATUS[0]}
     if grep -q 'Nothing to apply' "$out"; then rm -f "$out"; kernel_phase stock; mark "kernel-stock-ok-$v"; note "Stock kernel $v already contains all fixes."; return 0; fi
     rm -f "$out"; [ "$rc" -eq 0 ] || { kernel_phase failed; return 1; }
     kernel_phase install

@@ -93,6 +93,31 @@ prepare() {
     apply_patches
 }
 
+progress() {   # $1 make's pid, $2 its log, $3 full (yes|no): a bar on the terminal, a line per 5 min in the log
+    local n total pct e est=${MBP115_ESTIMATE_MIN:-75} t0=$SECONDS bar line last=-5 tty=no
+    local state=${XDG_STATE_HOME:-$USER_HOME/.local/state}/mbp115/kernel-build
+    total=$(cat "$WORK/.mbp115-objects" 2>/dev/null || true); [[ $total =~ ^[1-9][0-9]*$ ]] || total=""
+    { : > /dev/tty; } 2>/dev/null && tty=yes
+    while kill -0 "$1" 2>/dev/null; do
+        n=$(grep -c '^  CC' "$2" 2>/dev/null || true); e=$(( (SECONDS - t0) / 60 ))
+        pct=""
+        if [ "$3" = yes ]; then   # by files when the last full build counted them, else by time
+            if [ -n "$total" ]; then pct=$(( n * 100 / total )); else pct=$(( e * 100 / est )); fi
+            [ "$pct" -gt 99 ] && pct=99
+        fi
+        if [ -n "$pct" ]; then
+            printf -v bar '%*s' $((pct * 30 / 100)) ''; bar=${bar// /#}; printf -v bar '%-30s' "$bar"
+            line=$(printf '[%s] %3d %%  %6d files  %d min' "${bar// /.}" "$pct" "$n" "$e")
+            [ -w "$state" ] && { sed -i '/^progress=/d' "$state"; echo "progress=$pct" >> "$state"; }
+        else line=$(printf '%6d files compiled  %d min' "$n" "$e"); fi
+        [ $tty = yes ] && printf '\r  %s ' "$line" > /dev/tty
+        [ $((e - last)) -ge 5 ] && { [ $tty = yes ] || echo "  $line"; last=$e; }
+        sleep 5
+    done
+    [ $tty = yes ] && printf '\n' > /dev/tty
+    return 0
+}
+
 build() {
     [ "$(id -u)" -ne 0 ] || { echo "Run 'build' as your normal user, not with sudo"; exit 1; }
     local missing=()
@@ -127,9 +152,13 @@ build() {
     for o in DRM_AMDGPU_SI DRM_AMD_DC_SI; do grep -q "^CONFIG_$o=y" "$OBJDIR/.config" || echo "WARNING: CONFIG_$o is not =y"; done
 
     echo "=== Building $KREL with $(nproc) jobs (~1-1.5 h). Log: $WORK/build-$KREL.log"
-    local t0=$SECONDS
-    nice -n 10 "${mk[@]}" -j"$(nproc)" bindeb-pkg > "$WORK/build-$KREL.log" 2>&1 \
-        || { tail -30 "$WORK/build-$KREL.log"; echo "=== BUILD FAILED, see log"; exit 1; }
+    local t0=$SECONDS full=no mpid
+    [ -e "$OBJDIR/vmlinux" ] || full=yes      # else only what changed is compiled: no total to show
+    nice -n 10 "${mk[@]}" -j"$(nproc)" bindeb-pkg > "$WORK/build-$KREL.log" 2>&1 & mpid=$!
+    progress "$mpid" "$WORK/build-$KREL.log" "$full"
+    wait "$mpid" || { tail -30 "$WORK/build-$KREL.log"; echo "=== BUILD FAILED, see log"; exit 1; }
+    # the files a full build compiles: the 100 % of the next one
+    [ $full = yes ] && { grep -c '^  CC' "$WORK/build-$KREL.log" > "$WORK/.mbp115-objects" || true; }
     echo "=== Built in $(( (SECONDS-t0)/60 )) min:"
     ls -1 "$WORK"/linux-image-"$KREL"_*.deb "$WORK"/linux-headers-"$KREL"_*.deb
     echo "Next: sudo bash $0 install"
@@ -176,7 +205,18 @@ remove_kernel() {
 
 case "$CMD" in
     prepare) prepare ;;
-    build)   build ;;
+    build)
+        # the whole build: no suspend or hibernate, the lid does nothing, no screen lock or log-out
+        if [ -z "${MBP115_AWAKE:-}" ]; then
+            export MBP115_AWAKE=1 KVER
+            inh=()
+            systemd-inhibit --what=sleep:idle:handle-lid-switch --mode=block true 2>/dev/null \
+                && inh+=(systemd-inhibit --what=sleep:idle:handle-lid-switch --who="mbp115 kernel build" --why="Building kernel $KREL" --mode=block)
+            gnome-session-inhibit --inhibit=idle true 2>/dev/null \
+                && inh+=(gnome-session-inhibit --app-id=io.github.alexg78.mbp115.Setup --reason="Building kernel $KREL" --inhibit=logout:idle:suspend)
+            [ ${#inh[@]} -gt 0 ] && exec "${inh[@]}" bash "$0" build
+        fi
+        build ;;
     install) install_kernel ;;
     remove)  remove_kernel ;;
     *) sed -n '2,20p' "$0"; exit 1 ;;

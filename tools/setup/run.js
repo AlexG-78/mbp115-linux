@@ -242,7 +242,7 @@ export class RunView {
             const done = (Date.now() / 1000 - start) / 60;
             elapsed.label = fmt(_('Building for %d min.'), Math.floor(done));
             left.label = est > done ? fmt(_('%s left'), minutes(est - done)) : _('Almost done');
-            bar.fraction = Math.min(done / est, 0.99);
+            bar.fraction = Math.min(Number(b.progress) > 0 ? b.progress / 100 : done / est, 0.99);
             this.logTail?.(b.log);
         };
         this.tick();
