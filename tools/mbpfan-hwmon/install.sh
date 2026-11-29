@@ -4,14 +4,17 @@
 #   sudo bash tools/mbpfan-hwmon/install.sh remove   back to the Ubuntu mbpfan (it finds no fans on Linux >= 7.3)
 # Builds mbpfan 2.4.0 + patch to /usr/local/sbin/mbpfan; a systemd drop-in starts this build.
 # The Ubuntu mbpfan package stays installed (its unit + /etc/mbpfan.conf are still used).
+# 64-mbp115-fans (system-sleep hook, also the unit's ExecStopPost): the SMC controls the fans while the Mac
+# sleeps and whenever mbpfan is not running.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 [ "$(id -u)" -eq 0 ] || { echo "Run with sudo"; exit 1; }
 SUM=/usr/local/share/mbp115/mbpfan-patch.sha256     # lets setup.sh notice a newer patch
+HOOK=/usr/lib/systemd/system-sleep/64-mbp115-fans
 case ${1:-install} in
   install) ;;
   remove)
-    rm -f /etc/systemd/system/mbpfan.service.d/mbp115.conf /usr/local/sbin/mbpfan /etc/modules-load.d/mbpfan.conf "$SUM"
+    rm -f /etc/systemd/system/mbpfan.service.d/mbp115.conf /usr/local/sbin/mbpfan /etc/modules-load.d/mbpfan.conf "$SUM" "$HOOK"
     systemctl daemon-reload; systemctl restart mbpfan 2>/dev/null || true
     echo "Patched mbpfan removed; the Ubuntu mbpfan service runs again."; exit 0 ;;
   *) echo "Usage: $0 [install|remove]"; exit 2 ;;
@@ -34,6 +37,7 @@ rm -rf "$W"
 echo "== systemd: start the patched build, after the sensor modules"
 printf 'coretemp\napplesmc\n' > /etc/modules-load.d/mbpfan.conf
 modprobe coretemp; modprobe applesmc
+install -Dm755 "$HERE/64-mbp115-fans" "$HOOK"
 install -d /etc/systemd/system/mbpfan.service.d
 cat > /etc/systemd/system/mbpfan.service.d/mbp115.conf <<'UNIT'
 [Unit]
@@ -43,6 +47,8 @@ ExecStart=
 ExecStart=/usr/local/sbin/mbpfan -f
 Restart=on-failure
 RestartSec=5
+# fans back to the SMC whenever mbpfan ends, also after a crash or a kill
+ExecStopPost=/usr/lib/systemd/system-sleep/64-mbp115-fans auto
 UNIT
 systemctl daemon-reload
 systemctl reset-failed mbpfan 2>/dev/null || true

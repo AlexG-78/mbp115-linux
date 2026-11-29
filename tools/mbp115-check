@@ -299,7 +299,13 @@ pkg=$(sensors 2>/dev/null | awk '/^Package id 0/{gsub(/[+°C]/,"",$4); print int
 [ -n "$pkg" ] && { [ "$pkg" -lt 85 ] && ok "CPU package $pkg °C" || warn "CPU package $pkg °C (high for idle - check load, dust, thermal paste)"; }
 fans=""; for f in /sys/devices/platform/applesmc.768/hwmon/hwmon*/fan*_input /sys/devices/platform/applesmc.768/fan*_input; do [ -e "$f" ] && fans="$fans$(cat "$f") "; done
 [ -n "$fans" ] && ok "fans: ${fans}rpm" || bad "no fan readings (applesmc)"
-systemctl is-active -q mbpfan && ok "mbpfan active" || info "mbpfan not active (the SMC controls the fans)"
+if systemctl is-active -q mbpfan; then
+    ok "mbpfan active"
+    # mbpfan forces the fan speed; frozen or behind a hung kernel it cannot raise it (2026-11-18: hot, lid closed)
+    if [ -x /usr/lib/systemd/system-sleep/64-mbp115-fans ] && systemctl cat mbpfan 2>/dev/null | grep -q '^ExecStopPost=.*64-mbp115-fans'; then
+        ok "fans go back to the SMC during sleep and when mbpfan ends"
+    else bad "fans stay forced while mbpfan cannot run (sleep, hang): ./setup.sh --only mbpfan"; fi
+else info "mbpfan not active (the SMC controls the fans)"; fi
 
 # ---------------------------------------------------------------------------------------------------
 section "Suspend and hibernate"

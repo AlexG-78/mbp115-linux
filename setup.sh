@@ -262,6 +262,8 @@ mbpfan_state() {
         echo "n/a (old applesmc ABI: stock mbpfan works)"; return; fi
     [ -x /usr/local/sbin/mbpfan ] && [ "$(cat /usr/local/share/mbp115/mbpfan-patch.sha256 2>/dev/null)" \
         != "$(sha256sum "$KIT/tools/mbpfan-hwmon/mbpfan-hwmon-abi.patch" | cut -d' ' -f1)" ] && { echo "update (newer mbpfan patch in the kit)"; return; }
+    [ -x /usr/local/sbin/mbpfan ] && ! cmp -s "$KIT/tools/mbpfan-hwmon/64-mbp115-fans" /usr/lib/systemd/system-sleep/64-mbp115-fans \
+        && { echo "update (fans back to the SMC during sleep)"; return; }
     [ -x /usr/local/sbin/mbpfan ] && systemctl is-active -q mbpfan && echo "done" || echo todo
 }
 mbpfan_run() { sudo bash "$KIT/tools/mbpfan-hwmon/install.sh"; }

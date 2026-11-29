@@ -1,0 +1,22 @@
+#!/bin/sh
+# MacBookPro11,5: the SMC controls the fans itself whenever mbpfan cannot.
+# mbpfan forces the fans to its own target (pwmN_enable=1). While it is frozen (suspend, s2idle, hibernate) or behind
+#   a kernel that hangs on resume it cannot raise that target, and the SMC does not override a forced speed: on
+#   2026-11-18 the Mac woke with the lid closed, hung, and ran hot at 2000 rpm until the battery was empty.
+# So mbpfan stops before every sleep, which hands the fans to the SMC (as under macOS), and starts again afterwards;
+#   the fresh start also re-applies its targets. "auto" alone hands the fans over: mbpfan.service runs it
+#   (ExecStopPost) when mbpfan ends for any reason, also after a crash or a kill.
+R=${MBP115_ROOT:-}
+M=$R/run/mbp115-mbpfan-was-on
+smc_auto() {   # 2 = SMC automatic (applesmc hwmon interface, Linux >= 7.3)
+    for f in "$R"/sys/devices/platform/applesmc.768/hwmon/hwmon*/pwm*_enable; do
+        [ -e "$f" ] && echo 2 > "$f"
+    done
+}
+case "$1" in
+  pre)  systemctl is-active -q mbpfan.service && systemctl stop mbpfan.service && touch "$M"
+        smc_auto ;;   # also when the stop failed or something else had forced them
+  post) [ -e "$M" ] && { rm -f "$M"; systemctl --no-block start mbpfan.service; } ;;
+  auto) smc_auto ;;
+esac
+exit 0

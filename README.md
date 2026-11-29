@@ -87,7 +87,7 @@ First the steps that need you (questions, GNOME's extension dialogs, about 15 mi
 | `login` ° | boot logo with progress bar (Plymouth), login screen with your desktop picture, avatar and password field like the lock screen (GDM); user selection in the same layout, password field first on the lock screen | reboot |
 | `spotlight` ° | Spotlight Search (⌘Space, F4) | log out |
 | `mail` ° | Thunderbird like Apple's Mail (macOS 26 look, also the compose window, contacts, calendar, every dialog, popup and settings page, and the dock icon): grey sidebar, plain message list with blue unread dots, toolbar in capsules, traffic-light window buttons, Mail-like toolbar icons, quick actions on hover, ⌫ deletes in the message list, pinch zooms the message (zoom level shown, a click resets it), conversations, contact pictures and two-line previews (small kit add-on, turned on once in Thunderbird), light and dark, temporary files out of Downloads; close Thunderbird first | – |
-| `mbpfan` | fan control | – |
+| `mbpfan` | fan control; the SMC controls the fans itself during sleep and whenever the fan daemon is not running | – |
 | `prochot` | SMC CPU-brake watcher | – |
 | `igpu` ° | boot on the Intel GPU; GPU clock floor for smooth scrolling | reboot |
 | `kernel` | patched Ubuntu kernel (`…-mbp`) | reboot |

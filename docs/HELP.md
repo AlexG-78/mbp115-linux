@@ -51,7 +51,7 @@ macOS sets the startup graphics back to the Radeon. The menu and the app then of
 | Spotlight Search | ⌘Space for apps, files, settings, calculator; F4 shows all apps | |
 | Thunderbird Like Mail | grey sidebar, plain message list with blue dots, toolbar, quick actions | Turn on the add-on "Mail Quick Actions" in Thunderbird once afterwards. Quit Thunderbird before you start. |
 | LocalSend (link only) | sends files between nearby phones and computers, an alternative to AirDrop; the kit does not install it, see [localsend.org](https://localsend.org) | |
-| Fan Control | mbpfan for the new applesmc interface | stock mbpfan finds no fans on Linux 7.3 |
+| Fan Control | mbpfan for the new applesmc interface | stock mbpfan finds no fans on Linux 7.3. Before every sleep the fans go back to the Mac's own controller (SMC), so they still speed up if the Mac hangs while waking |
 | Performance Guard | releases the SMC brake after waking up | otherwise the CPU stays at 800 MHz |
 | Intel Graphics at Startup | sets a firmware variable; the GPU that drives the screen | cooler, longer battery life, like macOS |
 | Patched Kernel | sleep with the Radeon, fast wake-up, charge limit, battery percent, mouse pointer | |
