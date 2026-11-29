@@ -128,7 +128,7 @@ The menu MacBook Pro Control and the hardware steps are not part of it. Where a 
 | `sudo mbp115-gpu igpu\|dgpu` | boot GPU (next reboot) |
 | `mbp115-touchpad` | trackpad settings |
 | `mbp115-ui list\|apply\|revert ID` | the kit's desktop changes, one by one |
-| `mbp115-kernel status\|build` | kernel updates |
+| `mbp115-kernel status\|changes\|build` | kernel updates; `changes` shows what a new Ubuntu kernel brings and which kit patches it still needs |
 | `bash tools/login/install.sh preview` | show the boot logo for a few seconds |
 | `sudo mbp115-prochot status` | SMC CPU-brake state |
 | `bash tools/mbp115-cleanup.sh` | list (`--apply`: delete) old kernel build trees |

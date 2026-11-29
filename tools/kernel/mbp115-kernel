@@ -4,7 +4,10 @@
 #
 #   mbp115-kernel status            running kernel, patched kernel, Ubuntu kernel (installed / in the archive)
 #   mbp115-kernel check [--notify]  one line, exit code 10 if a build is due (--notify: desktop notification)
-#   mbp115-kernel build [VERSION]   shows what it will do, asks, then builds + installs VERSION-mbp, asks to reboot
+#   mbp115-kernel changes [VERSION] what the new Ubuntu kernel changes: CVEs, changes for this Mac, kit patches
+#                                   it already contains and those still needed, and whether a build is worth it
+#   mbp115-kernel build [VERSION]   shows the changes and what it will do, asks, then builds + installs VERSION-mbp,
+#                                   asks to reboot
 #   mbp115-kernel skip [VERSION]    no more notifications for this version (building it still works)
 #   mbp115-kernel watch on|off      notifications on/off for your user
 #
@@ -55,6 +58,7 @@ meta() {   # the installed kernel metapackage (linux-image-generic, or an HWE on
 }
 archive() {   # -> "<ABI> <security|updates>" of the newest generic kernel in the package lists
     local m c abi pocket=updates
+    [ -n "${MBP115_ARCHIVE+x}" ] && { echo "$MBP115_ARCHIVE"; return; }   # tests
     m=$(meta); c=$(apt-cache policy "$m" 2>/dev/null | awk '/Candidate:/ {print $2}')
     [ -n "$c" ] && [ "$c" != "(none)" ] || return 0
     abi=$(apt-cache show "$m=$c" 2>/dev/null | sed -n 's/^Depends:.*linux-image-\([0-9][0-9.]*-[0-9][0-9]*\)-generic.*/\1/p' | head -1)
@@ -63,22 +67,65 @@ archive() {   # -> "<ABI> <security|updates>" of the newest generic kernel in th
         | grep -q -- '-security' && pocket=security
     echo "$abi $pocket"
 }
-cves() {   # $1 ABI -> "<n> since <base>" (CVE ids in the Ubuntu changelog since the kernel -mbp is based on)
-    local abi=$1 base="" txt="" f c
-    c=$(awk -v v="$abi" '$1=="cves" && $2==v {print $3" "$4" "$5; exit}' "$STATEF")
-    [ -n "$c" ] && { echo "$c"; return; }
+changelog_since() {   # $1 ABI -> CL: its Ubuntu changelog entries since the base of the newest -mbp
+    local abi=$1 base="" txt="" f     # (only the latest upload when that base is unknown), BASE: that base
+    CL=""; BASE=""
     [ -n "$CUR" ] && base=$(dpkg-query -W -f='${Version}' "linux-image-$CUR-generic" 2>/dev/null)
     for f in "$R"/usr/share/doc/linux-modules-"$abi"-generic/changelog.Debian.gz "$R"/usr/share/doc/linux-image-"$abi"-generic/changelog.Debian.gz; do
         [ -s "$f" ] && { txt=$(zcat "$f" 2>/dev/null); break; }
     done
     [ -n "$txt" ] || txt=$(timeout 40 apt-get changelog "linux-modules-$abi-generic" 2>/dev/null) \
-                  || txt=$(timeout 40 apt-get changelog "linux-image-$abi-generic" 2>/dev/null) || return 0
+                  || txt=$(timeout 40 apt-get changelog "linux-image-$abi-generic" 2>/dev/null) || return 1
     [ -n "$base" ] && ! grep -qF "($base)" <<<"$txt" && base=""
-    c=$(awk -v b="($base)" 'NR>1 && /^[a-z0-9][a-z0-9.+-]* \(/ { if (b == "()" || index($0, b)) exit } {print}' <<<"$txt" \
-        | grep -oE 'CVE-[0-9]{4}-[0-9]+' | sort -u | wc -l)
-    if [ -n "$base" ]; then c="$c since ${base%.*}"; else c="$c in-latest upload"; fi
+    BASE=${base%.*}
+    CL=$(awk -v b="($base)" 'NR>1 && /^[a-z0-9][a-z0-9.+-]* \(/ { if (b == "()" || index($0, b)) exit } {print}' <<<"$txt")
+}
+cves() {   # $1 ABI -> "<n> since <base>" (CVE ids in the Ubuntu changelog since the kernel -mbp is based on)
+    local abi=$1 c
+    c=$(awk -v v="$abi" '$1=="cves" && $2==v {print $3" "$4" "$5; exit}' "$STATEF")
+    [ -n "$c" ] && { echo "$c"; return; }
+    changelog_since "$abi" || return 0
+    c=$(grep -oE 'CVE-[0-9]{4}-[0-9]+' <<<"$CL" | sort -u | wc -l)
+    if [ -n "$BASE" ]; then c="$c since $BASE"; else c="$c in-latest upload"; fi
     echo "cves $abi $c" >> "$STATEF"
     echo "$c"
+}
+# Areas of the kernel that matter on this Mac (GPUs, mux, SMC, battery, Wi-Fi, trackpad, keyboard, sound,
+# Thunderbolt, USB, Bluetooth, the MTRR resume path).
+MAC_RE='(drm/amd|amdgpu|radeon|drm/i915|apple|applesmc|gmux|vga_?switcheroo|ACPI: (SBS|battery)|brcmfmac|bcm5974|HID: apple|hid-apple|ALSA: hda|cirrus|thunderbolt|x86/mtrr|btbcm|btusb|xhci)'
+subject() { local s; s=$(sed -n 's/^Subject: \(\[PATCH[^]]*\] \)\{0,1\}//p' "$1" | head -1)
+            [ -n "$s" ] && echo "$s" || grep -m1 . "$1"; }   # 0001 starts with its subject line
+weigh() {   # needs CL (changelog_since): sets PIN (kit patches the new kernel contains), PNEED, MAC, NCVE, ADVICE
+    local f n used=$R/etc/mbp115/patches-$CUR-mbp last
+    PIN=""; PNEED=""
+    last=$(sed -n 's/^\([0-9]\{4\}\)-.*/\1/p' "$used" 2>/dev/null | sort | tail -1)
+    for f in "$KIT"/patches/*.patch; do
+        [ -e "$f" ] || continue
+        n=$(basename "$f"); n=${n%%-*}
+        # not applied in the last build although older than its newest patch: its base had it already (0002)
+        [ -n "$last" ] && ! grep -q "^$n-" "$used" && [[ $n < $last ]] && continue
+        if grep -qiF -- "$(subject "$f")" <<<"$CL"; then PIN="$PIN $n"; else PNEED="$PNEED $n"; fi
+    done
+    PIN=${PIN# }; PNEED=${PNEED# }
+    MAC=$(grep -iE "^ *- .*$MAC_RE" <<<"$CL" | sed 's/^ *- //')
+    NCVE=$(grep -oE 'CVE-[0-9]{4}-[0-9]+' <<<"$CL" | sort -u | wc -l)
+    local nm; nm=$(grep -c . <<<"$MAC")
+    if [ -z "$PNEED" ]; then ADVICE="no build needed: Ubuntu's kernel contains every kit patch"
+    elif [ "$nm" = 0 ] && [ "$NCVE" = 0 ]; then ADVICE="optional: no CVEs, nothing for this Mac"
+    else ADVICE="worth building: $NCVE CVEs, $nm changes for this Mac"; fi
+}
+report() {   # $1 ABI: what the new Ubuntu kernel changes, which kit patches it still needs, and the advice
+    local v=$1 up
+    changelog_since "$v" || { printf '  %-18s %s\n' "changes" "no changelog for $v (apt-get changelog needs the network)"; return 1; }
+    weigh
+    up=$(grep -oE 'v[0-9]+\.[0-9]+\.[0-9]+ upstream stable' <<<"$CL" | sed 's/ upstream stable//' | sort -uV | tr '\n' ' ')
+    printf '  %-18s %s\n' "Ubuntu $v" "since ${BASE:-the previous upload}: $(grep -c '^ *- ' <<<"$CL") changes${up:+, upstream stable $up}"
+    printf '  %-18s %s\n' "CVEs" "$NCVE"
+    printf '  %-18s %s\n' "for this Mac" "$([ -n "$MAC" ] && grep -c . <<<"$MAC" || echo none)"
+    [ -n "$MAC" ] && sed 's/^/                       /' <<<"$MAC"
+    printf '  %-18s %s\n' "kit patches inside" "${PIN:-none}"
+    printf '  %-18s %s\n' "still needed" "${PNEED:-none}"
+    printf '  %-18s %s\n' "advice" "$ADVICE"
 }
 cve_text() { local c; c=$(cves "$1"); [ -n "$c" ] || return 0; set -- $c; [ "$1" = 0 ] && return 0
              [ "$2" = since ] && echo "fixes $1 CVEs since $3" || echo "fixes $1 CVEs"; }
@@ -94,12 +141,13 @@ evaluate() {   # sets RUN CUR GEN ARC POCKET TARGET REASON (new|patches|"")
     elif [ "$TARGET" = "$CUR" ] && patches_changed "$CUR-mbp"; then REASON=patches; fi
 }
 watch_key() { [ "$REASON" = patches ] && echo "patches-$CUR-$(fingerprint)" || echo "$TARGET"; }
+advice() { changelog_since "$1" 2>/dev/null || return 0; weigh; echo "$ADVICE"; }
 summary() {   # one line describing the situation
     case $REASON in
         new) if [ "$TARGET" = "$GEN" ]; then
-                 echo "Ubuntu kernel $TARGET is installed, the patched $TARGET-mbp is not built yet$(t=$(cve_text "$TARGET"); [ -n "$t" ] && echo " ($t)") - mbp115-kernel build"
+                 echo "Ubuntu kernel $TARGET is installed, the patched $TARGET-mbp is not built yet$(t=$(cve_text "$TARGET"); [ -n "$t" ] && echo " ($t)")$(a=$(advice "$TARGET"); [ -n "$a" ] && echo ", $a") - mbp115-kernel changes"
              else
-                 echo "new Ubuntu kernel $TARGET ($([ "$POCKET" = security ] && echo security || echo regular) update$(t=$(cve_text "$TARGET"); [ -n "$t" ] && echo ", $t")) - mbp115-kernel build"
+                 echo "new Ubuntu kernel $TARGET ($([ "$POCKET" = security ] && echo security || echo regular) update$(t=$(cve_text "$TARGET"); [ -n "$t" ] && echo ", $t"))$(a=$(advice "$TARGET"); [ -n "$a" ] && echo ", $a") - mbp115-kernel changes"
              fi ;;
         patches) echo "the kit's patches changed since $CUR-mbp was built - mbp115-kernel build" ;;
         *) if [ -n "$TARGET" ] && [ -e "$SETUP_STATE/kernel-stock-ok-$TARGET" ]; then
@@ -141,15 +189,22 @@ check() {
     grep -qxF "skip $key" "$STATEF" && return 0
     now=$(date +%s); last=$(awk -v k="$key" '$1=="notified" && $2==k {print $3}' "$STATEF" | tail -1)
     [ -n "$last" ] && [ $((now - last)) -lt 72000 ] && return 0      # at most once a day per version
-    sed -i "/^notified $key /d" "$STATEF"; echo "notified $key $now" >> "$STATEF"
     if [ "$REASON" = patches ]; then
         title="MacBook kit: new kernel patches"
         body="Rebuild $CUR-mbp with the updated patches. Takes about 1-1.5 h, best on AC power."
     else
         title="New Ubuntu kernel $TARGET"
-        body="$([ "$POCKET" = security ] && [ "$TARGET" = "$ARC" ] && echo "Security update. ")$(t=$(cve_text "$TARGET"); [ -n "$t" ] && echo "${t^}. ")Your patched kernel: ${CUR:-none}-mbp. Building the new one takes about 1-1.5 h, best on AC power. Nothing happens unless you start it."
+        body="$([ "$POCKET" = security ] && [ "$TARGET" = "$ARC" ] && echo "Security update. ")"
+        if changelog_since "$TARGET" 2>/dev/null; then
+            weigh
+            body+="${ADVICE^}. Kit patches still needed: ${PNEED:-none}. "
+        fi
+        [ -n "$CUR" ] && [ "$RUN" = "$TARGET-generic" ] && body+="Running $RUN without the kit patches. "
+        body+="Patched kernel: ${CUR:-none}-mbp. A build takes about 1-1.5 h."
     fi
     a=$(notify_choice "$title" "$body")
+    # recorded only now: a log-out or restart kills notify-send --wait before anyone saw it
+    sed -i "/^notified $key /d" "$STATEF"; echo "notified $key $now" >> "$STATEF"
     case $a in
         build|default) open_terminal "mbp115-kernel build $([ "$REASON" = new ] && echo "$TARGET")" ;;
         skip) echo "skip $key" >> "$STATEF" ;;
@@ -191,7 +246,7 @@ build() {
     echo
     printf '  %-18s %s\n' "build" "$v-mbp = Ubuntu $v + patches $(cd "$KIT/patches" && ls ./*.patch 2>/dev/null | sed 's|^\./||; s/-.*//' | tr '\n' ' ')"
     printf '  %-18s %s\n' "now" "${CUR:-none}-mbp (running $RUN)"
-    t=$(cve_text "$v"); [ -n "$t" ] && printf '  %-18s %s\n' "changes" "$t"
+    report "$v"
     [ $inst = no ] && printf '  %-18s %s\n' "first" "sudo apt-get install linux-image-$v-generic linux-headers-$v-generic"
     printf '  %-18s %s\n' "time" "about 1-1.5 h at full load (fans loud, the Mac stays usable)"
     printf '  %-18s %s\n' "disk" "${free:-?} GB free in $HOME (needs ~20 GB)"
@@ -254,10 +309,11 @@ watch() {
 
 case ${1:-status} in
     status) status ;;
+    changes) shift; evaluate; report "${1:-$TARGET}" ;;
     check)  shift; check "$@"; exit $? ;;
     build)  shift; build "$@" ;;
     skip)   shift; skip "$@" ;;
     watch)  shift; watch "$@" ;;
-    -h|--help|help) sed -n '2,14p' "$self" | sed 's/^# \{0,1\}//' ;;
+    -h|--help|help) sed -n '2,16p' "$self" | sed 's/^# \{0,1\}//' ;;
     *) die "unknown command '$1' (see --help)" ;;
 esac
