@@ -1,0 +1,9 @@
+#!/bin/sh
+# Refuses a commit whose author or committer is not AlexG-78 (see guard.sh).
+# shellcheck source=guard.sh
+. "$(dirname "$0")/guard.sh"
+ok=0
+guard_ident author "$(git var GIT_AUTHOR_IDENT)" || ok=1
+guard_ident committer "$(git var GIT_COMMITTER_IDENT)" || ok=1
+[ $ok = 0 ] || guard_help
+exit $ok

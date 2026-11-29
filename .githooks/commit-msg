@@ -1,0 +1,10 @@
+#!/bin/sh
+# Refuses a commit message that names an e-mail address other than a noreply one (see guard.sh),
+# for example in a Co-authored-by line, and an author set with --author that is not AlexG-78.
+# shellcheck source=guard.sh
+. "$(dirname "$0")/guard.sh"
+ok=0
+guard_ident author "$(git var GIT_AUTHOR_IDENT)" || ok=1
+guard_message "" < "$1" || ok=1
+[ $ok = 0 ] || guard_help
+exit $ok
