@@ -1,6 +1,7 @@
 #!/bin/sh
 # Refuses a commit message that names an e-mail address other than a noreply one (see guard.sh),
-# for example in a Co-authored-by line, and an author set with --author that is not AlexG-78.
+# for example in a Co-authored-by line, a claude.ai session link, and an author set with --author
+# that is not AlexG-78.
 # shellcheck source=guard.sh
 . "$(dirname "$0")/guard.sh"
 ok=0

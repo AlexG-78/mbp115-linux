@@ -1,6 +1,7 @@
 #!/bin/sh
 # Refuses a push that contains a commit by anyone but AlexG-78, or a commit message that names an
-# e-mail address other than a noreply one (see guard.sh). Checks the commits the remote does not have.
+# e-mail address other than a noreply one or a claude.ai session link (see guard.sh). Checks the
+# commits the remote does not have.
 # shellcheck source=guard.sh
 . "$(dirname "$0")/guard.sh"
 remote=$1

@@ -194,6 +194,6 @@ software, logos, fonts, wallpapers or sounds are included.
 **Changes:** [CHANGELOG.md](CHANGELOG.md).
 
 **Maintainer:** `git config core.hooksPath .githooks` once per clone turns on the identity guard in `.githooks/`:
-commits and pushes only as AlexG-78 with GitHub's noreply address, no other e-mail address in commit messages.
+commits and pushes only as AlexG-78 with GitHub's noreply address, no other e-mail address and no claude.ai session link in commit messages.
 
 Tested on a MacBookPro11,5 (i7-4870HQ, 16 GB, firmware 476.0.0.0.0), Ubuntu 26.10, GNOME 51, kernel 7.3.0-10-mbp.
