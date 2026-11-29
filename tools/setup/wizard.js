@@ -252,7 +252,7 @@ export class Wizard {
         const page = new Adw.PreferencesPage();
         const g = group(page, _('Foundation'));
         this.stepRow(g, 'base');
-        const [cleanRow, clean] = this.option(_('Delete the Build Folder Afterwards'), _('Frees 10–15 GB'),
+        const [cleanRow, clean] = this.option(_('Delete Old Kernel Files'), _('Before and after the build · frees 10–15 GB'),
             this.prevConf['kernel.cleanup'] !== 'no');
         this.cleanup = clean;
         this.stepRow(g, 'kernel', {extra: [cleanRow]});

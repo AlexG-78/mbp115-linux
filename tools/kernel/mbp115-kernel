@@ -230,7 +230,7 @@ status() {
 }
 
 build() {
-    local v="" a inst free ac log rc t
+    local v="" a inst free ac log rc old
     for a; do case $a in -y|--yes) YES=yes ;; *) v=$a ;; esac; done
     [ "$(id -u)" -ne 0 ] || die "run as your normal user, it asks for sudo itself"
     [ -e "$BUILD" ] || die "build script missing ($BUILD) - run setup.sh from the kit again"
@@ -254,6 +254,14 @@ build() {
     printf '  %-18s %s\n' "afterwards" "install $v-mbp as the boot default, ask before reboot"
     echo "  Sleep is blocked while building; do not close the lid."
     echo
+    old=$(bash "$KIT/tools/mbp115-cleanup.sh" --keep "$v" 2>/dev/null)
+    if [ -n "$old" ] && ! grep -q '^Total: 0$' <<<"$old"; then
+        echo "  Old kernel sources and headers ($(sed -n 's/^Total: //p' <<<"$old")):"
+        grep -E '^ +[0-9][^ ]*  ' <<<"$old" | grep -vF '(kept:' | sed 's/^/  /'
+        ask "Delete them before the build?" y && bash "$KIT/tools/mbp115-cleanup.sh" --apply --keep "$v" >/dev/null && echo "  deleted."
+        free=$(df -BG --output=avail "$HOME" 2>/dev/null | tail -1 | tr -dc 0-9)
+        echo
+    fi
     [ "${free:-0}" -ge 20 ] || die "not enough disk space - free some first: bash $KIT/tools/mbp115-cleanup.sh --apply"
     ask "Build $v-mbp now?" n || { echo "Nothing done. Later: mbp115-kernel build $v"; return 0; }
     sudo -v || return 1
@@ -288,7 +296,8 @@ build() {
     sed -i '/^buildmin /d' "$STATEF"; echo "buildmin $(( ($(date +%s) - BUILD_T0) / 60 ))" >> "$STATEF"
     notify-send -a "$APP" -i software-update-available "Kernel $v-mbp is ready" "Reboot to start it." 2>/dev/null
     echo
-    ask "Delete the build tree now (frees ~10-15 GB, the .debs are kept)?" y && bash "$KIT/tools/mbp115-cleanup.sh" --apply
+    ask "Clean up now: build tree, older builds, headers of removed kernels (frees ~10-15 GB, the .debs of installed kernels are kept)?" y \
+        && bash "$KIT/tools/mbp115-cleanup.sh" --apply
     ask_reboot "$v-mbp"
 }
 

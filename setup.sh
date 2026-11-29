@@ -230,6 +230,12 @@ kernel_phase() {   # same file as mbp115-kernel's phase(), read by MacBook Pro S
 }
 kernel_run() {
     local v; v=$(newest_generic)
+    local c; c=$(ans kernel.cleanup)
+    local old; old=$(bash "$KIT/tools/mbp115-cleanup.sh" --keep "$v" 2>/dev/null)
+    if [ -n "$old" ] && ! grep -q '^Total: 0$' <<<"$old"; then   # old kernel sources and headers first
+        if [ -n "$c" ]; then [ "$c" = yes ]; else ask "Delete old kernel sources and headers before the build ($(sed -n 's/^Total: //p' <<<"$old"))?" y; fi \
+            && bash "$KIT/tools/mbp115-cleanup.sh" --apply --keep "$v" >/dev/null
+    fi
     local free; free=$(df -BG --output=avail "$HOME" | tail -1 | tr -dc 0-9)
     [ "${free:-0}" -ge 20 ] || { note "Need ~20 GB free in $HOME for the kernel build, have ${free} GB."; return 1; }
     [ "$(cat /sys/class/power_supply/ADP1/online 2>/dev/null)" != 0 ] || { note "Connect the power adapter: the kernel build takes 1-1.5 h at full load."; return 1; }
@@ -245,8 +251,7 @@ kernel_run() {
     kernel_phase "done"
     sed -i '/^buildmin /d' "$STATEDIR/kernel-watch" 2>/dev/null
     echo "buildmin $(( ($(date +%s) - t0) / 60 ))" >> "$STATEDIR/kernel-watch"
-    local c; c=$(ans kernel.cleanup)
-    if [ -n "$c" ]; then [ "$c" = yes ]; else ask "Delete the kernel build tree now (frees ~10-15 GB; the .debs are kept)?" y; fi \
+    if [ -n "$c" ]; then [ "$c" = yes ]; else ask "Delete the kernel build tree now (frees ~10-15 GB; the .debs of installed kernels are kept)?" y; fi \
         && bash "$KIT/tools/mbp115-cleanup.sh" --apply
     return 0
 }
@@ -630,7 +635,7 @@ if [ -z "$ANSWERS" ] && [ "$YES" != yes ]; then
         if ask "$(describe "$s"): $([[ $st == update* ]] && echo update || echo set up)?" y; then DECIDED[$s]=yes; else DECIDED[$s]=no; fi
     done
     if [ "${DECIDED[kernel]:-}" = yes ]; then
-        if ask "Delete the kernel build tree afterwards (frees ~10-15 GB; the .debs are kept)?" y; then ANS[kernel.cleanup]=yes; else ANS[kernel.cleanup]=no; fi
+        if ask "Delete old kernel sources and headers before the build and the build tree afterwards (frees ~10-15 GB; the .debs of installed kernels are kept)?" y; then ANS[kernel.cleanup]=yes; else ANS[kernel.cleanup]=no; fi
     fi
 fi
 
