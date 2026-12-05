@@ -457,12 +457,14 @@ class Indicator extends PanelMenu.Button {
         else
             this._stats.set('power', _('AC'), _('Power Adapter'));
 
-        // only states that need attention; a stuck brake the watcher ignores runs at full speed
+        // only states that need attention; while the watcher ignores a stuck brake the CPU runs free, the GPU does not
         const s = Object.fromEntries((brake ?? '').split(/\s+/).map(kv => kv.split('=')));
         if (prochot.out !== 'active')
             this._brake.text = _('Performance watcher is off – the CPU can stay slow after sleep.');
         else if (s.smc === '1' && s.ignoring !== '1')
             this._brake.text = _('Performance limited – the Mac is hot.');
+        else if (s.ignoring === '1')
+            this._brake.text = _('Graphics slowed down – close the lid for a few seconds.');
         else
             this._brake.text = '';
         // Radeon temperature/clock in the graphics caption while it is on

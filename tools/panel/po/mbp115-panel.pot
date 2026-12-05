@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: mbp115-panel\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-29 08:22+0100\n"
+"POT-Creation-Date: 2026-12-05 11:16+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -106,22 +106,22 @@ msgid "Fan Profile"
 msgstr ""
 
 #: tools/panel/extension/mbp115-panel@alexg-78/extension.js:191
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:508
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:510
 msgid "Quiet"
 msgstr ""
 
 #: tools/panel/extension/mbp115-panel@alexg-78/extension.js:191
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:508
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:510
 msgid "Normal"
 msgstr ""
 
 #: tools/panel/extension/mbp115-panel@alexg-78/extension.js:191
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:508
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:510
 msgid "Cool"
 msgstr ""
 
 #: tools/panel/extension/mbp115-panel@alexg-78/extension.js:191
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:508
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:510
 msgid "Maximum Cooling"
 msgstr ""
 
@@ -265,68 +265,72 @@ msgstr ""
 msgid "Performance limited – the Mac is hot."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:489
-msgid "health"
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:467
+msgid "Graphics slowed down – close the lid for a few seconds."
 msgstr ""
 
 #: tools/panel/extension/mbp115-panel@alexg-78/extension.js:491
+msgid "health"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:493
 #, javascript-format
 msgid "%d cycles"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:554
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:588
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:556
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:590
 msgid "Not authorized (polkit)."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:563
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:565
 msgid "Turning on…"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:563
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:565
 msgid "Turning off…"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:564
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:566
 msgid "Powering up the Radeon (a few seconds)…"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:564
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:566
 msgid "Powering down the Radeon…"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:566
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:568
 msgid "Radeon did not come up"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:566
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:568
 msgid "Radeon did not turn off"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:576
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:578
 msgid "Started on the Radeon"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:577
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:579
 msgid "macOS or an NVRAM reset changed the startup GPU."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:578
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:580
 msgid "Start on Intel"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:586
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:588
 msgid "Startup GPU: Intel"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:586
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:588
 #: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:104
 #: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:155
 #: tools/setup/manage.js:54
 msgid "Takes effect after the next restart."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:588
+#: tools/panel/extension/mbp115-panel@alexg-78/extension.js:590
 msgid "Startup GPU not changed"
 msgstr ""
 

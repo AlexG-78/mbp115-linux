@@ -27,6 +27,7 @@ This means your desktop session on this Mac, not an online account. GNOME loads 
 | Situation | What to do |
 |---|---|
 | A patched kernel does not start | Pick the normal Ubuntu kernel in the GRUB menu. |
+| Dock and animations stutter while the CPU is idle ("Graphics Slowed Down") | Close the lid for a few seconds and open it again. |
 | Black screen after switching to Intel | In GRUB press `e`, add `mbp115.gpu=dgpu` to the `linux` line, press F10. |
 | GRUB is black too | NVRAM reset: ⌘⌥P R at power-on, then hold ⌥ and choose "EFI Boot". |
 | Bluetooth is missing after a start | The kit resets the chip by itself within about 30 s. If it stays missing: sleep and wake the Mac. Log: `journalctl -u mbp115-bt-check -b`. |
@@ -52,7 +53,7 @@ macOS sets the startup graphics back to the Radeon. The menu and the app then of
 | Thunderbird Like Mail | grey sidebar, plain message list with blue dots, toolbar, quick actions | Turn on the add-on "Mail Quick Actions" in Thunderbird once afterwards. Quit Thunderbird before you start. |
 | LocalSend (link only) | sends files between nearby phones and computers, an alternative to AirDrop; the kit does not install it, see [localsend.org](https://localsend.org) | |
 | Fan Control | mbpfan for the new applesmc interface | stock mbpfan finds no fans on Linux 7.3. Before every sleep the fans go back to the Mac's own controller (SMC), so they still speed up if the Mac hangs while waking |
-| Performance Guard | releases the SMC brake after waking up | otherwise the CPU stays at 800 MHz |
+| Performance Guard | releases the SMC brake after waking up; says so when the graphics stays slow | otherwise the CPU stays at 800 MHz; the graphics only speeds up again after a short sleep |
 | Intel Graphics at Startup | sets a firmware variable; the GPU that drives the screen | cooler, longer battery life, like macOS |
 | Patched Kernel | sleep with the Radeon, fast wake-up, charge limit, battery percent, mouse pointer | |
 | Radeon Off at Startup | needs Intel graphics and the kernel | saves power; turn it on in the menu when needed |

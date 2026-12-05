@@ -92,6 +92,15 @@ pl_restore() {
     rm -f "$SAVE"
 }
 watts() { local v; v=$(cat "$RAPL/constraint_$1_power_limit_uw" 2>/dev/null) && echo $((v / 1000000)) || echo "?"; }
+notify() {   # $1 title, $2 body: to the session of every logged-in user (as in mbp115-lid-guard)
+    local d u
+    for d in "$R"/run/user/[0-9]*; do
+        [ -d "$d" ] || continue
+        u=$(id -nu "${d##*/}" 2>/dev/null) || continue
+        systemd-run --user --machine="$u@.host" --quiet --collect --no-block \
+            notify-send -a "MacBook Pro" -i dialog-warning "$1" "$2" >/dev/null 2>&1 || true
+    done
+}
 
 # Journal lines containing "ignor" are counted as interventions by the check scripts.
 watch() {
@@ -116,6 +125,8 @@ watch() {
             if [ "$(signal)" = 1 ]; then
                 set_bd 0; blind=1
                 echo "SMC signal not readable while the throttle is ignored: temperature watchdog only from now on"
+                # the CPU runs free, the GPU stays at its lowest clock until the SMC lets go; a sleep clears it (2026-12-05)
+                notify "Graphics Slowed Down" "Close the lid for a few seconds."
             else
                 pl_restore; state=on
                 echo "SMC released the throttle: normal operation"
