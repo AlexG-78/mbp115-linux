@@ -101,6 +101,7 @@ Each change has a switch in **MacBook Pro Setup › Single Changes** and in the 
 | Frosted Menu Bar | dark and blurred; no blur behind app windows | Blur my Shell |
 | App Menus in the Menu Bar | File, Edit, View… of the active app, like macOS | Global Menu |
 | Clock on the Right | at the end of the menu bar, like macOS; off until you switch it on, not part of the setup | Move Clock, or Top Bar Organizer if you use it |
+| Status Icons Closer Together | the icons, the clock and text items at the right of the menu bar stand about 16 pixels apart, like macOS; the theme leaves 28 to 46 | kit CSS |
 | Control Center Layout | even tiles with rounded corners | kit CSS |
 | Slim Title Bars | 36 instead of 48 pixels; apps pick it up after a restart | kit CSS |
 | Window Buttons on the Left | close, minimize, maximize | GNOME setting |
