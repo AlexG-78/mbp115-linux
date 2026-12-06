@@ -400,7 +400,7 @@ spotlight_run() {   # same contract as keys
 theme_state() { bash "$KIT/tools/theme/install.sh" status && echo "done" || stale "$HOME/.config/mbp115/theme.backup" "look differs from the kit"; }
 theme_run() { bash "$KIT/tools/theme/install.sh"; }   # same contract as keys
 
-login_state() { bash "$KIT/tools/login/install.sh" status && echo "done" || stale /var/lib/mbp115/login/alternatives "login screen differs from the kit"; }
+login_state() { bash "$KIT/tools/login/install.sh" status && echo "done" || stale /var/lib/mbp115/login/alternatives "boot logo or login screen differs"; }
 login_run() {   # same contract as keys
     local a=()
     [ -z "$(ans login.logo)" ] || a+=(--logo "$(ans login.logo)")

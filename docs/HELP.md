@@ -50,7 +50,7 @@ macOS sets the startup graphics back to the Radeon. The menu and the app then of
 | MacBook Pro Control | sensors, fans, Radeon and brightness in the menu bar, settings window | also brings the F3/F4 keys and "No Banners on the Lock Screen" |
 | Mac Keyboard | ⌘C, ⌘V, ⌘Q and the Mac shortcuts; with keyd in every app (⌘⌫ is the Delete key: Files moves the selection to the Trash, in text it deletes the character to the right; ⌥⌫ deletes a word), ⌃ stays Control; without keyd ⌘ is Super (or Control with the option from Tweaks) and copy stays ⌃C | Your previous shortcuts are saved. |
 | macOS Look | MacTahoe windows, icons, mouse pointer, sounds; optional Inter (similar to San Francisco) and Blur my Shell | pointer style, colour and scale (100 % = GNOME's default size) are in the settings window, page Trackpad; the classic macOS pointers are downloaded when first chosen |
-| Boot Logo and Login Screen | black boot logo with a progress bar; login screen with your desktop picture, avatar and field as on the lock screen | |
+| Boot Logo and Login Screen | black boot logo with a progress bar; login screen with your desktop picture, avatar and field as on the lock screen | The logo is the one of your shell theme, the same as in the Apple menu (with the macOS Look: MacTahoe's). **Logo** on the page Appearance takes a PNG of your own instead. The kit itself contains only a neutral logo, for a desktop without such a theme. |
 | Spotlight Search | ⌘Space for apps, files, settings, calculator; F4 shows all apps | |
 | Thunderbird Like Mail | grey sidebar, plain message list with blue dots, toolbar, quick actions | Turn on the add-on "Mail Quick Actions" in Thunderbird once afterwards. Quit Thunderbird before you start. |
 | LocalSend (link only) | sends files between nearby phones and computers, an alternative to AirDrop; the kit does not install it, see [localsend.org](https://localsend.org) | |
@@ -116,7 +116,7 @@ Each change has a switch in **MacBook Pro Setup › Single Changes** and in the 
 | Mission Control and Launchpad Keys | F3 opens the overview, F4 all apps | GNOME shortcuts |
 | Blue Accent Color | only replaces Ubuntu's orange | GNOME setting |
 | elementary Sounds | only replaces the default sounds | GNOME setting |
-| Boot Logo | black with the logo and a thin progress bar | Plymouth |
+| Boot Logo | black with your shell theme's logo (the one in the Apple menu) and a thin progress bar, at startup, restart and shutdown | Plymouth |
 | Login Screen | your desktop picture, avatar and field as on the lock screen, the avatar as big as your shell theme shows it there, the text in your interface font and size; the user selection comes first, in the same layout, the password field after a click. Another picture: `bash tools/login/install.sh --wallpaper FILE` | GDM, kit extension |
 | Password Field First | the lock screen opens on the password field, also after waking up (GNOME opens on the clock). Fingerprint check off: this Mac has no sensor. If no password question comes after waking up, the screen starts over by itself | kit extension, GNOME setting |
 | Mac Keyboard | ⌘ for app shortcuts and copy and paste, Mac shortcuts in GNOME | keyd |
