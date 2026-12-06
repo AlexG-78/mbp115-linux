@@ -52,7 +52,7 @@ macOS sets the startup graphics back to the Radeon. The menu and the app then of
 | Video Decoding | MacBook Air 2013, in place of System Fixes: Brave and Chrome decode H.264 video on the Intel graphics, from the next log-out | less CPU load and heat in video calls and many web videos. The Air's graphics decodes neither VP9 nor AV1, so YouTube stays on the CPU unless an extension asks it for H.264 |
 | Charge Limit | MacBook Air 2013, in place of the Patched Kernel's: GNOME Settings › Power gets **Battery Charging**. Choose **Preserve Battery Health** there and charging stops at 80 % | A battery that sits at 100 % on the power adapter ages faster. The Mac itself keeps the limit (in its SMC), so it also holds under macOS and after a restart. The step swaps two kernel modules (`sbs`, `applesmc`) for patched builds, made for Linux 7.0 (Ubuntu 26.04) and rebuilt at every kernel update. Removing the step sets 100 % again |
 | Trackpad | pointer curve, scroll speed, three-finger drag | feels like macOS |
-| Apple Menu and Menu Bar | MacBook Air 2013 and other computers, in place of MacBook Pro Control: Apple menu, windows reopen at login, a warning for a disk pulled out without ejecting, the size of the menu bar | also brings the F3/F4 keys and "No Banners on the Lock Screen"; it has no menu of its own, its settings window opens from the Extensions app |
+| Apple Menu and Menu Bar | MacBook Air 2013 and other computers, in place of MacBook Pro Control: Apple menu, windows reopen at login, a warning for a disk pulled out without ejecting, the look of the menu bar | also brings the F3/F4 keys and "No Banners on the Lock Screen"; it has no menu of its own, its settings window opens from the Extensions app |
 | MacBook Pro Control | sensors, fans, Radeon and brightness in the menu bar, settings window | also brings the F3/F4 keys and "No Banners on the Lock Screen" |
 | Mac Keyboard | ⌘C, ⌘V, ⌘Q and the Mac shortcuts; with keyd in every app (⌘⌫ is the Delete key: Files moves the selection to the Trash, in text it deletes the character to the right; ⌥⌫ deletes a word), ⌃ stays Control; without keyd ⌘ is Super (or Control with the option from Tweaks) and copy stays ⌃C | Your previous shortcuts are saved. |
 | macOS Look | MacTahoe windows, icons, mouse pointer, sounds; optional Inter (similar to San Francisco) and Blur my Shell | pointer style, colour and scale (100 % = GNOME's default size) are in the settings window, page Trackpad; the classic macOS pointers are downloaded when first chosen |
@@ -67,11 +67,27 @@ macOS sets the startup graphics back to the Radeon. The menu and the app then of
 | Radeon Off at Startup | needs Intel graphics and the kernel | saves power; turn it on in the menu when needed |
 | System Check | checks graphics, sleep, Wi-Fi, sound and camera | |
 
-## Size of the menu bar
+## Look of the menu bar
 
-Settings window › General › **Menu Bar**: icons in px, text in pt, applied at once. **Reset** goes back to 20 px and 13 pt.
+Settings window › **Menu Bar**: the Apple menu's switch and the size, spacing, font and colors of the menu bar, applied at once.
 
-- Tray icons follow, unless you set a size in the tray extension (AppIndicator).
+| Value | What it sets | Kit | macOS |
+|---|---|---|---|
+| Height (px) | height of the menu bar; the highlight of an item follows | the theme's own (MacTahoe: 40) | 24 |
+| Icon Size (px) | every icon in the bar | 20 | 16 |
+| Spacing (px) | room between two status items on the right: icons, the clock, text such as a network speed | 16 | 16 |
+| Text Size (pt) | menus, clock and other text | 13 | 10 |
+| Font | family and style (weight, italic) of the bar's text | the theme's own (MacTahoe: the desktop's font, medium) | San Francisco, regular |
+| Background | color of the bar | the theme's own (with Blur my Shell: dark glass) | none: the desktop picture |
+| Transparency (%) | how far the desktop shows through the background: 0 is solid, 100 clear | 50, once a background is set | – |
+| Text and Icons | color of text, symbolic icons and the highlight of an item | the theme's own (MacTahoe: white) | white, black on a light desktop picture |
+
+- **Like macOS** sets the four sizes of the last column: the menu bar of a Mac without a notch. Font and colors stay. **Reset** goes back to the kit's sizes and the theme's font and colors.
+- Font and colors are the theme's own until you choose one. The arrow beside a chosen one goes back to the theme's.
+- Background and Transparency belong together: changing one sets both, the arrow takes both away. With Blur my Shell the blurred desktop picture stays behind the color, which replaces Blur my Shell's dark tint: at 100 % only the blur is left, at 0 % nothing of it.
+- The overview keeps the theme's bar: clear, with white text. Colored app icons in the tray keep their colors.
+- Spacing: the MacTahoe theme alone leaves 28 to 46 px between two icons; 32 comes close to that. The app menus on the left keep their spacing (Global Menu has its own setting).
+- Tray icons follow, unless you set a size in the tray extension (AppIndicator). For the spacing the kit switches that extension's Compact Mode off: with it the tray icons keep their own 20 px. Compact Mode switched on by you stays.
 - App menus follow (Global Menu's own font size is set to 0).
 
 ## Trackpad
@@ -107,7 +123,6 @@ Each change has a switch in **MacBook Pro Setup › Single Changes** and in the 
 | Frosted Menu Bar | dark and blurred; no blur behind app windows | Blur my Shell |
 | App Menus in the Menu Bar | File, Edit, View… of the active app, like macOS | Global Menu |
 | Clock on the Right | at the end of the menu bar, like macOS; off until you switch it on, not part of the setup | Move Clock, or Top Bar Organizer if you use it |
-| Status Icons Closer Together | the icons, the clock and text items at the right of the menu bar stand about 16 pixels apart, like macOS; the theme leaves 28 to 46 | kit CSS |
 | Control Center Layout | even tiles with rounded corners | kit CSS |
 | Slim Title Bars | 36 instead of 48 pixels; apps pick it up after a restart | kit CSS |
 | Window Buttons on the Left | close, minimize, maximize | GNOME setting |

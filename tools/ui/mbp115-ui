@@ -39,7 +39,7 @@ E=/org/gnome/shell/extensions BMS=$E/blur-my-shell DOCK=$E/dash-to-dock
 SK=$E/user-theme/name
 SHARP=pipeline_mbp115_sharp   # a Blur my Shell pipeline without effects
 NC_GLOBAL='{"display":{"notificationPosition":"right","verticalPosition":"top"},"timeout":{"enabled":true,"notificationTimeout":5000,"ignoreIdle":true},"rateLimiting":{"enabled":false},"colors":{"enabled":false}}'
-IDS=(shell-dark menus-glass menubar-glass global-menu clock-right bar-spacing quick-settings titlebars buttons dhruva dock badges dock-glass desk-disks banners lock-notify
+IDS=(shell-dark menus-glass menubar-glass global-menu clock-right quick-settings titlebars buttons dhruva dock badges dock-glass desk-disks banners lock-notify
     lock-prompt lock-sharp f3f4 gestures accent sound)
 ADMIN=(boot-logo login-screen mac-keyboard iso-keys mail)
 LOGIN=mbp115-login@alexg-78
@@ -52,7 +52,6 @@ info() {   # info <id>: group|title
         menubar-glass)  echo "menubar|Frosted dark menu bar, no blur behind windows (Blur my Shell)" ;;
         global-menu)    echo "menubar|App menus in the menu bar: File, Edit, View... of the active app (Global Menu)" ;;
         clock-right)    echo "menubar|Clock at the right end of the menu bar (Move Clock)" ;;
-        bar-spacing)    echo "menubar|Status icons at the right of the menu bar closer together (16 px apart, MacTahoe: about 32 px)" ;;
         quick-settings) echo "quicksettings|Quick Settings like the Control Center: even 52 px tiles" ;;
         titlebars)      echo "windows|Slim title bars (36 px instead of 48 px)" ;;
         buttons)        echo "windows|Window buttons on the left" ;;
@@ -131,7 +130,7 @@ css_files() {   # css_files <id>: the stylesheets a CSS change is appended to (e
     case $1 in
         titlebars) local c=${XDG_CONFIG_HOME:-$HOME/.config} v   # the real file: a symlink (dotfiles) stays one
                    for v in gtk-3.0 gtk-4.0; do readlink -f "$c/$v/gtk.css" || echo "$c/$v/gtk.css"; done ;;
-        quick-settings|badges|bar-spacing) local v; for v in Light Dark; do echo "$HOME/.themes/MacTahoe-$v/gnome-shell/gnome-shell.css"; done ;;
+        quick-settings|badges) local v; for v in Light Dark; do echo "$HOME/.themes/MacTahoe-$v/gnome-shell/gnome-shell.css"; done ;;
     esac
 }
 declare -A EXT   # gnome-extensions info asks the shell over D-Bus: once per extension and run
@@ -183,7 +182,7 @@ possible() {   # possible <id>: the theme or Ubuntu part it needs is there (exte
         # Ubuntu Dock's changes: not while Dhruva replaces it
         dock|dock-glass) ext_on "$UDOCK" && gsettings list-keys org.gnome.shell.extensions.dash-to-dock >/dev/null 2>&1 ;;
         badges) ext_on "$UDOCK" && possible quick-settings ;;
-        quick-settings|bar-spacing) [ -f "$HOME/.themes/MacTahoe-Dark/gnome-shell/gnome-shell.css" ] ;;
+        quick-settings) [ -f "$HOME/.themes/MacTahoe-Dark/gnome-shell/gnome-shell.css" ] ;;
         lock-prompt) [ -d "$R/usr/share/gnome-shell/extensions/$LOGIN" ] ;;   # installed by the login step
         *) true ;;
     esac

@@ -3,7 +3,7 @@
 // lib/ holds MacBook Pro Control's own modules (symlinks in the kit, copies once installed):
 //   reopen.js  check box in the end-session dialog, windows back at the next login
 //   eject.js   "Disk Not Ejected Properly"
-//   bar.js     size of the top bar's icons and text (panel.conf, set in the settings window)
+//   bar.js     the top bar's size, spacing, font and colours (panel.conf, set in the settings window)
 //   apps.js    all apps with a four-finger pinch, while Touchpad Gesture Customization is on
 //   applemenu.js  the Apple menu at the left end of the top bar (panel.conf)
 //   gmenu.js   the app menus in the menu bar (Global Menu) in the shell theme's colour beside Blur my Shell

@@ -512,7 +512,7 @@ class Indicator extends PanelMenu.Button {
             ? {quiet: _('Quiet'), normal: _('Normal'), cool: _('Cool'), max: _('Maximum Cooling')}[profile] ?? '' : '';
     }
 
-    // ---- panel.conf: automatic brightness, size of the top bar
+    // ---- panel.conf: automatic brightness, look of the top bar
     _applyPanelConf() {
         const c = readConf(PANEL_CONF);
         this._ambient.configure({screen: c.auto_screen === '1', kbd: c.auto_kbd === '1', kbdIdle: Number(c.kbd_idle ?? 10)});

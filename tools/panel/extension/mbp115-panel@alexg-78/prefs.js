@@ -10,7 +10,7 @@ import Gtk from 'gi://Gtk';
 import {ExtensionPreferences, gettext as _} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 import {INPUT_CONF, PANEL_CONF, readConf, writeConf} from './lib/conf.js';
 import {BIN, LIBEXEC, STATE_DIR, lastLines, openTerminal, run} from './lib/proc.js';
-import {changesPage, confSwitch, group, sessionGroups} from './lib/pages.js';
+import {barPage, changesPage, confSwitch, group, sessionGroups} from './lib/pages.js';
 
 const CTL = `${LIBEXEC}/mbp115-ctl`;
 const BOOTGPU = `${LIBEXEC}/mbp115-bootgpu`;
@@ -69,7 +69,7 @@ export default class MacBookProControlPrefs extends ExtensionPreferences {
     fillPreferencesWindow(window) {
         window.set_default_size(720, 720);
         window.search_enabled = true;
-        for (const page of [this._general(), this._graphics(window), this._trackpad(window), this._keyboard(window),
+        for (const page of [this._general(), barPage(_), this._graphics(window), this._trackpad(window), this._keyboard(window),
             changesPage(_, window), this._updates(), this._diagnostics()])
             window.add(page);
         // open on the page used last, like macOS settings

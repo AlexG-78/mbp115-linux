@@ -69,7 +69,7 @@ preset() {   # preset <dconf path> <backup name>: keep the user's values once, b
 ui() { "$HOME/.local/bin/mbp115-ui" "$@"; }
 # the single changes this step makes (tools/ui/mbp115-ui); the Blur my Shell look only if the user chose that extra
 ids() {
-    echo shell-dark menus-glass global-menu bar-spacing quick-settings titlebars buttons dhruva dock badges desk-disks banners gestures accent sound
+    echo shell-dark menus-glass global-menu quick-settings titlebars buttons dhruva dock badges desk-disks banners gestures accent sound
     { [ -e "$B/blur-look" ] || grep -qs "installed $BLUR" "$B/changes"; } && echo menubar-glass dock-glass lock-sharp
 }
 look_ok() {   # MacTahoe itself (download and build) is in place
@@ -142,7 +142,6 @@ This installs a macOS look (variant: $V, follows your light/dark style) for your
    system sounds                      elementary (unless you picked another sound theme)
    accent colour                      blue, like macOS (unless you picked another one)
    title bars, Quick Settings         slimmer title bars; Quick Settings like the Control Center
-   status icons in the menu bar       closer together, 16 px apart (MacTahoe: about 32 px)
    light/dark switch                  a small user service swaps the MacTahoe variant when the style changes
    shell themes                       User Themes extension (installed from extensions.gnome.org if missing)
    Blur my Shell, if present          dark glass behind menus and dialogs, the theme's look on top

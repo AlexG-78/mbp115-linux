@@ -76,7 +76,7 @@ t "gestures: cancelled dialog remembered" "$(st gestures)" "missing/off"
 t "disks on the desktop"                "$(r $E/ding/show-volumes)/$(st desk-disks)" "true/kit/on"
 s=$HOME/.themes/MacTahoe-Dark/gnome-shell/gnome-shell.css
 t "old compact block gone"              "$(grep -c mbp115-compact "$s")" 0
-t "Quick Settings, badges, bar spacing" "$(grep -c 'mbp115-.* begin' "$s")" 3
+t "Quick Settings and badges blocks"    "$(grep -c 'mbp115-.* begin' "$s")" 2
 t "title bars in GTK 4 target"          "$(grep -c 'mbp115-titlebars begin' "$HOME/.config/gtk-4.0/gtk-auto.css")" 1
 t "picked accent kept"                  "$(r /org/gnome/desktop/interface/accent-color)" "'red'"
 t "picked sounds kept"                  "$(r /org/gnome/desktop/sound/theme-name)" "'MacOS Sounds'"
@@ -84,10 +84,6 @@ t "picked sounds kept"                  "$(r /org/gnome/desktop/sound/theme-name
 "$UI" revert badges; t "revert badges: Quick Settings stay" "$(grep -c 'mbp115-quick-settings begin' "$s")" 1
 t "revert badges: block gone"           "$(grep -c 'mbp115-badges' "$s")" 0
 "$UI" ensure badges; t "switched off: ensure leaves it" "$(st badges)" "original/off"
-l=$HOME/.themes/MacTahoe-Light/gnome-shell/gnome-shell.css
-t "bar spacing: in both shell themes"     "$(grep -c '^#panel #panelRight' "$s")/$(grep -c '^#panel #panelRight' "$l")/$(st bar-spacing)" "7/7/kit/on"
-"$UI" revert bar-spacing; t "bar spacing off: block gone, the others stay" "$(grep -c panelRight "$s" "$l" | tr '\n' ' ')$(grep -c 'mbp115-.* begin' "$s") $(st bar-spacing)" "$s:0 $l:0 1 original/off"
-"$UI" apply bar-spacing; t "bar spacing on again"   "$(grep -c 'mbp115-bar-spacing begin' "$s" "$l" | tr '\n' ' ')$(st bar-spacing)" "$s:1 $l:1 kit/on"
 
 # --- dark menus off: MacTahoe's shell theme follows the style, the dark glass stays behind Quick Settings only;
 # the theme from before the kit (here one of 2024, not made for this shell) comes back with undo

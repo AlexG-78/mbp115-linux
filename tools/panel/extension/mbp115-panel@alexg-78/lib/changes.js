@@ -37,7 +37,6 @@ export function changes(_) {
         'dock': [_('Dock at the Bottom'), _('Centered, auto-hide')],
         'global-menu': [_('App Menus in the Menu Bar'), _('Global Menu')],
         'clock-right': [_('Clock on the Right'), _('At the end of the menu bar')],
-        'bar-spacing': [_('Status Icons Closer Together'), _('16 px apart at the right of the menu bar')],
         'dhruva': [_('Dhruva Dock'), _('Replaces Ubuntu Dock')],
         'badges': [_('Red Badges'), _('Unread counts on dock icons')],
         'dock-glass': [_('Glass Dock'), _('Blur my Shell')],
