@@ -63,8 +63,10 @@ archive() {   # -> "<ABI> <security|updates>" of the newest generic kernel in th
     [ -n "$c" ] && [ "$c" != "(none)" ] || return 0
     abi=$(apt-cache show "$m=$c" 2>/dev/null | sed -n 's/^Depends:.*linux-image-\([0-9][0-9.]*-[0-9][0-9]*\)-generic.*/\1/p' | head -1)
     [ -n "$abi" ] || abi=$(sed -E 's/^([0-9.]+-[0-9]+).*/\1/' <<<"$c")
-    apt-cache policy "$m" 2>/dev/null | awk -v c="$c" '($1==c || ($1=="***" && $2==c)) {f=1; next} f && NF>=4 {print; next} f {exit}' \
-        | grep -q -- '-security' && pocket=security
+    # the sources of the candidate's entry in the version table. awk reads to the end: when it left after that
+    # entry, apt-cache could die of SIGPIPE in the rest of the table, and pipefail made a security update a plain one
+    apt-cache policy "$m" 2>/dev/null | awk -v c="$c" '!f && ($1==c || ($1=="***" && $2==c)) {f=1; next}
+        f==1 && NF>=4 {if (/-security/) sec=1; next} f==1 {f=2} END {exit !sec}' && pocket=security
     echo "$abi $pocket"
 }
 changelog_since() {   # $1 ABI -> CL: its Ubuntu changelog entries since the base of the newest -mbp

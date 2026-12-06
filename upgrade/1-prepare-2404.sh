@@ -69,7 +69,8 @@ if [ ${#optpk[@]} -gt 0 ]; then
     if [[ "$a" =~ ^[jJyY]$ ]]; then apt-get purge -y "${optpk[@]}"; else echo "   skipped - AMD 3D stays broken!"; fi
 fi
 rm -f /etc/ld.so.conf.d/20-amdgpu.conf; ldconfig
-ldconfig -p | grep -q '/opt/amdgpu/.*libdrm' && echo "WARNING: libdrm from /opt/amdgpu is still active" || echo "   system libdrm active"
+# grep -c, not -q: -q stops at the match, ldconfig dies of SIGPIPE in the middle of its list and pipefail hides the match
+ldconfig -p | grep -c '/opt/amdgpu/.*libdrm' >/dev/null && echo "WARNING: libdrm from /opt/amdgpu is still active" || echo "   system libdrm active"
 
 echo "== GDM: valid custom.conf, Wayland on (GNOME on 26.04/26.10 no longer has X11)"
 c=/etc/gdm3/custom.conf

@@ -38,7 +38,8 @@ bash "$KIT/upgrade/grub-params.sh"
 echo "== GDM: Wayland (GNOME on 26.10 has no X11)"
 [ -f /etc/gdm3/custom.conf ] && sed -i 's/^WaylandEnable=false/#WaylandEnable=false/' /etc/gdm3/custom.conf
 echo "== System libdrm"
-if ldconfig -p | grep -q '/opt/amdgpu/.*libdrm'; then echo "WARNING: libdrm from /opt/amdgpu is active - AMD 3D fails (revisit step 1)"; else echo "   ok"; fi
+# grep -c, not -q: -q stops at the match, ldconfig dies of SIGPIPE in the middle of its list and pipefail hides the match
+if ldconfig -p | grep -c '/opt/amdgpu/.*libdrm' >/dev/null; then echo "WARNING: libdrm from /opt/amdgpu is active - AMD 3D fails (revisit step 1)"; else echo "   ok"; fi
 
 echo "== Wi-Fi: power saving off, no MAC randomization while scanning"
 cat > /etc/NetworkManager/conf.d/99-mbp115.conf <<'EOF'
