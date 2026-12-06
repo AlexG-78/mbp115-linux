@@ -174,8 +174,9 @@ export const App = GObject.registerClass(class App extends Adw.Application {
         this.openFile(readRun().log || LOG);
     }
 
+    // MacBook Pro Control's settings window, or mbp115 Desktop's on a path without it (the MacBook Air)
     openSettings() {
-        run(['gnome-extensions', 'prefs', PANEL_UUID]).then(r => r.ok || this.toast(lastLines(r.out, 1) || _('That did not work.')));
+        run(['gnome-extensions', 'prefs', this.data?.get('panel') ? PANEL_UUID : 'mbp115-desktop@alexg-78']).then(r => r.ok || this.toast(lastLines(r.out, 1) || _('That did not work.')));
     }
 
     about() {

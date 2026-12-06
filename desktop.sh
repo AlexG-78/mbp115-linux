@@ -1,6 +1,7 @@
 #!/bin/bash
 # desktop.sh - the kit's macOS look on a regular GNOME desktop: only the steps that leave the hardware alone.
-# For a computer that is not the MacBookPro11,5 (setup.sh sets that one up, the look included). Run it as your normal
+# For a computer that setup.sh has no path for (tools/model.sh: the MacBookPro11,5 and the MacBook Air 2013 have one,
+# the look included). On those Macs setup.sh does more: on the 11,5 this script stops. Run it as your normal
 # user in the GNOME session; every step lists its changes and asks first, sudo only for packages and keyd.
 #
 #   ./desktop.sh                     run every step that is not done yet
@@ -26,6 +27,8 @@
 # mbp115-ui. Log: ~/.local/state/mbp115/desktop.log
 set -uo pipefail
 KIT=$(cd "$(dirname "$0")" && pwd)
+# shellcheck source=tools/model.sh
+. "$KIT/tools/model.sh"   # which Mac this is (setup.sh has the paths for the Macs it knows), Apple keyboards, touchpad
 STEPS=(theme desktop keys mail spotlight login)
 
 STATUS=no DRY=no CHANGES=no ONLY="" AGAIN="" REMOVE=""
@@ -75,16 +78,7 @@ fetch() {   # exactly the pinned commit, shallow
     { [ -e "$d/.git" ] || git init -q "$d"; } && git -C "$d" fetch -q --depth 1 "$SPOT_REPO" "$SPOT_REV" && git -C "$d" checkout -q FETCH_HEAD \
         || { echo "Cannot fetch $SPOT_REPO at ${SPOT_REV:0:7} (no network?)"; return 1; }
 }
-apple_keyboards() {   # vendor:product of every Apple keyboard attached (USB 05ac, Bluetooth 004c), as keyd names them
-    awk '/^I:/ { v = p = ""; for (i = 2; i <= NF; i++) { if ($i ~ /^Vendor=/) v = substr($i, 8); if ($i ~ /^Product=/) p = substr($i, 9) } }
-         /^N:/ { kb = /[Kk]eyboard/ }
-         /^H:/ && /[= ]kbd( |$)/ && kb && (v == "05ac" || v == "004c") { print v ":" p }' /proc/bus/input/devices 2>/dev/null | sort -u
-}
-save_ids() {   # the keyboards keyd changes: the ones saved before and the ones attached now
-    local now; now=$({ cat "$IDS" 2>/dev/null; apple_keyboards; } | grep -xE '[0-9a-f]{4}:[0-9a-f]{4}' | sort -u)
-    [ -n "$now" ] && mkdir -p "${IDS%/*}" && printf '%s\n' "$now" > "$IDS"
-}
-has_touchpad() { udevadm info --export-db 2>/dev/null | grep -qx 'E: ID_INPUT_TOUCHPAD=1'; }
+# apple_keyboards, save_ids and has_touchpad: tools/model.sh
 gestures_stay_off() {   # no touchpad: the theme step leaves Touchpad Gesture Customization out (unless you set it up before)
     ! has_touchpad && ! grep -qs touchpad-gesture-customization "$CONF/ui-applied"
 }
@@ -116,7 +110,7 @@ keys_state() {
     [ -s "$IDS" ] || [ -n "$(apple_keyboards)" ] || { echo "n/a (no Apple keyboard attached)"; return; }
     stale "$HOME/.config/mbp115/keys.backup" "shortcuts differ from the kit"
 }
-keys_run() { save_ids; bash "$KIT/tools/keys/install.sh"; }
+keys_run() { save_ids "$IDS"; bash "$KIT/tools/keys/install.sh"; }
 
 mail_state() {
     bash "$KIT/tools/mail/install.sh" status; case $? in
@@ -195,8 +189,8 @@ if [ "$CHANGES" = yes ]; then print_changes; exit 0; fi
 
 # shellcheck disable=SC1091
 . /etc/os-release
-model=$(cat /sys/class/dmi/id/product_name 2>/dev/null)
-if [ "$model" = MacBookPro11,5 ]; then
+model=$(model_id) profile=$(model_profile)
+if [ "$profile" = mbp115 ]; then
     echo "This is the MacBookPro11,5: ./setup.sh sets it up, the look included (only the look: ./setup.sh --only theme)."; exit 1
 fi
 [[ ${XDG_CURRENT_DESKTOP:-} == *GNOME* ]] || { echo "Run this inside your GNOME session (it sets up GNOME)."; exit 1; }
@@ -220,6 +214,7 @@ fi
 echo "=== desktop.sh $(date '+%F %T')  kit $KIT"
 say "Preflight"
 note "Computer: $(cat /sys/class/dmi/id/sys_vendor 2>/dev/null) ${model:-unknown}, ${PRETTY_NAME:-Linux}, GNOME ${GNOME:-?}"
+[ "$profile" = other ] || note "setup.sh has a path for this Mac ($(model_title "$profile")): these steps plus $(model_steps "$profile" | tr ' ' '\n' | grep -vxE "$(IFS='|'; echo "${STEPS[*]}")" | paste -sd, | sed 's/,/, /g') (./setup.sh)."
 if [ "${GNOME:-0}" -lt 50 ]; then
     note "$c_bad Written for GNOME 50 and 51 (Ubuntu 26.04 and 26.10); GNOME ${GNOME:-?} is untested."
     if [ "$DRY" != yes ]; then

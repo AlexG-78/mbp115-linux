@@ -36,6 +36,14 @@
 #   lookfeel  apply the look & feel profile in tools/lookfeel/profile/ if present         [optional]
 #   check     full system check (tools/mbp115-check)
 #
+# Which steps: first setup.sh checks which Mac this is (tools/model.sh) and takes that Mac's path:
+#   MacBookPro11,5             every step above (Ubuntu 26.10)
+#   MacBookAir6,1 / 6,2        camera touchpad desktop keys theme login spotlight mail (Ubuntu 26.04 or 26.10):
+#                              camera    FaceTime HD camera (facetimehd via DKMS, firmware)
+#                              desktop   mbp115 Desktop: Apple menu, windows reopen at login, disk warning, top-bar size
+#                              none of the 11,5's system fixes (they are written for its hardware)
+#   any other computer         the look only: setup.sh hands over to desktop.sh
+#
 # Up to two reboots and one log-out of the desktop are needed. setup.sh remembers where it stopped and opens itself
 # in a terminal again after the next login. Log: ~/.local/state/mbp115/setup.log
 set -uo pipefail
@@ -43,8 +51,15 @@ KIT=$(cd "$(dirname "$0")" && pwd)
 STATE=/var/lib/mbp115/setup
 AUTOSTART=$HOME/.config/autostart/mbp115-setup.desktop
 RESUMER=$HOME/.local/share/mbp115/resume-setup.sh
-# part 1 needs you (questions, GNOME's extension dialogs), part 2 runs alone (the kernel build last), part 3 after the reboot
-STEPS=(base touchpad panel keys theme login spotlight mail mbpfan prochot igpu kernel dgpu-off lookfeel check)
+OS_RELEASE=${MBP115_OS_RELEASE:-/etc/os-release}   # tests: another release
+# shellcheck source=tools/model.sh
+. "$KIT/tools/model.sh"
+# This Mac's path decides the steps. Part 1 needs you (questions, GNOME's extension dialogs), part 2 runs alone (the
+# kernel build last), part 3 after the reboot. MacBookPro11,5: base touchpad panel keys theme login spotlight mail
+# mbpfan prochot igpu kernel dgpu-off lookfeel check
+PROFILE=$(model_profile)
+read -ra STEPS <<<"$(model_steps "$PROFILE")"
+ALL_STEPS="base camera touchpad panel desktop keys theme login spotlight mail mbpfan prochot igpu kernel dgpu-off lookfeel check"
 
 ARGV=("$@")
 YES=no DRY=no STATUS=no ONLY="" AGAIN="" SKIP="" RESUMED=no LIST=no GUI=no STOP=no REMOVE="" ANSWERS_FILE=""
@@ -68,9 +83,13 @@ while [ $# -gt 0 ]; do
     shift
 done
 [ -z "$AGAIN" ] || ONLY=${ONLY:+$ONLY,}$AGAIN
-IFS=, read -ra names <<<"$ONLY,$SKIP"
+IFS=, read -ra names <<<"$ONLY,$SKIP,$REMOVE"   # a step of another path is refused, --remove too
 for s in "${names[@]}"; do
-    [ -z "$s" ] || { [[ " ${STEPS[*]} " == *" $s "* && $s != *" "* ]]; } || { echo "Unknown step: $s (steps: ${STEPS[*]})"; exit 2; }
+    [ -z "$s" ] || { [[ " ${STEPS[*]} " == *" $s "* && $s != *" "* ]]; } && continue
+    [[ " $ALL_STEPS " == *" $s "* && $s != *" "* ]] \
+        && echo "Step $s is not part of the path for this Mac, $(model_title "$PROFILE") (steps: ${STEPS[*]})" \
+        || echo "Unknown step: $s (steps: ${STEPS[*]})"
+    exit 2
 done
 [ "$(id -u)" -ne 0 ] || { echo "Run as your normal user, not with sudo (some steps configure your desktop session)"; exit 1; }
 
@@ -96,8 +115,9 @@ ask()  {   # ask "question" default(y|n) -> 0 = yes
     read -r -p "   $q [$([ "$d" = y ] && echo Y/n || echo y/N)] " a || return 1   # end of input (Ctrl+D) is not a yes
     a=${a:-$d}; [[ $a =~ ^[YyJj] ]]
 }
-wanted() {  # step selected by --only/--skip?
+wanted() {  # step on this Mac's path and selected by --only/--skip?
     local s=$1
+    [[ " ${STEPS[*]} " == *" $s "* ]] || return 1
     [ -n "$ONLY" ] && [[ ",$ONLY," != *",$s,"* ]] && return 1
     [[ ",$SKIP," == *",$s,"* ]] && return 1
     return 0
@@ -301,9 +321,37 @@ panel_state() {
 }
 panel_run() { bash "$KIT/tools/panel/install.sh"; }
 
+# MacBook Air path: mbp115 Desktop in place of the panel (its menu is for the 11,5), the camera without the rest of base
+DESK=mbp115-desktop@alexg-78
+desktop_state() {   # like desktop.sh's
+    [ -d "$HOME/.local/share/gnome-shell/extensions/mbp115-panel@alexg-78" ] && { echo "n/a (MacBook Pro Control has it)"; return; }
+    if bash "$KIT/tools/desktop/install.sh" status; then
+        LC_ALL=C gnome-extensions info $DESK 2>/dev/null | grep -qE 'State: *(ACTIVE|ENABLED)' || { echo pending-logout; return; }
+        newer_than_shell "$HOME/.local/share/gnome-shell/extensions/$DESK/extension.js" && { echo "pending-logout (new version)"; return; }
+        echo "done"; return
+    fi
+    [ -e "$HOME/.local/share/gnome-shell/extensions/$DESK" ] && echo "update (newer mbp115 Desktop in the kit)" || echo todo
+}
+desktop_run() { bash "$KIT/tools/desktop/install.sh"; }
+camera_state() {
+    has_facetime || { echo "n/a (no FaceTime HD camera)"; return; }
+    bash "$KIT/upgrade/facetimehd.sh" status && { echo "done"; return; }
+    [ -n "$(dkms status -m facetimehd 2>/dev/null)" ] && echo "update (camera driver)" || echo todo
+}
+camera_run() { sudo bash "$KIT/upgrade/facetimehd.sh"; }
+
 stale() { [ -e "$1" ] && echo "update ($2)" || echo "todo (optional, asks first)"; }   # stale <its backup> <why>: installed once, differs now
-keys_state() { bash "$KIT/tools/keys/install.sh" status && echo "done" || stale "$HOME/.config/mbp115/keys.backup" "shortcuts differ from the kit"; }
-keys_run() { bash "$KIT/tools/keys/install.sh"; }   # shows the shortcuts and asks itself, even with --yes; 3 = nothing changed (main loop)
+# keyd changes the 11,5's internal keyboard (tools/keys/keyd.conf); on other Macs the Apple keyboards found, as in desktop.sh
+IDS=$HOME/.config/mbp115/keyd-ids
+keys_state() {
+    bash "$KIT/tools/keys/install.sh" status && { echo "done"; return; }
+    [ "$PROFILE" = mbp115 ] || [ -s "$IDS" ] || [ -n "$(apple_keyboards)" ] || { echo "n/a (no Apple keyboard attached)"; return; }
+    stale "$HOME/.config/mbp115/keys.backup" "shortcuts differ from the kit"
+}
+keys_run() {   # shows the shortcuts and asks itself, even with --yes; 3 = nothing changed (main loop)
+    [ "$PROFILE" = mbp115 ] || save_ids "$IDS"
+    bash "$KIT/tools/keys/install.sh"
+}
 
 spotlight_state() {
     if fetched spotlight "$SPOT_REV" && bash "$KIT/tools/spotlight/install.sh" status; then
@@ -387,8 +435,10 @@ describe() {
         kernel) echo "patched kernel (amdgpu suspend, cursor, fast resume, Radeon power-up, charge limit, battery percent)" ;;
         mbpfan) echo "fan control for the Linux >= 7.3 applesmc interface" ;;
         prochot) echo "stop the SMC from pinning the CPU to 800 MHz" ;;
+        camera) echo "FaceTime HD camera: facetimehd driver (DKMS) and its firmware" ;;
         touchpad) echo "macOS-like pointer curve, scroll factor, 3-finger drag" ;;
         panel) echo "top-bar menu: sensors, fans, Radeon, brightness; settings window; F3/F4 as Mission Control/Launchpad, no banners on the lock screen" ;;
+        desktop) echo "Apple menu, windows reopen at login, warning for disks pulled out, top-bar size; F3/F4, no banners on the lock screen" ;;
         keys) echo "Mac keyboard (keyd: ⌘C/⌘V, ⌃ as Control) and shortcuts: screenshots, Spotlight, Spaces, lock" ;;
         spotlight) echo "Spotlight Search on ⌘Space: apps, files, settings, actions, calculator" ;;
         theme) echo "macOS look: MacTahoe theme, icons, cursors, sounds (+ Inter, Magic Lamp, Blur my Shell)" ;;
@@ -460,6 +510,7 @@ running_pid() {   # the pid of a setup.sh run that is still going
 meta() {   # meta <step> -> part sudo after minutes needs (part 1 = needs you, 2 = runs alone, 3 = after the reboot)
     case $1 in
         base) echo "1 yes reboot 5 -" ;;           touchpad|panel|keys) echo "1 yes logout 1 -" ;;
+        camera) echo "1 yes - 3 -" ;;              desktop) echo "1 no logout 1 -" ;;
         theme) echo "1 yes - 5 -" ;;               login) echo "1 yes reboot 2 -" ;;
         spotlight) echo "1 yes logout 1 -" ;;           mail) echo "1 no - 1 -" ;;
         mbpfan) echo "2 yes - 2 -" ;;              prochot) echo "2 yes - 1 -" ;;
@@ -474,14 +525,18 @@ battery_percent() {   # like GNOME (charge_now of charge_full), not the kernel's
     if [ -n "$n" ] && [ "${f:-0}" -gt 0 ]; then echo $((n * 100 / f)); else cat "$d/capacity" 2>/dev/null; fi
 }
 print_list() {   # TSV for the app; no sudo, no log
-    local s st first rest p su af mi ne ac
-    # shellcheck disable=SC1091
-    . /etc/os-release
+    local s st first rest p su af mi ne ac need
+    # shellcheck disable=SC1090
+    . "$OS_RELEASE"
+    need=$(model_ubuntu "$PROFILE")
     case $(cat /sys/class/power_supply/ADP1/online 2>/dev/null) in 1) ac=yes ;; 0) ac=no ;; *) ac=unknown ;; esac
     printf '#mbp115-list\t1\n#model\t%s\n#ubuntu\t%s\n#free_gb\t%s\n#ac\t%s\n#battery\t%s\n#gnome\t%s\n#kit\t%s\n#running\t%s\n' \
-        "$(cat /sys/class/dmi/id/product_name 2>/dev/null)" "$VERSION_ID" "$(df -BG --output=avail "$HOME" | tail -1 | tr -dc 0-9)" \
+        "$(model_id)" "$VERSION_ID" "$(df -BG --output=avail "$HOME" | tail -1 | tr -dc 0-9)" \
         "$ac" "$(battery_percent)" "$([[ ${XDG_CURRENT_DESKTOP:-} == *GNOME* ]] && echo yes || echo no)" "$KIT" "$(running_pid)"
+    printf '#path\t%s\n#title\t%s\n#ubuntu_need\t%s\n#ubuntu_ok\t%s\n' "$PROFILE" "$(model_title "$PROFILE")" "${need// /, }" \
+        "$([[ " $need " == *" $VERSION_ID "* ]] && echo yes || echo no)"
     printf 'step\tpart\tstate\tdetail\tsudo\tafter\tminutes\tneeds\n'
+    [ "$PROFILE" != other ] || return 0   # no path here: desktop.sh sets up the look
     for s in "${STEPS[@]}"; do
         st=$(state_of "$s"); first=${st%% *}; rest=${st#"$first"}; rest=${rest# }; rest=${rest#(}; rest=${rest%)}
         read -r p su af mi ne <<<"$(meta "$s")"
@@ -493,7 +548,8 @@ remove_step() {   # 0 removed, 3 not possible from here, 2 unknown
     case $1 in
         touchpad) { fetched input "$TOUCH_REV" || fetch input "$TOUCH_REPO" "$TOUCH_REV"; } && bash "$KIT/tools/input/install.sh" remove ;;
         spotlight) { fetched spotlight "$SPOT_REV" || fetch spotlight "$SPOT_REPO" "$SPOT_REV"; } && bash "$KIT/tools/spotlight/install.sh" remove ;;
-        panel|keys|theme|login|mail) bash "$KIT/tools/$1/install.sh" remove ;;
+        panel|desktop|keys|theme|login|mail) bash "$KIT/tools/$1/install.sh" remove ;;
+        camera) sudo bash "$KIT/upgrade/facetimehd.sh" remove ;;
         dgpu-off) sudo /usr/local/sbin/mbp115-gpu auto-off off ;;
         igpu) echo "To start on the Radeon again: MacBook Pro Control > Settings > Graphics > Startup GPU (or: sudo mbp115-gpu dgpu, then restart)."
               return 3 ;;
@@ -558,6 +614,13 @@ remove_resume() { rm -f "$AUTOSTART" "$RESUMER"; }
 # shellcheck source=/dev/null
 [ -z "${MBP115_SETUP_TEST:-}" ] || . "$MBP115_SETUP_TEST"   # tests only: stub steps and sudo (tools/setup/test/setup-test.sh)
 
+if [ "$PROFILE" = other ] && [ "$LIST" = no ] && [ "$GUI" = no ]; then
+    echo "No MacBook path for this computer ($(model_id)): only the look, with desktop.sh."
+    for a in "${ARGV[@]}"; do
+        case $a in --yes|-y|--skip|--resume|--answers|--stop) echo "desktop.sh has no $a; see ./desktop.sh --help"; exit 2 ;; esac
+    done
+    exec "$KIT/desktop.sh" "${ARGV[@]}"
+fi
 if [ "$STATUS" = yes ]; then print_status; exit 0; fi
 if [ "$LIST" = yes ]; then print_list; exit 0; fi
 if [ "$STOP" = yes ]; then
@@ -602,20 +665,19 @@ if [ "$DRY" != yes ]; then
     export MBP115_UI_WAIT=${MBP115_UI_WAIT:-300}   # GNOME's extension dialogs: 5 minutes to click (mbp115-ui waits 60 s alone)
 fi
 echo "=== setup.sh $(date '+%F %T')  kit $KIT$([ "$RESUMED" = yes ] && echo '  (resumed after reboot/logout)')$([ -n "$ANSWERS" ] && echo "  answers $ANSWERS")"
-# shellcheck disable=SC1091
-. /etc/os-release
-model=$(cat /sys/class/dmi/id/product_name 2>/dev/null)
+# shellcheck disable=SC1090
+. "$OS_RELEASE"
+model=$(model_id)
 say "Preflight"
 note "Machine: $model, Ubuntu $VERSION_ID, kernel $k"
-if [ "$model" != MacBookPro11,5 ]; then
-    note "$c_bad This kit is written and tested for the MacBookPro11,5 only. Other MacBooks may work, untested."
-    ask "Continue anyway (at your own risk)?" n || { run_status phase=stopped; exit 1; }
-fi
-case $VERSION_ID in
-    26.10) ;;
-    24.04) note "Upgrade first: sudo bash upgrade/1-prepare-2404.sh, reboot, sudo do-release-upgrade (to 26.04),"
+note "Path: $(model_title "$PROFILE") - ${STEPS[*]}"
+case $PROFILE:$VERSION_ID in
+    mbp115:26.10) ;;
+    mba6:26.04|mba6:26.10) ;;
+    mba6:*) note "$c_bad Ubuntu $VERSION_ID is not supported on this Mac (needs 26.04 or 26.10)."; run_status phase=failed; exit 1 ;;
+    *:24.04) note "Upgrade first: sudo bash upgrade/1-prepare-2404.sh, reboot, sudo do-release-upgrade (to 26.04),"
            note "then sudo bash upgrade/2-after-2604.sh, sudo do-release-upgrade (to 26.10), then run setup.sh again."; run_status phase=failed; exit 1 ;;
-    26.04) note "Upgrade first: sudo bash upgrade/2-after-2604.sh, sudo do-release-upgrade (to 26.10), then run setup.sh again."; run_status phase=failed; exit 1 ;;
+    *:26.04) note "Upgrade first: sudo bash upgrade/2-after-2604.sh, sudo do-release-upgrade (to 26.10), then run setup.sh again."; run_status phase=failed; exit 1 ;;
     *) note "$c_bad Ubuntu $VERSION_ID is not supported (needs 26.10)."; run_status phase=failed; exit 1 ;;
 esac
 [ "${XDG_CURRENT_DESKTOP:-}" = "ubuntu:GNOME" ] || [[ ${XDG_CURRENT_DESKTOP:-} == *GNOME* ]] \
@@ -656,7 +718,7 @@ for s in "${STEPS[@]}"; do
     esac
     # steps that only make sense after the reboot of an earlier step
     if [ "$s" = dgpu-off ] && [ "$need_reboot" = yes ]; then continue; fi
-    if [[ $s == touchpad || $s == panel || $s == keys || $s == theme || $s == spotlight || $s == lookfeel ]] && [[ ${XDG_CURRENT_DESKTOP:-} != *GNOME* ]]; then continue; fi
+    if [[ $s == touchpad || $s == panel || $s == desktop || $s == keys || $s == theme || $s == spotlight || $s == lookfeel ]] && [[ ${XDG_CURRENT_DESKTOP:-} != *GNOME* ]]; then continue; fi
     say "$s - $(describe "$s")"
     # every change to the system is confirmed first; keys/theme/login/spotlight/mail list their changes and ask themselves;
     # with --answers the user chose the steps in the app already

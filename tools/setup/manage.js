@@ -14,11 +14,11 @@ import {button, group, label, navPage, row, stateIcon} from './widgets.js';
 const IS_ON = c => ['kit', 'update', 'changed'].includes(c?.state);   // parameters the user changed: still on
 const BIN = '/usr/local/bin';
 const BOOTGPU = '/usr/local/libexec/mbp115/mbp115-bootgpu';
-const REMOVABLE = ['touchpad', 'panel', 'keys', 'theme', 'login', 'spotlight', 'mail', 'dgpu-off'];
+const REMOVABLE = ['camera', 'touchpad', 'panel', 'desktop', 'keys', 'theme', 'login', 'spotlight', 'mail', 'dgpu-off'];
 const CLI_ONLY = ['base', 'kernel', 'mbpfan', 'prochot'];
 const OWN_CHANGES = ['keys', 'theme'];
-const GROUPS = [[() => _('System'), ['base', 'kernel', 'mbpfan', 'prochot', 'igpu', 'dgpu-off']],
-    [() => _('Controls'), ['touchpad', 'panel', 'keys', 'spotlight']], [() => _('Appearance'), ['theme', '*changes', 'login']],
+const GROUPS = [[() => _('System'), ['base', 'kernel', 'mbpfan', 'prochot', 'camera', 'igpu', 'dgpu-off']],
+    [() => _('Controls'), ['touchpad', 'panel', 'desktop', 'keys', 'spotlight']], [() => _('Appearance'), ['theme', '*changes', 'login']],
     [() => _('Apps'), ['mail']]];
 
 // the same dialog as in MacBook Pro Control › Graphics (the texts are translated there already)
@@ -154,7 +154,7 @@ function stepRow(app, s) {
         items.push([_('Open Log'), () => app.openLog()]);
     if (s.step === 'igpu')
         items.push([_('Start on the Radeon …'), () => bootGpuDialog(app, 'dgpu')]);
-    if (s.step === 'touchpad' || s.step === 'panel')
+    if (['panel', 'desktop'].includes(s.step) || (s.step === 'touchpad' && app.data.get('panel')))   // the trackpad page is MacBook Pro Control's
         items.push([_('Open Settings'), () => app.openSettings()]);
     if (s.step === 'login') {
         items.push([_('Change Logo …'), () => chooseFile(app, 'login.logo', ['image/png'], 'login')]);
@@ -170,6 +170,8 @@ export function managePage(app) {
     const page = new Adw.PreferencesPage();
     const steps = app.data.steps;
     for (const [name, ids] of GROUPS) {
+        if (!ids.some(id => id === '*changes' || steps.find(s => s.step === id)))   // nothing of it on this Mac's path
+            continue;
         const g = group(page, name());
         for (const id of ids) {
             if (id === '*changes') {
@@ -186,10 +188,12 @@ export function managePage(app) {
         }
     }
     const more = group(page, _('More'));
-    const report = lastReport();
-    const check = row(_('System Check'), report ? fmt(_('Last report: %s'), GLib.path_get_basename(report)) : '', 'security-high-symbolic');
-    check.add_suffix(button(_('Start'), () => openInTerminal([`${BIN}/mbp115-check`])));
-    more.add(check);
+    if (app.data.get('check')) {   // mbp115-check tests the MacBookPro11,5
+        const report = lastReport();
+        const check = row(_('System Check'), report ? fmt(_('Last report: %s'), GLib.path_get_basename(report)) : '', 'security-high-symbolic');
+        check.add_suffix(button(_('Start'), () => openInTerminal([`${BIN}/mbp115-check`])));
+        more.add(check);
+    }
     const settings = new Adw.ButtonRow({title: _('Open Settings'), end_icon_name: 'adw-external-link-symbolic'});
     settings.connect('activated', () => app.openSettings());
     more.add(settings);

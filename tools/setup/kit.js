@@ -24,14 +24,18 @@ export const PANEL_UUID = 'mbp115-panel@alexg-78';
 Gettext.bindtextdomain('mbp115-panel', `${REPO}/tools/panel/extension/${PANEL_UUID}/locale`);
 export const _ = s => Gettext.dgettext('mbp115-panel', s);
 export const N_ = s => s;
-N_('start Thunderbird once first');   // setup.sh --list
+// setup.sh --list: why a step is n/a, the title of the Mac (tools/model.sh)
+[N_('start Thunderbird once first'), N_('no FaceTime HD camera'), N_('MacBook Pro Control has it'), N_('no Apple keyboard attached'),
+    N_('MacBook Air (11-inch, Mid 2013 / Early 2014)'), N_('MacBook Air (13-inch, Mid 2013 / Early 2014)')];
 export const fmt = (s, ...args) => args.reduce((t, a) => t.replace(/%[sd]/, a), s);
 
 // what the app says about each step (setup.sh --list gives state, part, duration and needs)
 export const STEPS = {
     base: [N_('System Fixes'), N_('Boot parameters, GRUB menu, Wi-Fi, USB, sleep, camera, ISO keyboard, kernel watcher'), 'applications-system-symbolic'],
+    camera: [N_('FaceTime Camera'), N_('Camera driver (facetimehd) and its firmware'), 'camera-web-symbolic'],
     touchpad: [N_('Trackpad'), N_('Pointer curve, scroll speed, three-finger drag'), 'input-touchpad-symbolic'],
     panel: [N_('MacBook Pro Control'), N_('Sensors, fans, Radeon, brightness, settings window'), 'computer-symbolic'],
+    desktop: [N_('Apple Menu and Menu Bar'), N_('Apple menu, windows reopen at login, disk warning, menu bar size'), 'computer-symbolic'],
     keys: [N_('Mac Keyboard'), N_('⌘C, ⌘V, ⌘Q and the Mac shortcuts'), 'input-keyboard-symbolic'],
     theme: [N_('macOS Look'), N_('Windows, icons, mouse pointer and sounds (MacTahoe)'), 'preferences-desktop-appearance-symbolic'],
     login: [N_('Boot Logo and Login Screen'), N_('Plymouth and GDM theme'), 'image-x-generic-symbolic'],
@@ -55,7 +59,8 @@ export function minutes(m) {
     return r ? fmt(_('about %d hr. %d min.'), h, r) : fmt(_('about %d hr.'), h);
 }
 
-// setup.sh --list: {info: {model, ubuntu, ...}, steps: [{step, part, state, detail, sudo, after, minutes, needs}]}
+// setup.sh --list: {info: {model, ubuntu, path, title, ubuntu_need, ubuntu_ok, ...}, steps: [{step, part, state, detail, sudo,
+// after, minutes, needs}]}; path: the Mac's path in tools/model.sh (mbp115, mba6, other: no steps, desktop.sh)
 export async function list() {
     const r = await run([SETUP, '--list']);
     const lines = r.out.split('\n');

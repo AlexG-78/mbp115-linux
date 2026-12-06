@@ -44,7 +44,7 @@ export function welcomePage(onNext) {
         list.append(line);
     }
     box.append(list);
-    box.append(note(_('Built for the MacBookPro11,5. Other MacBooks are untested.')));
+    box.append(note(_('Built for the MacBookPro11,5, with a path of its own for the MacBook Air 2013. Other computers get the look only (desktop.sh).')));
     box.append(pills(nextButton(_('_Next'), onNext)));
     const page = navPage({title: _('Welcome'), content: new Gtk.ScrolledWindow({hscrollbar_policy: Gtk.PolicyType.NEVER,
         child: new Adw.Clamp({maximum_size: 460, child: box})})});
@@ -123,8 +123,10 @@ export class Wizard {
             r.add_suffix(label(text, ...st === 'update' ? ['accent'] : ['dim-label']));
     }
 
-    // a check row for a step; extra = children shown in an expander row
+    // a check row for a step; extra = children shown in an expander row; nothing for a step that is not on this Mac's path
     stepRow(g, step, {text = null, subtitle = null, extra = null, active = null} = {}) {
+        if (!this.data.get(step))
+            return [null, null];
         const sub = `${subtitle ?? _(STEPS[step][1])}\n${this.meta(step)}`;
         let r, check;
         if (extra) {
@@ -176,7 +178,7 @@ export class Wizard {
     }
 
     depOk(dep) {
-        return {blur: () => this.on('theme') && on(this.blur), panel: () => this.have('panel'), login: () => this.have('login'),
+        return {blur: () => this.on('theme') && on(this.blur), panel: () => this.have('panel') || this.have('desktop'), login: () => this.have('login'),
             udock: () => this.on('theme') && this.dock.selected === 1, '': () => this.on('theme')}[dep]();
     }
 
@@ -184,7 +186,8 @@ export class Wizard {
         const text = this.app.titles.texts[id]?.[1] ?? '';
         if (this.depOk(dep))
             return text;
-        return {blur: _('Needs Blur my Shell'), panel: _('Needs MacBook Pro Control'), login: fmt(_('Needs %s'), title('login')),
+        return {blur: _('Needs Blur my Shell'), panel: this.data.get('panel') ? _('Needs MacBook Pro Control') : fmt(_('Needs %s'), title('desktop')),
+            login: fmt(_('Needs %s'), title('login')),
             udock: this.on('theme') ? _('Needs Ubuntu Dock') : fmt(_('Needs %s'), title('theme')), '': fmt(_('Needs %s'), title('theme'))}[dep];
     }
 
@@ -203,48 +206,49 @@ export class Wizard {
         return this.pages[name];
     }
 
+    // the Mac and its path (setup.sh --list, from tools/model.sh): the MacBookPro11,5, the MacBook Air 2013, or a computer
+    // without a path, which desktop.sh sets up
     thisMac() {
         const {info} = this.data;
+        const path = info.path ?? (info.model === 'MacBookPro11,5' ? 'mbp115' : 'other');
         const page = new Adw.PreferencesPage();
         const g = group(page, _('This Mac'));
-        const other = info.model !== 'MacBookPro11,5';
         const ok = (r, good) => (r.add_suffix(stateIcon(good ? 'done' : 'warn')), g.add(r));
         const cpu = readText('/proc/cpuinfo').match(/model name\s*:.*?(i\d-\w+)/)?.[1];
         const mem = Math.round(Number(readText('/proc/meminfo').match(/MemTotal:\s*(\d+)/)?.[1] ?? 0) / 1048576);
-        ok(row(other ? info.model : _('MacBook Pro (Retina, 15-inch, Mid 2015)'),
-            other ? _('Untested model')
-                : [info.model, cpu, mem && `${mem} GB`].filter(Boolean).join(' · '), 'computer-symbolic'), !other);
+        const facts = [info.model, cpu, mem && `${mem} GB`].filter(Boolean).join(' · ');
+        if (path === 'other')
+            ok(row(info.model || _('This Computer'), _('No setup path for this computer'), 'computer-symbolic'), false);
+        else
+            ok(row(path === 'mbp115' ? _('MacBook Pro (Retina, 15-inch, Mid 2015)') : _(info.title),
+                path === 'mba6' ? `${facts}\n${_('Path: appearance, camera and trackpad')}` : facts, 'computer-symbolic'), true);
         const linux = readText('/proc/sys/kernel/osrelease').trim().split('.').slice(0, 2).join('.');
-        const ubuntuOk = info.ubuntu === '26.10';
+        const ubuntuOk = info.ubuntu_ok ? info.ubuntu_ok === 'yes' : info.ubuntu === '26.10';
         ok(row(fmt(_('Ubuntu %s'), info.ubuntu || '?'), [info.gnome === 'yes' ? 'GNOME' : _('GNOME is missing'),
             GLib.getenv('XDG_SESSION_TYPE') === 'wayland' ? 'Wayland' : GLib.getenv('XDG_SESSION_TYPE'), `Linux ${linux}`].filter(Boolean).join(' · '),
         'applications-system-symbolic'), ubuntuOk && info.gnome === 'yes');
         const ac = info.ac === 'yes';
-        ok(row(info.battery ? fmt(ac ? _('Battery %s, power adapter connected') : _('Battery %s, no power adapter'), `${info.battery} %`)
-            : ac ? _('Power adapter connected') : _('No power adapter'),
-        _('Needed for the kernel build'), ac ? 'ac-adapter-symbolic' : 'battery-level-60-symbolic'), ac);
-        const free = Number(info.free_gb);
-        ok(row(fmt(_('%s GB free'), info.free_gb || '?'), _('Kernel build: 20 GB'), 'drive-harddisk-symbolic'), free >= 20);
+        if (this.data.get('kernel')) {   // only the kernel build needs the adapter and the space
+            ok(row(info.battery ? fmt(ac ? _('Battery %s, power adapter connected') : _('Battery %s, no power adapter'), `${info.battery} %`)
+                : ac ? _('Power adapter connected') : _('No power adapter'),
+            _('Needed for the kernel build'), ac ? 'ac-adapter-symbolic' : 'battery-level-60-symbolic'), ac);
+            const free = Number(info.free_gb);
+            ok(row(fmt(_('%s GB free'), info.free_gb || '?'), _('Kernel build: 20 GB'), 'drive-harddisk-symbolic'), free >= 20);
+        }
         const net = Gio.NetworkMonitor.get_default().network_available;
         ok(row(net ? _('Internet Connection') : _('No Internet Connection'), _('Needed for downloads'),
             'network-wireless-symbolic'), net);
 
-        let anyway = null;
-        if (other) {
-            const [r, c] = checkRow(_('Set Up Anyway'), _('At your own risk'), false);
-            group(page).add(r);
-            anyway = c;
-        }
         const todo = this.data.steps.filter(s => s.state === 'todo' || s.state === 'update');
         const sum = p => todo.filter(s => s.part === p).reduce((a, s) => a + s.minutes, 0);
-        group(page, _('Duration')).add(row(cap(sum(2) ? fmt(_('%s with you, then %s without you'), minutes(sum(1)), minutes(sum(2))) : minutes(sum(1))), '', 'dialog-information-symbolic'));
+        if (path !== 'other')
+            group(page, _('Duration')).add(row(cap(sum(2) ? fmt(_('%s with you, then %s without you'), minutes(sum(1)), minutes(sum(2))) : minutes(sum(1))), '', 'dialog-information-symbolic'));
 
         const next = nextButton(_('_Next'), () => this.app.push(this.page('system')));
-        const banner = new Adw.Banner({title: fmt(_('Needs Ubuntu 26.10, found %s (see README)'), info.ubuntu || '?'),
-            revealed: !ubuntuOk});
-        const syncNext = () => (next.sensitive = ubuntuOk && (!anyway || anyway.active));
-        anyway?.connect('notify::active', syncNext);
-        syncNext();
+        const banner = new Adw.Banner({revealed: path === 'other' || !ubuntuOk,
+            title: path === 'other' ? _('Only the look on this computer: ./desktop.sh in the kit folder')
+                : fmt(_('Needs Ubuntu %s, found %s (see README)'), info.ubuntu_need || '26.10', info.ubuntu || '?')});
+        next.sensitive = path !== 'other' && ubuntuOk;
         return navPage({title: _('This Mac'), subtitle: fmt(_('Step %d of %d'), 1, 6), content: page, end: [next], banner});
     }
 
@@ -258,9 +262,12 @@ export class Wizard {
         this.stepRow(g, 'kernel', {extra: [cleanRow]});
         this.stepRow(g, 'mbpfan');
         this.stepRow(g, 'prochot');
-        const gfx = group(page, _('Graphics'));
-        this.stepRow(gfx, 'igpu');
-        this.stepRow(gfx, 'dgpu-off');
+        this.stepRow(g, 'camera');
+        if (this.data.get('igpu') || this.data.get('dgpu-off')) {
+            const gfx = group(page, _('Graphics'));
+            this.stepRow(gfx, 'igpu');
+            this.stepRow(gfx, 'dgpu-off');
+        }
         this.sync();
         return this.wizardPage(_('System'), 2, page, () => this.page('controls'));
     }
@@ -270,6 +277,7 @@ export class Wizard {
         const g = group(page, _('Trackpad and Menu'));
         this.stepRow(g, 'touchpad');
         this.stepRow(g, 'panel');
+        this.stepRow(g, 'desktop');
         const kb = group(page, _('Keyboard'));
         const modes = [['keyd', _('Mac Keyboard (keyd)'), _('⌘C, ⌘V, ⌘Q in all apps')],
             ['gnome', _('GNOME Shortcuts Only'), _('⌘ is Super, copy stays ⌃C')]];
@@ -408,7 +416,8 @@ export class Wizard {
         send.add_suffix(new Gtk.Image({icon_name: 'adw-external-link-symbolic'}));
         send.connect('activated', () => this.app.openUri('https://localsend.org'));
         group(page, _('File Sharing')).add(send);
-        this.stepRow(group(page, _('At the End')), 'check');
+        if (this.data.get('check'))
+            this.stepRow(group(page, _('At the End')), 'check');
         this.sync();
         return this.wizardPage(_('Apps'), 5, page, () => this.summary());
     }

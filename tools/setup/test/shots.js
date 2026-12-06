@@ -75,6 +75,18 @@ async function runShot(name, fields, opts = {}, before = null) {
     return view;
 }
 
+// the first widget under w (depth first) that ok() accepts
+function find(w, ok) {
+    for (let c = w.get_first_child(); c; c = c.get_next_sibling()) {
+        const f = ok(c) ? c : find(c, ok);
+        if (f)
+            return f;
+    }
+    return null;
+}
+const nextButton = () => find(app.nav.visible_page, w => w.has_css_class('suggested-action'));
+const rowTitled = text => find(app.nav.visible_page, w => w instanceof Adw.PreferencesRow && w.title === text);
+
 async function reloadAs(fake) {
     GLib.setenv('FAKE', fake, true);
     app.data = await list();
@@ -148,15 +160,54 @@ async function main() {
     check(calls.includes('choose sound off') && calls.includes('choose dhruva on') && calls.includes('choose boot-logo on')
         && !calls.includes('choose badges'), 'ui-choices: sound off, dhruva on, boot logo on, greyed badges untouched');
 
-    // the other first pages: another MacBook, an old Ubuntu
+    // the other first pages: a computer without a path (desktop.sh), an old Ubuntu
     await reloadAs('other');
     app.startWizard();
     await sleep(300);
     await shot('01-this-mac-other-model');
+    check(!nextButton().sensitive, 'another computer: no Next, the banner points to desktop.sh');
     await reloadAs('old');
     app.startWizard();
     await sleep(300);
     await shot('01-this-mac-old-ubuntu');
+    check(!nextButton().sensitive, 'MacBookPro11,5 on Ubuntu 26.04: no Next');
+
+    // the MacBook Air 2013 (path mba6) on Ubuntu 26.04, camera set up already
+    await reloadAs('air');
+    app.startWizard();
+    const air = app.wizard;
+    await sleep(300);
+    await shot('01-this-mac-air');
+    check(nextButton().sensitive, 'MacBook Air on Ubuntu 26.04: Next');
+    check(!rowTitled('Kernel build: 20 GB') && !find(app.nav.visible_page, w => w.subtitle === 'Kernel build: 20 GB'),
+        'MacBook Air: no power and disk space rows (no kernel build)');
+    app.push(air.page('system'));
+    await sleep(300);
+    await shot('02-system-air');
+    check(air.checks.camera && !['base', 'kernel', 'mbpfan', 'prochot', 'igpu', 'dgpu-off'].some(s => air.checks[s]),
+        'MacBook Air: the camera, none of the 11,5 system steps');
+    check(!air.checks.camera.sensitive, 'MacBook Air: camera set up already, not chosen');
+    check(!rowTitled('Graphics'), 'MacBook Air: no Graphics group');
+    app.push(air.page('controls'));
+    await sleep(800);
+    await shot('03-controls-air');
+    check(air.checks.touchpad && air.checks.desktop && !air.checks.panel, 'MacBook Air: Apple menu instead of MacBook Pro Control');
+    app.push(air.page('appearance'));
+    await sleep(300);
+    air.checks.desktop.active = true;   // the answers of the run above (the 11,5) do not have it
+    check(air.changes.f3f4[1].sensitive, 'MacBook Air: F3/F4 with mbp115 Desktop');
+    air.checks.desktop.active = false;
+    check(!air.changes.f3f4[1].sensitive && air.changes.f3f4[0].subtitle === 'Needs Apple Menu and Menu Bar',
+        `MacBook Air: F3/F4 greyed without it (${air.changes.f3f4[0].subtitle})`);
+    air.checks.desktop.active = true;
+    app.push(air.page('apps'));
+    await sleep(300);
+    await shot('05-apps-air');
+    check(!air.checks.check, 'MacBook Air: no system check');
+    check(air.selected().join(',') === 'touchpad,desktop,keys,theme,login,spotlight,mail', `MacBook Air selection: ${air.selected()}`);
+    app.push(air.summary());
+    await sleep(300);
+    await shot('06-summary-air');
     await reloadAs('fresh');
 
     // every state of a run, from status files
@@ -218,6 +269,15 @@ async function main() {
     await dialogShot('16-remove-keys');
     bootGpuDialog(app, 'dgpu');
     await dialogShot('16-start-on-radeon');
+
+    // a MacBook Air with the camera set up: its own groups, no system check
+    GLib.setenv('FAKE', 'air', true);
+    app.reload();
+    await until(() => title() === 'MacBook Pro Setup' && app.data?.get('camera'), 'manage page of the MacBook Air');
+    await sleep(300);
+    await shot('14-manage-air');
+    check(rowTitled('FaceTime Camera') && !rowTitled('System Check'), 'MacBook Air manage page: camera, no system check');
+    GLib.setenv('FAKE', 'installed', true);
 
     Adw.StyleManager.get_default().color_scheme = Adw.ColorScheme.FORCE_DARK;
     app.reload();

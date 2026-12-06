@@ -48,7 +48,7 @@ hardware fixes, a patched kernel and an optional macOS-style desktop.
 
 ## Limitations
 
-- MacBookPro11,5 with Ubuntu 26.10 only. The look alone also works on other GNOME desktops: [Other computers](#other-computers-only-the-look).
+- The whole kit: MacBookPro11,5 with Ubuntu 26.10 only. A MacBook Air 2013 gets a smaller path of its own ([MacBook Air 2013](#macbook-air-2013-the-look-camera-and-trackpad)); the look alone also works on other GNOME desktops ([Other computers](#other-computers-only-the-look)).
 - No live GPU switching; the GPU is chosen at boot.
 - Not supported: Force Touch, smart zoom, edge swipes.
 - No AirDrop. [LocalSend](https://localsend.org) is a free alternative; the kit links to it and does not install it.
@@ -56,7 +56,7 @@ hardware fixes, a patched kernel and an optional macOS-style desktop.
 
 ## Requirements
 
-- MacBookPro11,5 with Ubuntu 26.10 (from 24.04 or 26.04: upgrade scripts in `upgrade/`; `tools/mbp115-sources.py` re-enables third-party apt sources afterwards)
+- MacBookPro11,5 with Ubuntu 26.10 (from 24.04 or 26.04: upgrade scripts in `upgrade/`; `tools/mbp115-sources.py` re-enables third-party apt sources afterwards); MacBook Air 2013: Ubuntu 26.04 or 26.10
 - 20 GB free disk space, internet, sudo rights
 - 1–1.5 h for the kernel build
 
@@ -69,6 +69,8 @@ git clone https://github.com/AlexG-78/mbp115-linux.git && cd mbp115-linux
 ```
 
 Keep this folder: the app and the admin changes run from it.
+
+`setup.sh` and the app first check which computer they run on and offer only the path made for it (`bash tools/model.sh` shows it): the MacBookPro11,5 everything below, a [MacBook Air 2013](#macbook-air-2013-the-look-camera-and-trackpad) the look, the camera and the trackpad, any other computer the look only (`setup.sh` hands over to [`desktop.sh`](#other-computers-only-the-look)).
 
 `--gui` opens **MacBook Pro Setup**: a welcome page with what changes, a check of the Mac, every choice up front with checkboxes (steps, theme extras, Dock, single changes, keyboard mode with the full list of shortcuts), a summary, then the run in a terminal (your password goes only there) with its progress; after the reboot it continues by itself. Afterwards it stays in the app grid and opens on Manage: updates, run a step again, remove a step, switch single changes.
 
@@ -97,9 +99,22 @@ First the steps that need you (questions, GNOME's extension dialogs, about 15 mi
 
 ° optional
 
+## MacBook Air 2013: the look, camera and trackpad
+
+On a MacBook Air 11" or 13" (Mid 2013 or Early 2014: MacBookAir6,1 or 6,2) with Ubuntu 26.04 or 26.10, `./setup.sh` and `./setup.sh --gui` take a path of their own:
+
+| Step | Content | Then |
+|---|---|---|
+| `camera` | FaceTime HD camera: the `facetimehd` driver (DKMS) and its firmware (`upgrade/facetimehd.sh`) | – |
+| `touchpad` | as on the MacBook Pro; tuned for the 11,5's trackpad and not yet tested on the Air; the pointer curve needs GNOME 51 | log out |
+| `desktop` | mbp115 Desktop, as on [other computers](#other-computers-only-the-look): Apple menu, windows reopen at login, warning for disks pulled out, menu bar size, F3/F4, no banners on the lock screen | log out |
+| `keys`, `theme`, `login`, `spotlight`, `mail` | as in the table above; `keys` for the Air's own keyboard and the Apple keyboards attached | as above |
+
+Not on this path: `base`, `kernel`, `mbpfan`, `prochot`, `igpu`, `dgpu-off`, `lookfeel` and `check`. Their sleep hooks write to the 11,5's embedded controller and USB ports, the kernel patches and the graphics steps are for its Radeon, `prochot`'s power limits are for its 47 W CPU, and `mbp115-check` tests the 11,5. Wi-Fi (Broadcom BCM4360) works with Ubuntu's `broadcom-sta-dkms`. Tested on a MacBookAir6,2 with Ubuntu 26.04 (GNOME 50).
+
 ## Other computers: only the look
 
-`desktop.sh` sets up only the parts of the kit that leave the hardware alone, for a PC or another laptop with GNOME 50 or 51 (Ubuntu 26.04 or 26.10):
+`desktop.sh` sets up only the parts of the kit that leave the hardware alone, for a PC or another laptop with GNOME 50 or 51 (Ubuntu 26.04 or 26.10); on such a computer `setup.sh` hands over to it. On a MacBook Air 2013 it does the same steps without the camera and the trackpad; `setup.sh` has those too:
 
 ```bash
 git clone https://github.com/AlexG-78/mbp115-linux.git && cd mbp115-linux

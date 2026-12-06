@@ -1,7 +1,8 @@
 #!/bin/bash
 # setup-test.sh - sandbox test for setup.sh's runner: --list, --answers, the status file MacBook Pro Setup watches,
 # --stop, the lock, --remove and the launcher. The steps and sudo are stubs (MBP115_SETUP_TEST); HOME and every XDG dir
-# are temp dirs. Runs on the MacBookPro11,5 with Ubuntu 26.10 (setup.sh's preflight reads the real model and release).
+# are temp dirs. Runs on any computer: MBP115_MODEL and MBP115_OS_RELEASE make setup.sh see a MacBookPro11,5 with
+# Ubuntu 26.10, later a MacBook Air 2013 and a computer without a path (tools/model.sh).
 #   bash tools/setup/test/setup-test.sh
 set -uo pipefail
 KIT=$(cd "$(dirname "$0")/../../.." && pwd)
@@ -22,11 +23,13 @@ EOF
 export TT=$T MBP115_SETUP_TEST=$T/stubs.sh MBP115_INHIBITED=1 HOME=$T/home XDG_CONFIG_HOME=$T/home/.config \
     XDG_STATE_HOME=$T/home/.local/state XDG_DATA_HOME=$T/home/.local/share XDG_RUNTIME_DIR=$T/run XDG_CURRENT_DESKTOP=ubuntu:GNOME
 mkdir -p "$HOME" "$XDG_RUNTIME_DIR"
+for v in 24.04 26.04 26.10; do printf 'NAME="Ubuntu"\nID=ubuntu\nVERSION_ID="%s"\n' "$v" > "$T/os-$v"; done
+export MBP115_MODEL=MacBookPro11,5 MBP115_OS_RELEASE=$T/os-26.10
 S=$KIT/setup.sh RUNF=$XDG_STATE_HOME/mbp115/setup-run CONF=$XDG_CONFIG_HOME/mbp115/setup.conf
 st() { sed -n "s/^$1=//p" "$RUNF"; }
 reset() { rm -f "$T"/state-* "$T"/after-* "$T"/fail-* "$T"/decline-* "$T"/stop-in-* "$T/ran" "$T/sudo" "$RUNF"; }
 answers() { mkdir -p "${CONF%/*}"; printf '%s\n' "$@" > "$CONF"; }
-ran() { tr '\n' ' ' < "$T/ran" 2>/dev/null | sed 's/ $//'; }
+ran() { tr '\n' ' ' 2>/dev/null < "$T/ran" | sed 's/ $//'; }
 
 # --list: header, one row per step in the new order, 8 columns
 out=$("$S" --list)
@@ -130,6 +133,38 @@ TEST_REMOVE_OK=1 "$S" --remove mail >/dev/null 2>&1; t "remove: ok" $? 0
 t "remove: step taken out of the answers" "$(sed -n 's/^steps=//p' "$CONF")" "base,check"
 answers 'version=1' 'steps=mail,base'; TEST_REMOVE_OK=1 "$S" --remove mail >/dev/null 2>&1
 t "remove: first step taken out" "$(sed -n 's/^steps=//p' "$CONF")" "base"
+
+# paths (tools/model.sh): the MacBook Air 2013 has its own steps, Ubuntu 26.04 is fine there
+reset; rm -f "$CONF"
+"$S" --remove camera >/dev/null 2>&1; t "11,5: the camera step is not on its path" $? 2
+MBP115_OS_RELEASE=$T/os-26.04 "$S" --dry-run </dev/null >/dev/null 2>&1; t "11,5: Ubuntu 26.04 stops" $? 1
+export MBP115_MODEL=MacBookAir6,2 MBP115_OS_RELEASE=$T/os-26.04
+out=$("$S" --list)
+t "air: path" "$(sed -n 's/^#path\t//p' <<<"$out")" mba6
+t "air: title" "$(sed -n 's/^#title\t//p' <<<"$out")" "MacBook Air (13-inch, Mid 2013 / Early 2014)"
+t "air: Ubuntu 26.04 is fine" "$(sed -n 's/^#ubuntu_need\t//p;s/^#ubuntu_ok\t//p' <<<"$out" | tr '\n' '|')" "26.04, 26.10|yes|"
+t "air: step order" "$(grep -v '^#' <<<"$out" | tail -n +2 | cut -f1 | tr '\n' ' ')" "camera touchpad desktop keys theme login spotlight mail "
+"$S" --only base </dev/null >/dev/null 2>&1; t "air: --only with a step of the 11,5 stops" $? 2
+"$S" --remove kernel >/dev/null 2>&1; t "air: --remove with a step of the 11,5 stops" $? 2
+answers 'version=1' 'steps=base,mail'; "$S" --answers "$CONF" --dry-run >/dev/null 2>&1; t "air: answers with a step of the 11,5 stop" $? 2
+answers 'version=1' 'steps=camera,touchpad,desktop,mail'
+"$S" --answers "$CONF" </dev/null >/dev/null 2>&1; t "air: run exit 0" $? 0
+t "air: the chosen steps, no system check" "$(ran)" "camera touchpad desktop mail"
+reset; out=$("$S" --yes </dev/null 2>&1)
+t "air: --yes runs the path, nothing of the 11,5" "$(ran)" "camera touchpad desktop keys theme login spotlight mail"
+t "air: preflight names the path" "$(grep -c 'Path: MacBook Air (13-inch' <<<"$out")" 1
+reset; MBP115_OS_RELEASE=$T/os-24.04 "$S" --answers "$CONF" </dev/null >/dev/null 2>&1; t "air: Ubuntu 24.04 stops" "$?$(ran)" 1
+TEST_REMOVE_OK=1 "$S" --remove camera >/dev/null 2>&1; t "air: remove the camera" $? 0
+
+# another computer: no path, setup.sh hands over to desktop.sh (only the look)
+export MBP115_MODEL=MacBookPro12,1 MBP115_OS_RELEASE=$T/os-26.10
+out=$("$S" --list)
+t "other: path" "$(sed -n 's/^#path\t//p' <<<"$out")" other
+t "other: no steps" "$(grep -v '^#' <<<"$out" | tail -n +2 | wc -l)" 0
+out=$("$S" --yes </dev/null 2>&1); t "other: --yes is not for desktop.sh" "$?|$(grep -c 'only the look, with desktop.sh' <<<"$out")" "2|1"
+out=$("$S" --dry-run </dev/null 2>&1); t "other: handed over to desktop.sh" "$(grep -c 'only the look, with desktop.sh' <<<"$out")" 1
+export MBP115_MODEL=MacBookPro11,5 MBP115_OS_RELEASE=$T/os-26.10
+reset
 
 # the app's launcher, once the app is in the kit
 if [ -f "$KIT/tools/setup/main.js" ]; then

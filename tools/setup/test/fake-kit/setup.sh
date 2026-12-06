@@ -1,6 +1,7 @@
 #!/bin/bash
 # Fake setup.sh for MacBook Pro Setup's tests (the interface of the real one, nothing is changed):
-#   --list      FAKE=fresh|installed|other|old picks the machine
+#   --list      FAKE=fresh|installed|other|old|air picks the machine: the MacBookPro11,5 (old: on Ubuntu 26.04), another
+#               computer (no path, no steps) or a MacBook Air 2013 (path mba6 on 26.04, camera already set up)
 #   --answers F simulates a run: writes the status file step by step (FAKE_DELAY s per step, one waiting=sudo,
 #               FAKE_FAIL=<step> fails there), honours --only, --resume (part 3) and the stop file
 #   --stop, --remove STEP
@@ -25,6 +26,15 @@ kernel 2 reboot 75 base
 dgpu-off 3 - 1 igpu,kernel
 lookfeel 3 - 3 -
 check 3 - 1 -"
+[ "$FAKE" = air ] && TABLE="camera 1 - 3 -
+touchpad 1 logout 1 -
+desktop 1 logout 1 -
+keys 1 logout 1 -
+theme 1 logout 4 -
+login 1 reboot 2 -
+spotlight 1 logout 1 -
+mail 1 - 1 -"
+[ "$FAKE" = other ] && TABLE=
 
 state() {   # step -> state<TAB>detail
     case $FAKE:$1 in
@@ -34,16 +44,23 @@ state() {   # step -> state<TAB>detail
         installed:theme) printf 'update\tnewer MacTahoe' ;;
         installed:kernel) printf 'done\t7.3.0-10-mbp running, 4 fixes, 1 already in Ubuntu' ;;
         installed:spotlight) printf 'todo\t-' ;;
-        installed:*) printf 'done\t-' ;;
+        installed:*|air:camera) printf 'done\t-' ;;
         *:dgpu-off) printf 'n/a\tneeds the igpu step first' ;;
         *) printf 'todo\t-' ;;
     esac
 }
 
 list() {
-    printf '#mbp115-list\t1\n#model\t%s\n#ubuntu\t%s\n#free_gb\t48\n#ac\t%s\n#battery\t64\n#gnome\tyes\n#kit\t%s\n#running\t\n' \
-        "$([ "$FAKE" = other ] && echo MacBookPro12,1 || echo MacBookPro11,5)" "$([ "$FAKE" = old ] && echo 26.04 || echo 26.10)" \
-        "$([ "$FAKE" = other ] && echo no || echo yes)" "$(dirname "$0")"
+    local model=MacBookPro11,5 path=mbp115 title='MacBook Pro (Retina, 15-inch, Mid 2015)' ubuntu=26.10 need=26.10
+    case $FAKE in
+        other) model=MacBookPro12,1 path=other title=MacBookPro12,1 need='26.04, 26.10' ;;
+        old) ubuntu=26.04 ;;
+        air) model=MacBookAir6,2 path=mba6 title='MacBook Air (13-inch, Mid 2013 / Early 2014)' ubuntu=26.04 need='26.04, 26.10' ;;
+    esac
+    printf '#mbp115-list\t1\n#model\t%s\n#path\t%s\n#title\t%s\n#ubuntu\t%s\n#ubuntu_need\t%s\n#ubuntu_ok\t%s\n' \
+        "$model" "$path" "$title" "$ubuntu" "$need" "$([[ ", $need," == *" $ubuntu,"* ]] && echo yes || echo no)"
+    printf '#free_gb\t48\n#ac\t%s\n#battery\t64\n#gnome\tyes\n#kit\t%s\n#running\t\n' "$([ "$FAKE" = other ] && echo no || echo yes)" "$(dirname "$0")"
+    [ "$path" = other ] && return 0
     printf 'step\tpart\tstate\tdetail\tsudo\tafter\tminutes\tneeds\n'
     while read -r s p a m n; do
         printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$s" "$p" "$(state "$s")" "$([ "$s" = check ] && echo no || echo yes)" "$a" "$m" "$n"
