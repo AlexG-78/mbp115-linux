@@ -38,10 +38,11 @@
 #
 # Which steps: first setup.sh checks which Mac this is (tools/model.sh) and takes that Mac's path:
 #   MacBookPro11,5             every step above (Ubuntu 26.10)
-#   MacBookAir6,1 / 6,2        camera touchpad desktop keys theme login spotlight mail (Ubuntu 26.04 or 26.10):
+#   MacBookAir6,1 / 6,2        camera video touchpad desktop keys theme login spotlight mail (Ubuntu 26.04 or 26.10):
 #                              camera    FaceTime HD camera (facetimehd via DKMS, firmware)
+#                              video     H.264 video decoding on the Intel GPU in Brave and Chrome (patched i965 driver)
 #                              desktop   mbp115 Desktop: Apple menu, windows reopen at login, disk warning, top-bar size
-#                              none of the 11,5's system fixes (they are written for its hardware)
+#                              none of the 11,5's other system fixes (they are written for its hardware)
 #   any other computer         the look only: setup.sh hands over to desktop.sh
 #
 # Up to two reboots and one log-out of the desktop are needed. setup.sh remembers where it stopped and opens itself
@@ -59,7 +60,7 @@ OS_RELEASE=${MBP115_OS_RELEASE:-/etc/os-release}   # tests: another release
 # mbpfan prochot igpu kernel dgpu-off lookfeel check
 PROFILE=$(model_profile)
 read -ra STEPS <<<"$(model_steps "$PROFILE")"
-ALL_STEPS="base camera touchpad panel desktop keys theme login spotlight mail mbpfan prochot igpu kernel dgpu-off lookfeel check"
+ALL_STEPS="base camera video touchpad panel desktop keys theme login spotlight mail mbpfan prochot igpu kernel dgpu-off lookfeel check"
 
 ARGV=("$@")
 YES=no DRY=no STATUS=no ONLY="" AGAIN="" SKIP="" RESUMED=no LIST=no GUI=no STOP=no REMOVE="" ANSWERS_FILE=""
@@ -321,7 +322,8 @@ panel_state() {
 }
 panel_run() { bash "$KIT/tools/panel/install.sh"; }
 
-# MacBook Air path: mbp115 Desktop in place of the panel (its menu is for the 11,5), the camera without the rest of base
+# MacBook Air path: mbp115 Desktop in place of the panel (its menu is for the 11,5); the camera and video decoding
+# without the rest of base
 DESK=mbp115-desktop@alexg-78
 desktop_state() {   # like desktop.sh's
     [ -d "$HOME/.local/share/gnome-shell/extensions/mbp115-panel@alexg-78" ] && { echo "n/a (MacBook Pro Control has it)"; return; }
@@ -339,6 +341,16 @@ camera_state() {
     [ -n "$(dkms status -m facetimehd 2>/dev/null)" ] && echo "update (camera driver)" || echo todo
 }
 camera_run() { sudo bash "$KIT/upgrade/facetimehd.sh"; }
+VA_DIR=/usr/local/lib/mbp115/dri   # where upgrade/i965.sh installs (tests: below MBP115_ROOT)
+video_state() {
+    if bash "$KIT/upgrade/i965.sh" status; then
+        # the desktop session reads the driver's path (environment.d) when it starts: its apps have it after the next log-out
+        [[ ${LIBVA_DRIVERS_PATH:-} == "$VA_DIR"* ]] && echo "done" || echo pending-logout
+        return
+    fi
+    [ -e "${MBP115_ROOT:-}$VA_DIR/i965_drv_video.so" ] && echo "update (video driver)" || echo todo
+}
+video_run() { sudo bash "$KIT/upgrade/i965.sh" && systemctl --user daemon-reload; }   # the reload: as in base_run
 
 stale() { [ -e "$1" ] && echo "update ($2)" || echo "todo (optional, asks first)"; }   # stale <its backup> <why>: installed once, differs now
 # keyd changes the 11,5's internal keyboard (tools/keys/keyd.conf); on other Macs the Apple keyboards found, as in desktop.sh
@@ -436,6 +448,7 @@ describe() {
         mbpfan) echo "fan control for the Linux >= 7.3 applesmc interface" ;;
         prochot) echo "stop the SMC from pinning the CPU to 800 MHz" ;;
         camera) echo "FaceTime HD camera: facetimehd driver (DKMS) and its firmware" ;;
+        video) echo "H.264 video decoding on the Intel GPU in Brave and Chrome: patched i965 driver" ;;
         touchpad) echo "macOS-like pointer curve, scroll factor, 3-finger drag" ;;
         panel) echo "top-bar menu: sensors, fans, Radeon, brightness; settings window; F3/F4 as Mission Control/Launchpad, no banners on the lock screen" ;;
         desktop) echo "Apple menu, windows reopen at login, warning for disks pulled out, top-bar size; F3/F4, no banners on the lock screen" ;;
@@ -511,6 +524,7 @@ meta() {   # meta <step> -> part sudo after minutes needs (part 1 = needs you, 2
     case $1 in
         base) echo "1 yes reboot 5 -" ;;           touchpad|panel|keys) echo "1 yes logout 1 -" ;;
         camera) echo "1 yes - 3 -" ;;              desktop) echo "1 no logout 1 -" ;;
+        video) echo "1 yes logout 3 -" ;;
         theme) echo "1 yes - 5 -" ;;               login) echo "1 yes reboot 2 -" ;;
         spotlight) echo "1 yes logout 1 -" ;;           mail) echo "1 no - 1 -" ;;
         mbpfan) echo "2 yes - 2 -" ;;              prochot) echo "2 yes - 1 -" ;;
@@ -550,6 +564,7 @@ remove_step() {   # 0 removed, 3 not possible from here, 2 unknown
         spotlight) { fetched spotlight "$SPOT_REV" || fetch spotlight "$SPOT_REPO" "$SPOT_REV"; } && bash "$KIT/tools/spotlight/install.sh" remove ;;
         panel|desktop|keys|theme|login|mail) bash "$KIT/tools/$1/install.sh" remove ;;
         camera) sudo bash "$KIT/upgrade/facetimehd.sh" remove ;;
+        video) sudo bash "$KIT/upgrade/i965.sh" remove ;;
         dgpu-off) sudo /usr/local/sbin/mbp115-gpu auto-off off ;;
         igpu) echo "To start on the Radeon again: MacBook Pro Control > Settings > Graphics > Startup GPU (or: sudo mbp115-gpu dgpu, then restart)."
               return 3 ;;
@@ -767,7 +782,7 @@ if [ "$need_reboot" = yes ] || [ "$need_logout" = yes ]; then
         if [ -z "$ANSWERS" ] && ask "Reboot now?" $d; then sleep 2; sudo systemctl reboot; fi
     else
         run_status phase=logout
-        echo; echo "$c_wait Log out of the desktop and back in (desktop session, not an online account): new extensions load at login."
+        echo; echo "$c_wait Log out of the desktop and back in (desktop session, not an online account): new extensions and the video driver's path load at login."
         if [ -z "$ANSWERS" ] && ask "Log out of the desktop now?" $d; then gnome-session-quit --logout; fi
     fi
     exit 0

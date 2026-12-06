@@ -33,6 +33,7 @@ export const fmt = (s, ...args) => args.reduce((t, a) => t.replace(/%[sd]/, a), 
 export const STEPS = {
     base: [N_('System Fixes'), N_('Boot parameters, GRUB menu, Wi-Fi, USB, sleep, camera, ISO keyboard, kernel watcher'), 'applications-system-symbolic'],
     camera: [N_('FaceTime Camera'), N_('Camera driver (facetimehd) and its firmware'), 'camera-web-symbolic'],
+    video: [N_('Video Decoding'), N_('H.264 video on the Intel graphics in Brave and Chrome'), 'video-x-generic-symbolic'],
     touchpad: [N_('Trackpad'), N_('Pointer curve, scroll speed, three-finger drag'), 'input-touchpad-symbolic'],
     panel: [N_('MacBook Pro Control'), N_('Sensors, fans, Radeon, brightness, settings window'), 'computer-symbolic'],
     desktop: [N_('Apple Menu and Menu Bar'), N_('Apple menu, windows reopen at login, disk warning, menu bar size'), 'computer-symbolic'],

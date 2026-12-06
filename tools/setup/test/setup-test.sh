@@ -11,8 +11,10 @@ n=0 bad=0
 t() { n=$((n+1)); if [ "$2" = "$3" ]; then echo "ok   $1"; else echo "FAIL $1: got '$2', want '$3'"; bad=$((bad+1)); fi; }
 
 cat > "$T/stubs.sh" <<'EOF'
-# every step's state comes from $T/state-<step> (default todo), its run appends to $T/ran and fails if $T/fail-<step> exists
+# every step's state comes from $T/state-<step> (default todo), its run appends to $T/ran and fails if $T/fail-<step> exists;
+# TEST_REAL="<step> ..." keeps those steps' own functions
 for _s in "${STEPS[@]}"; do
+    [[ " ${TEST_REAL:-} " != *" $_s "* ]] || continue   # this step's own state function is under test
     eval "${_s//-/_}_state() { cat \"\$TT/state-$_s\" 2>/dev/null || echo todo; }"
     eval "${_s//-/_}_run() { echo $_s >> \"\$TT/ran\"; [ ! -e \"\$TT/after-$_s\" ] || cp \"\$TT/after-$_s\" \"\$TT/state-$_s\"; [ ! -e \"\$TT/stop-in-$_s\" ] || touch \"\$STOPF\"; [ ! -e \"\$TT/decline-$_s\" ] || return 3; [ ! -e \"\$TT/fail-$_s\" ]; }"
 done
@@ -137,24 +139,36 @@ t "remove: first step taken out" "$(sed -n 's/^steps=//p' "$CONF")" "base"
 # paths (tools/model.sh): the MacBook Air 2013 has its own steps, Ubuntu 26.04 is fine there
 reset; rm -f "$CONF"
 "$S" --remove camera >/dev/null 2>&1; t "11,5: the camera step is not on its path" $? 2
+"$S" --remove video >/dev/null 2>&1; t "11,5: the video step is not on its path (base has it)" $? 2
 MBP115_OS_RELEASE=$T/os-26.04 "$S" --dry-run </dev/null >/dev/null 2>&1; t "11,5: Ubuntu 26.04 stops" $? 1
 export MBP115_MODEL=MacBookAir6,2 MBP115_OS_RELEASE=$T/os-26.04
 out=$("$S" --list)
 t "air: path" "$(sed -n 's/^#path\t//p' <<<"$out")" mba6
 t "air: title" "$(sed -n 's/^#title\t//p' <<<"$out")" "MacBook Air (13-inch, Mid 2013 / Early 2014)"
 t "air: Ubuntu 26.04 is fine" "$(sed -n 's/^#ubuntu_need\t//p;s/^#ubuntu_ok\t//p' <<<"$out" | tr '\n' '|')" "26.04, 26.10|yes|"
-t "air: step order" "$(grep -v '^#' <<<"$out" | tail -n +2 | cut -f1 | tr '\n' ' ')" "camera touchpad desktop keys theme login spotlight mail "
+t "air: step order" "$(grep -v '^#' <<<"$out" | tail -n +2 | cut -f1 | tr '\n' ' ')" "camera video touchpad desktop keys theme login spotlight mail "
 "$S" --only base </dev/null >/dev/null 2>&1; t "air: --only with a step of the 11,5 stops" $? 2
 "$S" --remove kernel >/dev/null 2>&1; t "air: --remove with a step of the 11,5 stops" $? 2
 answers 'version=1' 'steps=base,mail'; "$S" --answers "$CONF" --dry-run >/dev/null 2>&1; t "air: answers with a step of the 11,5 stop" $? 2
-answers 'version=1' 'steps=camera,touchpad,desktop,mail'
+answers 'version=1' 'steps=camera,video,touchpad,desktop,mail'
 "$S" --answers "$CONF" </dev/null >/dev/null 2>&1; t "air: run exit 0" $? 0
-t "air: the chosen steps, no system check" "$(ran)" "camera touchpad desktop mail"
+t "air: the chosen steps, no system check" "$(ran)" "camera video touchpad desktop mail"
 reset; out=$("$S" --yes </dev/null 2>&1)
-t "air: --yes runs the path, nothing of the 11,5" "$(ran)" "camera touchpad desktop keys theme login spotlight mail"
+t "air: --yes runs the path, nothing of the 11,5" "$(ran)" "camera video touchpad desktop keys theme login spotlight mail"
 t "air: preflight names the path" "$(grep -c 'Path: MacBook Air (13-inch' <<<"$out")" 1
 reset; MBP115_OS_RELEASE=$T/os-24.04 "$S" --answers "$CONF" </dev/null >/dev/null 2>&1; t "air: Ubuntu 24.04 stops" "$?$(ran)" 1
 TEST_REMOVE_OK=1 "$S" --remove camera >/dev/null 2>&1; t "air: remove the camera" $? 0
+t "air: video is part 1 and asks for a log-out" "$("$S" --list | awk -F'\t' '$1=="video"{print $2"|"$5"|"$6"|"$7}')" "1|yes|logout|3"
+# the video step's own state (upgrade/i965.sh below MBP115_ROOT): the driver, then the session that has its path
+vid() { TEST_REAL=video MBP115_ROOT=$T/root "$S" --list | awk -F'\t' '$1=="video"{print $3"|"$4}'; }
+va=$T/root/usr/local/lib/mbp115/dri; unset LIBVA_DRIVERS_PATH
+t "air: video, nothing installed" "$(vid)" "todo|-"
+mkdir -p "$va" "$T/root/etc/environment.d"; echo x > "$va/i965_drv_video.so"; echo 0-old > "$va/i965.version"
+t "air: video, an older build" "$(vid)" "update|video driver"
+sed -n 's/^V=\([^ ]*\).*/\1/p' "$KIT/upgrade/i965.sh" > "$va/i965.version"; : > "$T/root/etc/environment.d/60-mbp115-vaapi.conf"
+t "air: video, installed in a session from before" "$(vid)" "pending-logout|-"
+t "air: video, the session has the driver's path" "$(LIBVA_DRIVERS_PATH=/usr/local/lib/mbp115/dri:/usr/lib/x86_64-linux-gnu/dri vid)" "done|-"
+t "air: video, another driver path in the session" "$(LIBVA_DRIVERS_PATH=/usr/lib/x86_64-linux-gnu/dri vid)" "pending-logout|-"
 
 # another computer: no path, setup.sh hands over to desktop.sh (only the look)
 export MBP115_MODEL=MacBookPro12,1 MBP115_OS_RELEASE=$T/os-26.10
