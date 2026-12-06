@@ -5,12 +5,14 @@
 #   bash tools/login/install.sh status     exit 0 if both are installed and up to date
 #   bash tools/login/install.sh preview    show the installed boot splash for a few seconds in a window
 #   bash tools/login/install.sh css [--wallpaper FILE]   print the login screen's style sheet as install adds it (tests)
+#   bash tools/login/install.sh dconf      print GDM's settings as install writes them (tests)
 #   bash tools/login/install.sh picture [--wallpaper FILE]   print which picture install would take (tests)
 # Boot: the kit's two-step theme (mbp115.plymouth, black, logo, progress bar). Logo: --logo, else the one installed
 # before, else the logo of a hand-installed "mac" theme, else the kit's neutral logo.png.
 # Login: Yaru's GDM theme plus gdm.css: a sharp picture like macOS 14+ (--wallpaper, else the one installed before,
 # else your desktop picture) and the lock screen's avatar, name and password field; gdm.dconf drops Ubuntu's logo.
 # The avatar is as big as on the lock screen: the size your shell theme gives it there (MacTahoe 96 px, Yaru 160 px).
+# So is the text: your interface font goes into GDM's settings (the login screen has its own, Ubuntu Sans 11).
 # Both themes are switched with update-alternatives, so remove falls back cleanly; the previous choices are saved
 # in /var/lib/mbp115/login/. The lock screen's sharp picture comes from the theme step (Blur my Shell).
 # greeter.sh + extension/: the user selection is laid out like the lock screen, and the lock screen opens on the
@@ -38,7 +40,7 @@ while [ $# -gt 0 ]; do
     case $1 in
         --logo) LOGO=${2:?}; shift ;;
         --wallpaper) PICTURE=${2:?}; shift ;;
-        install|remove|status|preview|css|picture) cmd=$1 ;;
+        install|remove|status|preview|css|dconf|picture) cmd=$1 ;;
         boot|login) part=$1 ;;
         *) echo "Usage: $0 [install [--logo FILE.png] [--wallpaper FILE]|remove [boot|login]|status|preview]"; exit 2 ;;
     esac
@@ -82,11 +84,24 @@ css() {   # css <picture url>: gdm.css with the picture and the avatar's sizes f
     sed -e "s|@PICTURE@|$u|" -e "s|@AVATAR@|$a|" -e "s|@AVATAR_GAP@|$((a * 3 / 20))|" -e "s|@AVATAR_PAD@|$((a * 3 / 16))|" \
         -e "s|@NAME_EM@|$((m / 1000)).$(printf '%03d' $((m % 1000)))|" "$KIT/gdm.css"
 }
+# GDM's settings: gdm.dconf plus your interface font. The login screen runs as GDM's own user with its own settings,
+# so names, the clock and the top bar came out in Ubuntu Sans 11 whatever the lock screen showed. GNOME Shell takes
+# its base font from this key there as in your session (measured in a headless shell: with 'Inter 10' the name is
+# 19.9 px instead of 21.9 px, the clock 13.3 px instead of 14.7 px). A font only your user has falls back to GDM's
+# default typeface in your size. Text scaling goes along where you use it.
+gdm_dconf() {
+    local f s; cat "$KIT/gdm.dconf"
+    f=$(gsettings get org.gnome.desktop.interface font-name 2>/dev/null)
+    s=$(gsettings get org.gnome.desktop.interface text-scaling-factor 2>/dev/null)
+    [ -n "$f" ] || return 0
+    printf '\n# your interface font, so the text is as big as on the lock screen\n[org/gnome/desktop/interface]\nfont-name=%s\n' "$f"
+    case $s in ''|1|1.0) ;; *) echo "text-scaling-factor=$s" ;; esac
+}
 # a Yaru update, newer kit files or another avatar size on the lock screen mean: install again
 base_sum() { local b; b=$(gdm_base) && [ -n "$b" ] && { cat "$b" "$KIT/gdm.css"; lock_avatar; } | sha256sum | cut -d' ' -f1; }
 boot_ok() { [ "$(alt default.plymouth Value)" = "$THEME" ] && cmp -s "$KIT/mbp115.plymouth" "$THEME"; }
 login_ok() {
-    [ "$(alt gdm-theme.gresource Value)" = "$GDM_RES" ] && cmp -s "$KIT/gdm.dconf" "$GDM_DCONF" \
+    [ "$(alt gdm-theme.gresource Value)" = "$GDM_RES" ] && gdm_dconf | cmp -s - "$GDM_DCONF" \
         && [ "$(cat "$B/base.sha256" 2>/dev/null)" = "$(base_sum)" ] \
         && { [ ! -s "$MON_SRC" ] || cmp -s "$MON_SRC" "$MON"; } && bash "$KIT/greeter.sh" mode-ok
 }
@@ -140,6 +155,7 @@ TXT
                   new: the same theme with a sharp picture, avatar and field as on the lock screen ($GDM_RES)
                   picture: $([[ $pic == "$tmp"/* ]] && echo "the one installed before" || echo "$pic")
                   avatar: $(lock_avatar) px, as on the lock screen$(t=$(shell_theme); [ -z "$(shell_css)" ] || echo " (shell theme ${t:-given})")
+                  font: $(gsettings get org.gnome.desktop.interface font-name 2>/dev/null | tr -d "'"), your interface font, so text is as big as on the lock screen
                   no Ubuntu logo under the prompt ($GDM_DCONF)
    display scale  the login screen uses your display settings, so it is as big as the lock screen ($MON)
    user list      laid out like the lock screen, password field after a click (GDM starts in the shell mode mbp115-gdm)
@@ -181,6 +197,7 @@ TXT
         css=$(compgen -G "$r/org/gnome/shell/theme/gdm*.css") || { echo "No gdm.css in $base"; exit 1; }
         for c in $css; do css "resource://$PIC.$ext" >> "$c" || exit 1; done
         glib-compile-resources --sourcedir="$r" --target="$tmp/gdm-theme.gresource" "$tmp/res.xml" || exit 1
+        gdm_dconf > "$tmp/gdm.dconf" || exit 1
     fi
     # the initramfs rebuild takes minutes: skip it when the boot splash stays the same
     ply_same=yes
@@ -201,7 +218,7 @@ TXT
         sudo install -m644 "$tmp/gdm-theme.gresource" "$GDM_RES" \
             && sudo update-alternatives --quiet --install /usr/share/gnome-shell/gdm-theme.gresource gdm-theme.gresource "$GDM_RES" 10 \
             && sudo update-alternatives --quiet --set gdm-theme.gresource "$GDM_RES" \
-            && sudo install -m644 "$KIT/gdm.dconf" "$GDM_DCONF" && sudo /usr/share/gdm/generate-config || exit 1
+            && sudo install -m644 "$tmp/gdm.dconf" "$GDM_DCONF" && sudo /usr/share/gdm/generate-config || exit 1
         base_sum | sudo tee "$B/base.sha256" >/dev/null
         if [ -s "$MON_SRC" ]; then   # the first copy keeps GDM's own file, if it had one
             [ -e "$B/monitors.saved" ] || { [ ! -e "$MON" ] || sudo cp -a "$MON" "$B/monitors.xml"; sudo touch "$B/monitors.saved"; }
@@ -249,6 +266,7 @@ TXT
     echo "Restored."
     ;;
   status) applied ;;
+  dconf) gdm_dconf ;;
   picture)
     tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
     pic=$(picture); [[ $pic == "$tmp"/* ]] && echo "the one installed before" || echo "$pic"

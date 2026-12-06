@@ -27,7 +27,8 @@ export default class Check extends Extension {
     disable() {}
 
     // LOGIN_CSS: a style sheet on top of the installed login theme, the kit's own as install.sh would add it
-    // (install.sh css); LOGIN_AVATAR: the avatar size it asks for; LOGIN_SHOTS: a prefix for the pictures
+    // (install.sh css); LOGIN_AVATAR: the avatar size it asks for; LOGIN_FONT: the font GDM's settings ask for
+    // (install.sh dconf, compiled by run.sh); LOGIN_SHOTS: a prefix for the pictures
     async greeter() {
         const css = GLib.getenv('LOGIN_CSS'), want = Number(GLib.getenv('LOGIN_AVATAR')), pre = GLib.getenv('LOGIN_SHOTS') ?? '';
         if (css)
@@ -37,6 +38,13 @@ export default class Check extends Extension {
         const users = [...d._userList._items.values()];
         say(!d._authPrompt.visible && d._notListedButton.visible, `${users.length} user(s): the user selection comes first`);
         say(users.every(u => u._userWidget.orientation === Clutter.Orientation.VERTICAL), 'it is laid out like the login screen');
+        const font = GLib.getenv('LOGIN_FONT');
+        if (font) {
+            const got = St.ThemeContext.get_for_stage(global.stage).get_font();
+            say(got.to_string() === font, `the login screen's font: ${got.to_string()}, GDM's settings ask for ${font}`);
+            const clock = Main.panel.statusArea.dateMenu._clockDisplay.get_theme_node().get_font();
+            say(clock.get_family() === got.get_family(), `the clock in the top bar is set in it: ${clock.to_string()}`);
+        }
         if (users.length === 0)
             return;
         const shot = name => {

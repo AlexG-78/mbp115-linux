@@ -1,6 +1,8 @@
 #!/bin/bash
 # The login screen's style sheet as install.sh adds it (install.sh css): the avatar's size comes from the shell
-# theme's lock screen. Sample theme files in a temp dir, nothing on the system changes.   bash tools/login/test/css-test.sh
+# theme's lock screen. And GDM's settings as it writes them (install.sh dconf): your interface font goes along.
+# Sample theme files and a settings database of its own in a temp dir, nothing on the system changes.
+#   bash tools/login/test/css-test.sh
 set -uo pipefail
 I=$(cd "$(dirname "$0")/.." && pwd)/install.sh
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
@@ -55,6 +57,23 @@ t "the installed picture is found, 8 runs of 8" $bad_runs 0
 t "--wallpaper comes before it"         "$(T=$T PATH=$T/bin:$PATH bash "$I" picture --wallpaper "$T/pic ture.png")" "$T/pic ture.png"
 rm "$T/installed"
 t "none installed: another picture"     "$(T=$T PATH=$T/bin:$PATH bash "$I" picture | grep -c 'the one installed before')" 0
+
+# settings <font> <text scaling>: GDM's settings for a session with these (empty: left at the default)
+settings() {
+    rm -rf "$T/c" "$T/r"; mkdir -m700 "$T/r"; XDG_CONFIG_HOME=$T/c XDG_RUNTIME_DIR=$T/r dbus-run-session -- bash -c '
+        [ -z "$1" ] || gsettings set org.gnome.desktop.interface font-name "$1"
+        [ -z "$2" ] || gsettings set org.gnome.desktop.interface text-scaling-factor "$2"
+        bash "$0" dconf' "$I" "$1" "$2" 2>/dev/null
+}
+s=$(settings "" "")
+t "the kit's own settings come first"   "$(head -n "$(wc -l < "${I%/*}/gdm.dconf")" <<<"$s")" "$(cat "${I%/*}/gdm.dconf")"
+t "the default font goes along as it is" "$(grep -c "^font-name='.* [0-9]*'$" <<<"$s")/$(grep -c text-scaling <<<"$s")" "1/0"
+s=$(settings "Inter Display Semi-Bold 10" 1.25)
+t "your font, with its style and size"  "$(grep '^font-name=' <<<"$s")" "font-name='Inter Display Semi-Bold 10'"
+t "text scaling where it is used"       "$(grep '^text-scaling' <<<"$s")" "text-scaling-factor=1.25"
+t "under the interface settings"        "$(grep -B1 '^font-name=' <<<"$s" | head -1)" "[org/gnome/desktop/interface]"
+t "scaling 1.0 set by hand: no line"    "$(settings "Monospace 9" 1.0 | grep -c text-scaling)" 0
+mkdir -p "$T/d" && printf '%s\n' "$s" > "$T/d/95-test" && dconf compile "$T/db" "$T/d" 2>/dev/null; t "GDM's compiler takes it" $? 0
 
 echo "$n checks, $([ $bad -eq 0 ] && echo "all passed" || echo "$bad failed")"
 [ $bad -eq 0 ]
