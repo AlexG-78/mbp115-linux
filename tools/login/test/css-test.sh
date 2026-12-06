@@ -40,5 +40,21 @@ css=$(MBP115_SHELL_CSS=/dev/null bash "$I" css --wallpaper "$T/pic ture.png")
 t "a picture: its file" "$(grep -c "background-image: url(\"file://$T/pic ture.png\");" <<<"$css")" 1
 MBP115_SHELL_CSS=/dev/null bash "$I" css --wallpaper "$T/none.png" >/dev/null 2>&1; t "a picture that is not there stops" $? 1
 
+# the picture of the installed theme stays: a gresource that lists it first and then a long list, as the real one does
+mkdir -p "$T/bin"; cat > "$T/bin/gresource" <<'EOF'
+#!/bin/bash
+case $1 in
+    list) [ -e "$T/installed" ] && echo /org/gnome/shell/theme/mbp115-login.jpg; for i in $(seq 1 20000); do echo "/org/gnome/shell/theme/icon-$i.svg"; done ;;
+    extract) echo picture ;;
+esac
+EOF
+chmod +x "$T/bin/gresource"; touch "$T/installed"
+bad_runs=0; for i in 1 2 3 4 5 6 7 8; do
+    [ "$(T=$T PATH=$T/bin:$PATH bash "$I" picture)" = "the one installed before" ] || bad_runs=$((bad_runs + 1)); done
+t "the installed picture is found, 8 runs of 8" $bad_runs 0
+t "--wallpaper comes before it"         "$(T=$T PATH=$T/bin:$PATH bash "$I" picture --wallpaper "$T/pic ture.png")" "$T/pic ture.png"
+rm "$T/installed"
+t "none installed: another picture"     "$(T=$T PATH=$T/bin:$PATH bash "$I" picture | grep -c 'the one installed before')" 0
+
 echo "$n checks, $([ $bad -eq 0 ] && echo "all passed" || echo "$bad failed")"
 [ $bad -eq 0 ]

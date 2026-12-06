@@ -5,6 +5,7 @@
 #   bash tools/login/install.sh status     exit 0 if both are installed and up to date
 #   bash tools/login/install.sh preview    show the installed boot splash for a few seconds in a window
 #   bash tools/login/install.sh css [--wallpaper FILE]   print the login screen's style sheet as install adds it (tests)
+#   bash tools/login/install.sh picture [--wallpaper FILE]   print which picture install would take (tests)
 # Boot: the kit's two-step theme (mbp115.plymouth, black, logo, progress bar). Logo: --logo, else the one installed
 # before, else the logo of a hand-installed "mac" theme, else the kit's neutral logo.png.
 # Login: Yaru's GDM theme plus gdm.css: a sharp picture like macOS 14+ (--wallpaper, else the one installed before,
@@ -37,7 +38,7 @@ while [ $# -gt 0 ]; do
     case $1 in
         --logo) LOGO=${2:?}; shift ;;
         --wallpaper) PICTURE=${2:?}; shift ;;
-        install|remove|status|preview|css) cmd=$1 ;;
+        install|remove|status|preview|css|picture) cmd=$1 ;;
         boot|login) part=$1 ;;
         *) echo "Usage: $0 [install [--logo FILE.png] [--wallpaper FILE]|remove [boot|login]|status|preview]"; exit 2 ;;
     esac
@@ -103,8 +104,14 @@ desktop_picture() {
     case ${u,,} in *.jpg|*.jpeg|*.png|*.webp) echo "$u" ;; esac   # not a slideshow's .xml
 }
 old_picture() {   # the picture inside the installed login theme, extracted to $tmp
-    local r; r=$(gresource list "$GDM_RES" 2>/dev/null | grep -m1 "^$PIC\.") || return 0
+    # awk reads the whole list: grep -m1 left at the first match, gresource then died writing the rest (SIGPIPE), and
+    # pipefail took that for "no picture" in one run of ten here. The desktop picture then replaced the chosen one
+    local r; r=$(gresource list "$GDM_RES" 2>/dev/null | awk -v p="$PIC." 'index($0, p) == 1 && !r { r = $0 } END { print r }')
+    [ -n "$r" ] || return 0
     gresource extract "$GDM_RES" "$r" > "$tmp/old.${r##*.}" && echo "$tmp/old.${r##*.}"
+}
+picture() {   # --wallpaper, else the one installed before, else your desktop picture, else Ubuntu's
+    first "$PICTURE" "$(old_picture)" "$(desktop_picture)" /usr/share/backgrounds/warty-final-ubuntu.png
 }
 
 case $cmd in
@@ -114,7 +121,7 @@ case $cmd in
     for f in "$LOGO" "$PICTURE"; do [ -z "$f" ] || [ -s "$f" ] || { echo "Not found: $f"; exit 1; }; done
     tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
     logo=$(first "$LOGO" "$THEME_DIR/watermark.png" /usr/share/plymouth/themes/mac/boot.png "$KIT/logo.png")
-    pic=$(first "$PICTURE" "$(old_picture)" "$(desktop_picture)" /usr/share/backgrounds/warty-final-ubuntu.png)
+    pic=$(picture)
     [ $boot = no ] || [[ ${logo,,} == *.png ]] || { echo "The boot logo must be a PNG (Plymouth reads nothing else): $logo"; exit 1; }
     if [ $login = yes ]; then
         case ${pic,,} in *.jpg|*.jpeg|*.png|*.webp) ;;
@@ -242,6 +249,10 @@ TXT
     echo "Restored."
     ;;
   status) applied ;;
+  picture)
+    tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+    pic=$(picture); [[ $pic == "$tmp"/* ]] && echo "the one installed before" || echo "$pic"
+    ;;
   css)   # the picture as a file, since nothing is built here
     [ -z "$PICTURE" ] || [ -s "$PICTURE" ] || { echo "Not found: $PICTURE" >&2; exit 1; }
     if [ -n "$PICTURE" ]; then css "file://$(realpath "$PICTURE")"; else css "" | grep -v 'url("")'; fi
