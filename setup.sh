@@ -12,7 +12,7 @@
 #   ./setup.sh --skip igpu,dgpu-off      skip these steps
 #   ./setup.sh --answers FILE  take the answers from FILE (what MacBook Pro Setup writes, ~/.config/mbp115/setup.conf):
 #                              version=1  steps=a,b  kernel.cleanup=yes|no  keys.mode=keyd|gnome  theme.inter|blur|lamp=yes|no
-#                              login.logo=FILE  login.wallpaper=FILE
+#                              login.logo=FILE  login.wallpaper=FILE  offered=a,b (the steps the app showed)
 #   ./setup.sh --gui           open MacBook Pro Setup, the app for all of this
 #   ./setup.sh --list          the state of every step, tab separated (for the app; no password)
 #   ./setup.sh --remove STEP   remove what a step installed (where the step can be removed)
@@ -513,6 +513,7 @@ load_answers() {   # key=value lines, read without sourcing; unknown keys warn, 
                 [[ $v =~ ^(yes|no)$ ]] || { echo "$f:$n: $k must be yes or no"; bad=1; } ;;
             keys.mode) [[ $v =~ ^(keyd|gnome)$ ]] || { echo "$f:$n: keys.mode must be keyd or gnome"; bad=1; } ;;
             login.logo|login.wallpaper) [ -z "$v" ] || [ -r "$v" ] || { echo "$f:$n: $k: file not found, ignored: $v"; continue; } ;;
+            offered) ;;   # the steps MacBook Pro Setup showed, so that it can tell a new step from a declined one; not checked
             *) echo "$f:$n: unknown key $k (ignored)"; continue ;;
         esac
         ANS[$k]=$v

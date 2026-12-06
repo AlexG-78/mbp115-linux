@@ -59,6 +59,7 @@ export class Wizard {
         this.ui = Object.fromEntries(app.ui.map(c => [c.id, c]));
         const prev = readAnswers();
         this.prev = prev.steps ? prev.steps.split(',') : null;
+        this.prevOffered = prev.offered ? prev.offered.split(',') : null;   // what the wizard showed then
         this.prevConf = prev;
         this.checks = {};
         this.changes = {};
@@ -76,14 +77,17 @@ export class Wizard {
         return step === 'dgpu-off' && this.state(step) === 'n/a';
     }
 
-    // checked: what still needs doing (or what the last answers chose), not what is set up already
+    // checked: what still needs doing (or what the last answers chose), not what is set up already. A step the kit
+    // has added since those answers was never declined: it is checked like on a first run
     defaultOn(step) {
         const st = this.state(step);
         if (st === 'update')
             return true;
         if (st !== 'todo' && !this.waits(step))
             return false;
-        return this.prev ? this.prev.includes(step) : true;
+        if (!this.prev || this.prev.includes(step))
+            return true;
+        return !!this.prevOffered && !this.prevOffered.includes(step);
     }
 
     on(step) {
@@ -437,6 +441,7 @@ export class Wizard {
     answers() {
         return {
             'steps': this.selected().join(','),
+            'offered': this.data.steps.map(s => s.step).filter(s => s !== 'lookfeel').join(','),
             'kernel.cleanup': yn(on(this.cleanup)),
             'keys.mode': this.modes[this.mode.selected][0],
             'theme.inter': yn(on(this.inter)),
