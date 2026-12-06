@@ -283,7 +283,10 @@ if [ -d "$B" ]; then
     bt=$(awk '{print $1/10}' "$B/temp" 2>/dev/null); [ -n "$bt" ] && info "battery temperature $bt °C"
 else bad "no battery found"; fi
 info "AC adapter: $([ "$(cat /sys/class/power_supply/ADP1/online 2>/dev/null)" = 1 ] && echo connected || echo not connected)"
-have powerprofilesctl && ok "power profile: $(powerprofilesctl get)" || warn "power-profiles-daemon missing"
+# powerprofilesctl stays installed while its daemon is masked (auto-cpufreq masks it on install): no profile comes back
+if ! have powerprofilesctl; then warn "power-profiles-daemon missing"
+elif pp=$(powerprofilesctl get 2>/dev/null) && [ -n "$pp" ]; then ok "power profile: $pp"
+else warn "power-profiles-daemon does not answer (unit: $(systemctl is-enabled power-profiles-daemon 2>/dev/null)), GNOME has no power mode; if another power tool masked it: sudo systemctl unmask power-profiles-daemon && sudo systemctl enable --now power-profiles-daemon"; fi
 info "CPU: $(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_driver 2>/dev/null) / $(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor 2>/dev/null), now $(awk '/MHz/{printf "%d ",$4}' /proc/cpuinfo)MHz"
 # ondemand reacts to bursts like page scrolling too late (measured: choppy; schedutil, the kernel default: ok)
 case $(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor 2>/dev/null) in ondemand|conservative|powersave)
