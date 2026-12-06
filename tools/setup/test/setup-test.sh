@@ -49,6 +49,8 @@ answers 'steps=base'; "$S" --answers "$CONF" --dry-run >/dev/null 2>&1; t "answe
 answers 'version=1' 'theme.blur=maybe'; "$S" --answers "$CONF" --dry-run >/dev/null 2>&1; t "answers: wrong value stops" $? 2
 answers 'version=1' 'steps=base,nonsense'; "$S" --answers "$CONF" --dry-run >/dev/null 2>&1; t "answers: unknown step stops" $? 2
 answers 'version=1' 'colour=red' 'steps=base'; out=$("$S" --answers "$CONF" --dry-run 2>&1); t "answers: unknown key only warns" "$(grep -c 'unknown key colour' <<<"$out")" 1
+answers 'version=1' 'offered=base,video,gone' 'steps=base'; out=$("$S" --answers "$CONF" --dry-run 2>&1)
+t "answers: offered is the app's own, any step name" "$?$(grep -c 'unknown' <<<"$out")" 00
 
 # a run with answers: only the chosen steps, in order, no questions, status file follows
 reset; answers 'version=1' 'steps=base,theme,kernel,check' '# a comment' 'kernel.cleanup=no'

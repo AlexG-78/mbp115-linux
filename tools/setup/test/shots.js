@@ -156,6 +156,8 @@ async function main() {
     const conf = readConf(ANSWERS);
     check(conf.version === '1' && conf.steps.startsWith('base,touchpad,panel,keys,theme,login,spotlight,mail,mbpfan'), `setup.conf steps=${conf.steps}`);
     check(conf['keys.mode'] === 'keyd' && conf['theme.blur'] === 'yes' && conf['theme.lamp'] === 'no', 'setup.conf options');
+    check(conf.offered?.split(',').includes('kernel') && !conf.offered.includes('lookfeel') && !conf.offered.includes('video'),
+        `setup.conf offered=${conf.offered}`);
     const calls = new TextDecoder().decode(GLib.file_get_contents(`${GLib.get_user_config_dir()}/mbp115/ui-calls`)[1]);
     check(calls.includes('choose sound off') && calls.includes('choose dhruva on') && calls.includes('choose boot-logo on')
         && !calls.includes('choose badges'), 'ui-choices: sound off, dhruva on, boot logo on, greyed badges untouched');
@@ -187,8 +189,9 @@ async function main() {
     check(air.checks.camera && air.checks.video && !['base', 'kernel', 'mbpfan', 'prochot', 'igpu', 'dgpu-off'].some(s => air.checks[s]),
         'MacBook Air: the camera and video decoding, none of the 11,5 system steps');
     check(!air.checks.camera.sensitive, 'MacBook Air: camera set up already, not chosen');
-    check(air.checks.video.sensitive, 'MacBook Air: video decoding still to do, can be chosen');
-    check(air.checks.charge?.sensitive && rowTitled('Charge Limit'), 'MacBook Air: the charge limit still to do, can be chosen');
+    check(air.checks.video.sensitive && air.checks.video.active,
+        'MacBook Air: video decoding still to do and chosen (a step the earlier answers were not offered)');
+    check(air.checks.charge?.sensitive && air.checks.charge.active && rowTitled('Charge Limit'), 'MacBook Air: the charge limit, still to do and chosen');
     check(!rowTitled('Graphics'), 'MacBook Air: no Graphics group');
     app.push(air.page('controls'));
     await sleep(800);
@@ -196,7 +199,7 @@ async function main() {
     check(air.checks.touchpad && air.checks.desktop && !air.checks.panel, 'MacBook Air: Apple menu instead of MacBook Pro Control');
     app.push(air.page('appearance'));
     await sleep(300);
-    air.checks.desktop.active = true;   // the answers of the run above (the 11,5) do not have it
+    check(air.checks.desktop.active, 'MacBook Air: mbp115 Desktop chosen (the answers of the run above, the 11,5, were not offered it)');
     check(air.changes.f3f4[1].sensitive, 'MacBook Air: F3/F4 with mbp115 Desktop');
     air.checks.desktop.active = false;
     check(!air.changes.f3f4[1].sensitive && air.changes.f3f4[0].subtitle === 'Needs Apple Menu and Menu Bar',
@@ -206,7 +209,7 @@ async function main() {
     await sleep(300);
     await shot('05-apps-air');
     check(!air.checks.check, 'MacBook Air: no system check');
-    check(air.selected().join(',') === 'touchpad,desktop,keys,theme,login,spotlight,mail', `MacBook Air selection: ${air.selected()}`);
+    check(air.selected().join(',') === 'video,charge,touchpad,desktop,keys,theme,login,spotlight,mail', `MacBook Air selection: ${air.selected()}`);
     app.push(air.summary());
     await sleep(300);
     await shot('06-summary-air');

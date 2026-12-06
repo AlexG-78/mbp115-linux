@@ -227,7 +227,7 @@ msgid "Build…"
 msgstr ""
 
 #: tools/panel/extension/mbp115-panel@alexg-78/extension.js:406
-#: tools/setup/manage.js:131 tools/setup/wizard.js:121
+#: tools/setup/manage.js:131 tools/setup/wizard.js:125
 msgid "Update"
 msgstr ""
 
@@ -360,7 +360,7 @@ msgid "Keyboard Backlight"
 msgstr ""
 
 #: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:92
-#: tools/setup/wizard.js:269
+#: tools/setup/wizard.js:273
 msgid "Graphics"
 msgstr ""
 
@@ -511,7 +511,7 @@ msgstr ""
 
 #: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:267
 #: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:28
-#: tools/setup/wizard.js:33 tools/setup/wizard.js:283
+#: tools/setup/wizard.js:33 tools/setup/wizard.js:287
 msgid "Keyboard"
 msgstr ""
 
@@ -693,7 +693,7 @@ msgid "Windows"
 msgstr ""
 
 #: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:26
-#: tools/setup/wizard.js:329 tools/setup/wizard.js:332
+#: tools/setup/wizard.js:333 tools/setup/wizard.js:336
 msgid "Dock"
 msgstr ""
 
@@ -710,7 +710,7 @@ msgid "Lock Screen"
 msgstr ""
 
 #: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:27
-#: tools/setup/wizard.js:347
+#: tools/setup/wizard.js:351
 msgid "Startup and Login"
 msgstr ""
 
@@ -719,7 +719,7 @@ msgid "Colors and Sounds"
 msgstr ""
 
 #: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:28
-#: tools/setup/manage.js:22 tools/setup/wizard.js:424
+#: tools/setup/manage.js:22 tools/setup/wizard.js:428
 msgid "Apps"
 msgstr ""
 
@@ -739,7 +739,7 @@ msgstr ""
 #: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:33
 #: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:43
 #: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:48
-#: tools/setup/wizard.js:324
+#: tools/setup/wizard.js:328
 msgid "Blur my Shell"
 msgstr ""
 
@@ -804,7 +804,7 @@ msgid "16 px apart at the right of the menu bar"
 msgstr ""
 
 #: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:41
-#: tools/setup/wizard.js:488
+#: tools/setup/wizard.js:493
 msgid "Dhruva Dock"
 msgstr ""
 
@@ -893,22 +893,22 @@ msgid "Replaces the default sounds only"
 msgstr ""
 
 #: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:53
-#: tools/setup/wizard.js:349
+#: tools/setup/wizard.js:353
 msgid "Boot Logo"
 msgstr ""
 
 #: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:53
-#: tools/setup/wizard.js:349
+#: tools/setup/wizard.js:353
 msgid "Logo and progress bar"
 msgstr ""
 
 #: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:54
-#: tools/setup/wizard.js:351
+#: tools/setup/wizard.js:355
 msgid "Login Screen"
 msgstr ""
 
 #: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:54
-#: tools/setup/wizard.js:351
+#: tools/setup/wizard.js:355
 msgid "Same layout as the lock screen"
 msgstr ""
 
@@ -1100,14 +1100,14 @@ msgid "Own settings"
 msgstr ""
 
 #: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:82
-#: tools/setup/manage.js:225 tools/setup/wizard.js:191
+#: tools/setup/manage.js:225 tools/setup/wizard.js:195
 msgid "Needs Ubuntu Dock"
 msgstr ""
 
 #: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:82
 #: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:83
-#: tools/setup/manage.js:225 tools/setup/wizard.js:189
-#: tools/setup/wizard.js:190 tools/setup/wizard.js:191
+#: tools/setup/manage.js:225 tools/setup/wizard.js:193
+#: tools/setup/wizard.js:194 tools/setup/wizard.js:195
 #, javascript-format
 msgid "Needs %s"
 msgstr ""
@@ -1390,15 +1390,15 @@ msgstr ""
 msgid "about %d hr."
 msgstr ""
 
-#: tools/setup/manage.js:20 tools/setup/wizard.js:274
+#: tools/setup/manage.js:20 tools/setup/wizard.js:278
 msgid "System"
 msgstr ""
 
-#: tools/setup/manage.js:21 tools/setup/wizard.js:317
+#: tools/setup/manage.js:21 tools/setup/wizard.js:321
 msgid "Controls"
 msgstr ""
 
-#: tools/setup/manage.js:21 tools/setup/wizard.js:35 tools/setup/wizard.js:361
+#: tools/setup/manage.js:21 tools/setup/wizard.js:35 tools/setup/wizard.js:365
 msgid "Appearance"
 msgstr ""
 
@@ -1447,11 +1447,11 @@ msgstr ""
 msgid "No terminal app found (Ptyxis, GNOME Terminal, Console or xterm)."
 msgstr ""
 
-#: tools/setup/manage.js:85 tools/setup/wizard.js:358
+#: tools/setup/manage.js:85 tools/setup/wizard.js:362
 msgid "Logo"
 msgstr ""
 
-#: tools/setup/manage.js:85 tools/setup/wizard.js:359
+#: tools/setup/manage.js:85 tools/setup/wizard.js:363
 msgid "Background"
 msgstr ""
 
@@ -1477,16 +1477,16 @@ msgstr ""
 msgid "Set Up …"
 msgstr ""
 
-#: tools/setup/manage.js:135 tools/setup/wizard.js:121
+#: tools/setup/manage.js:135 tools/setup/wizard.js:125
 msgid "After Restart"
 msgstr ""
 
-#: tools/setup/manage.js:135 tools/setup/wizard.js:121
+#: tools/setup/manage.js:135 tools/setup/wizard.js:125
 msgid "After Desktop Login"
 msgstr ""
 
 #: tools/setup/manage.js:138 tools/setup/manage.js:139 tools/setup/run.js:328
-#: tools/setup/wizard.js:121
+#: tools/setup/wizard.js:125
 msgid "Set Up"
 msgstr ""
 
@@ -1523,7 +1523,7 @@ msgid "Remove …"
 msgstr ""
 
 #: tools/setup/manage.js:179 tools/setup/manage.js:262
-#: tools/setup/wizard.js:342 tools/setup/wizard.js:402
+#: tools/setup/wizard.js:346 tools/setup/wizard.js:406
 msgid "Single Changes"
 msgstr ""
 
@@ -1532,8 +1532,8 @@ msgstr ""
 msgid "%d of %d on · Dock: %s"
 msgstr ""
 
-#: tools/setup/manage.js:180 tools/setup/wizard.js:332
-#: tools/setup/wizard.js:488
+#: tools/setup/manage.js:180 tools/setup/wizard.js:336
+#: tools/setup/wizard.js:493
 msgid "Ubuntu Dock"
 msgstr ""
 
@@ -1690,7 +1690,7 @@ msgstr ""
 msgid "Starting …"
 msgstr ""
 
-#: tools/setup/run.js:181 tools/setup/run.js:309 tools/setup/wizard.js:491
+#: tools/setup/run.js:181 tools/setup/run.js:309 tools/setup/wizard.js:496
 msgid "After the Restart"
 msgstr ""
 
@@ -1879,7 +1879,7 @@ msgstr ""
 msgid "Show Report"
 msgstr ""
 
-#: tools/setup/run.js:344 tools/setup/wizard.js:403
+#: tools/setup/run.js:344 tools/setup/wizard.js:407
 msgid "_Done"
 msgstr ""
 
@@ -1929,380 +1929,380 @@ msgid ""
 "2013. Other computers get the look only (desktop.sh)."
 msgstr ""
 
-#: tools/setup/wizard.js:48 tools/setup/wizard.js:247 tools/setup/wizard.js:429
+#: tools/setup/wizard.js:48 tools/setup/wizard.js:251 tools/setup/wizard.js:433
 msgid "_Next"
 msgstr ""
 
-#: tools/setup/wizard.js:105
+#: tools/setup/wizard.js:109
 msgid "Not possible on this Mac."
 msgstr ""
 
-#: tools/setup/wizard.js:107
+#: tools/setup/wizard.js:111
 msgid "Installed"
 msgstr ""
 
-#: tools/setup/wizard.js:110
+#: tools/setup/wizard.js:114
 msgid "Restart Needed"
 msgstr ""
 
-#: tools/setup/wizard.js:112
+#: tools/setup/wizard.js:116
 msgid "Desktop Log-Out Needed"
 msgstr ""
 
-#: tools/setup/wizard.js:115
+#: tools/setup/wizard.js:119
 msgid "Part 1"
 msgstr ""
 
-#: tools/setup/wizard.js:115
+#: tools/setup/wizard.js:119
 msgid "Part 2, runs without you"
 msgstr ""
 
-#: tools/setup/wizard.js:115
+#: tools/setup/wizard.js:119
 msgid "After the restart"
 msgstr ""
 
-#: tools/setup/wizard.js:189
+#: tools/setup/wizard.js:193
 msgid "Needs Blur my Shell"
 msgstr ""
 
-#: tools/setup/wizard.js:189
+#: tools/setup/wizard.js:193
 msgid "Needs MacBook Pro Control"
 msgstr ""
 
-#: tools/setup/wizard.js:200
+#: tools/setup/wizard.js:204
 #, javascript-format
 msgid "%d of %d on"
 msgstr ""
 
-#: tools/setup/wizard.js:215 tools/setup/wizard.js:252
+#: tools/setup/wizard.js:219 tools/setup/wizard.js:256
 msgid "This Mac"
 msgstr ""
 
-#: tools/setup/wizard.js:221
+#: tools/setup/wizard.js:225
 msgid "No setup path for this computer"
 msgstr ""
 
-#: tools/setup/wizard.js:221
+#: tools/setup/wizard.js:225
 msgid "This Computer"
 msgstr ""
 
-#: tools/setup/wizard.js:223
+#: tools/setup/wizard.js:227
 msgid "MacBook Pro (Retina, 15-inch, Mid 2015)"
 msgstr ""
 
-#: tools/setup/wizard.js:224
+#: tools/setup/wizard.js:228
 msgid "Path: appearance, camera, video decoding, charge limit and trackpad"
 msgstr ""
 
-#: tools/setup/wizard.js:227
+#: tools/setup/wizard.js:231
 #, javascript-format
 msgid "Ubuntu %s"
 msgstr ""
 
-#: tools/setup/wizard.js:227
+#: tools/setup/wizard.js:231
 msgid "GNOME is missing"
 msgstr ""
 
-#: tools/setup/wizard.js:232
+#: tools/setup/wizard.js:236
 #, javascript-format
 msgid "Battery %s, power adapter connected"
 msgstr ""
 
-#: tools/setup/wizard.js:232
+#: tools/setup/wizard.js:236
 #, javascript-format
 msgid "Battery %s, no power adapter"
 msgstr ""
 
-#: tools/setup/wizard.js:233
+#: tools/setup/wizard.js:237
 msgid "Power adapter connected"
 msgstr ""
 
-#: tools/setup/wizard.js:233
+#: tools/setup/wizard.js:237
 msgid "No power adapter"
 msgstr ""
 
-#: tools/setup/wizard.js:234
+#: tools/setup/wizard.js:238
 msgid "Needed for the kernel build"
 msgstr ""
 
-#: tools/setup/wizard.js:236
+#: tools/setup/wizard.js:240
 #, javascript-format
 msgid "%s GB free"
 msgstr ""
 
-#: tools/setup/wizard.js:236
+#: tools/setup/wizard.js:240
 msgid "Kernel build: 20 GB"
 msgstr ""
 
-#: tools/setup/wizard.js:239
+#: tools/setup/wizard.js:243
 msgid "Internet Connection"
 msgstr ""
 
-#: tools/setup/wizard.js:239
+#: tools/setup/wizard.js:243
 msgid "No Internet Connection"
 msgstr ""
 
-#: tools/setup/wizard.js:239
+#: tools/setup/wizard.js:243
 msgid "Needed for downloads"
 msgstr ""
 
-#: tools/setup/wizard.js:245
+#: tools/setup/wizard.js:249
 msgid "Duration"
 msgstr ""
 
-#: tools/setup/wizard.js:245
+#: tools/setup/wizard.js:249
 #, javascript-format
 msgid "%s with you, then %s without you"
 msgstr ""
 
-#: tools/setup/wizard.js:249
+#: tools/setup/wizard.js:253
 msgid "Only the look on this computer: ./desktop.sh in the kit folder"
 msgstr ""
 
-#: tools/setup/wizard.js:250
+#: tools/setup/wizard.js:254
 #, javascript-format
 msgid "Needs Ubuntu %s, found %s (see README)"
 msgstr ""
 
-#: tools/setup/wizard.js:252 tools/setup/wizard.js:428
-#: tools/setup/wizard.js:509
+#: tools/setup/wizard.js:256 tools/setup/wizard.js:432
+#: tools/setup/wizard.js:514
 #, javascript-format
 msgid "Step %d of %d"
 msgstr ""
 
-#: tools/setup/wizard.js:257
+#: tools/setup/wizard.js:261
 msgid "Foundation"
 msgstr ""
 
-#: tools/setup/wizard.js:259
+#: tools/setup/wizard.js:263
 msgid "Delete Old Kernel Files"
 msgstr ""
 
-#: tools/setup/wizard.js:259
+#: tools/setup/wizard.js:263
 msgid "Before and after the build · frees 10–15 GB"
 msgstr ""
 
-#: tools/setup/wizard.js:279
+#: tools/setup/wizard.js:283
 msgid "Trackpad and Menu"
 msgstr ""
 
-#: tools/setup/wizard.js:284
+#: tools/setup/wizard.js:288
 msgid "Mac Keyboard (keyd)"
 msgstr ""
 
-#: tools/setup/wizard.js:284
+#: tools/setup/wizard.js:288
 msgid "⌘C, ⌘V, ⌘Q in all apps"
 msgstr ""
 
-#: tools/setup/wizard.js:285
+#: tools/setup/wizard.js:289
 msgid "GNOME Shortcuts Only"
 msgstr ""
 
-#: tools/setup/wizard.js:285
+#: tools/setup/wizard.js:289
 msgid "⌘ is Super, copy stays ⌃C"
 msgstr ""
 
-#: tools/setup/wizard.js:286
+#: tools/setup/wizard.js:290
 msgid "Keyboard Mode"
 msgstr ""
 
-#: tools/setup/wizard.js:290
+#: tools/setup/wizard.js:294
 msgid "Mac Shortcuts in GNOME"
 msgstr ""
 
-#: tools/setup/wizard.js:298
+#: tools/setup/wizard.js:302
 msgid "New"
 msgstr ""
 
-#: tools/setup/wizard.js:298
+#: tools/setup/wizard.js:302
 msgid "Freed"
 msgstr ""
 
-#: tools/setup/wizard.js:311
+#: tools/setup/wizard.js:315
 #, javascript-format
 msgid "%d new, %d freed"
 msgstr ""
 
-#: tools/setup/wizard.js:322
+#: tools/setup/wizard.js:326
 msgid "Design"
 msgstr ""
 
-#: tools/setup/wizard.js:323
+#: tools/setup/wizard.js:327
 msgid "Inter Font"
 msgstr ""
 
-#: tools/setup/wizard.js:324
+#: tools/setup/wizard.js:328
 msgid "Blur behind menus and the menu bar"
 msgstr ""
 
-#: tools/setup/wizard.js:327
+#: tools/setup/wizard.js:331
 msgid "macOS Look (MacTahoe)"
 msgstr ""
 
-#: tools/setup/wizard.js:327
+#: tools/setup/wizard.js:331
 msgid "Windows, icons, mouse pointer and sounds"
 msgstr ""
 
-#: tools/setup/wizard.js:330
+#: tools/setup/wizard.js:334
 msgid "Magnification, minimize animation"
 msgstr ""
 
-#: tools/setup/wizard.js:331
+#: tools/setup/wizard.js:335
 msgid "Bottom, centered"
 msgstr ""
 
-#: tools/setup/wizard.js:332
+#: tools/setup/wizard.js:336
 msgid "Dhruva"
 msgstr ""
 
-#: tools/setup/wizard.js:338
+#: tools/setup/wizard.js:342
 msgid "Magic Lamp"
 msgstr ""
 
-#: tools/setup/wizard.js:338
+#: tools/setup/wizard.js:342
 msgid "Minimize animation"
 msgstr ""
 
-#: tools/setup/wizard.js:343
+#: tools/setup/wizard.js:347
 msgid "Customize …"
 msgstr ""
 
-#: tools/setup/wizard.js:358
+#: tools/setup/wizard.js:362
 msgid "Square PNG"
 msgstr ""
 
-#: tools/setup/wizard.js:359
+#: tools/setup/wizard.js:363
 msgid "JPG or PNG"
 msgstr ""
 
-#: tools/setup/wizard.js:366
+#: tools/setup/wizard.js:370
 msgid "Change …"
 msgstr ""
 
-#: tools/setup/wizard.js:402
+#: tools/setup/wizard.js:406
 msgid "Customize the Appearance"
 msgstr ""
 
-#: tools/setup/wizard.js:408
+#: tools/setup/wizard.js:412
 msgid "Mail"
 msgstr ""
 
-#: tools/setup/wizard.js:409
+#: tools/setup/wizard.js:413
 msgid "Thunderbird Is Open"
 msgstr ""
 
-#: tools/setup/wizard.js:409
+#: tools/setup/wizard.js:413
 msgid "Quit it before you start"
 msgstr ""
 
-#: tools/setup/wizard.js:414
+#: tools/setup/wizard.js:418
 msgid "Check Again"
 msgstr ""
 
-#: tools/setup/wizard.js:416
+#: tools/setup/wizard.js:420
 msgid "AirDrop alternative for nearby devices. Not installed."
 msgstr ""
 
-#: tools/setup/wizard.js:420
+#: tools/setup/wizard.js:424
 msgid "File Sharing"
 msgstr ""
 
-#: tools/setup/wizard.js:422
+#: tools/setup/wizard.js:426
 msgid "At the End"
 msgstr ""
 
-#: tools/setup/wizard.js:465
+#: tools/setup/wizard.js:470
 msgid "Ready to Set Up"
 msgstr ""
 
-#: tools/setup/wizard.js:466
+#: tools/setup/wizard.js:471
 #, javascript-format
 msgid "Steps: %d · Parts: %d · %s"
 msgstr ""
 
-#: tools/setup/wizard.js:467
+#: tools/setup/wizard.js:472
 msgid "Nothing selected"
 msgstr ""
 
-#: tools/setup/wizard.js:469
+#: tools/setup/wizard.js:474
 msgid "Needed"
 msgstr ""
 
-#: tools/setup/wizard.js:471
+#: tools/setup/wizard.js:476
 msgid "Password"
 msgstr ""
 
-#: tools/setup/wizard.js:471
+#: tools/setup/wizard.js:476
 msgid "In the terminal"
 msgstr ""
 
-#: tools/setup/wizard.js:477
+#: tools/setup/wizard.js:482
 #, javascript-format
 msgid "Extension Dialogs: Up to %d"
 msgstr ""
 
-#: tools/setup/wizard.js:480
+#: tools/setup/wizard.js:485
 msgid "Connect the Power Adapter"
 msgstr ""
 
-#: tools/setup/wizard.js:482
+#: tools/setup/wizard.js:487
 msgid "Restart at the End"
 msgstr ""
 
-#: tools/setup/wizard.js:484
+#: tools/setup/wizard.js:489
 msgid "Log Out of the Desktop at the End"
 msgstr ""
 
-#: tools/setup/wizard.js:484
+#: tools/setup/wizard.js:489
 msgid "Open apps close"
 msgstr ""
 
-#: tools/setup/wizard.js:487
+#: tools/setup/wizard.js:492
 #, javascript-format
 msgid "Mac Keyboard (keyd) and %d Shortcuts"
 msgstr ""
 
-#: tools/setup/wizard.js:487
+#: tools/setup/wizard.js:492
 #, javascript-format
 msgid "%d Mac Shortcuts in GNOME"
 msgstr ""
 
-#: tools/setup/wizard.js:488
+#: tools/setup/wizard.js:493
 #, javascript-format
 msgid "macOS Look, %s, %d Changes"
 msgstr ""
 
-#: tools/setup/wizard.js:489
+#: tools/setup/wizard.js:494
 msgid "Patched Kernel, Build Folder Deleted Afterwards"
 msgstr ""
 
-#: tools/setup/wizard.js:491
+#: tools/setup/wizard.js:496
 #, javascript-format
 msgid "Part 1 · With You · %s"
 msgstr ""
 
-#: tools/setup/wizard.js:491
+#: tools/setup/wizard.js:496
 #, javascript-format
 msgid "Part 2 · Without You · %s"
 msgstr ""
 
-#: tools/setup/wizard.js:499 tools/setup/wizard.js:501
+#: tools/setup/wizard.js:504 tools/setup/wizard.js:506
 msgid "Your Answers"
 msgstr ""
 
-#: tools/setup/wizard.js:500
+#: tools/setup/wizard.js:505
 msgid "Show"
 msgstr ""
 
-#: tools/setup/wizard.js:503
+#: tools/setup/wizard.js:508
 msgid "Close"
 msgstr ""
 
-#: tools/setup/wizard.js:507
+#: tools/setup/wizard.js:512
 msgid "_Set Up"
 msgstr ""
 
-#: tools/setup/wizard.js:509
+#: tools/setup/wizard.js:514
 msgid "Summary"
 msgstr ""
 
