@@ -131,7 +131,7 @@ spotlight_state() {
 spotlight_run() { fetch && bash "$KIT/tools/spotlight/install.sh"; }
 
 login_state() {
-    bash "$KIT/tools/login/install.sh" status && echo "done" || stale /var/lib/mbp115/login/alternatives "login screen differs from the kit"
+    bash "$KIT/tools/login/install.sh" status && echo "done" || stale /var/lib/mbp115/login/alternatives "boot logo or login screen differs"
 }
 login_run() { bash "$KIT/tools/login/install.sh"; }
 

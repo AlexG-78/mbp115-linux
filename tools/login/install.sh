@@ -1,14 +1,18 @@
 #!/bin/bash
 # macOS-like boot logo (Plymouth) and login screen (GDM) - run as a REGULAR user; it asks, then uses sudo.
-#   bash tools/login/install.sh [--logo FILE.png] [--wallpaper FILE]   list the changes, ask, install
+#   bash tools/login/install.sh [--logo FILE.png|theme] [--wallpaper FILE]   list the changes, ask, install
 #   bash tools/login/install.sh remove [boot|login]   restore the previous boot splash and/or login screen
 #   bash tools/login/install.sh status     exit 0 if both are installed and up to date
 #   bash tools/login/install.sh preview    show the installed boot splash for a few seconds in a window
 #   bash tools/login/install.sh css [--wallpaper FILE]   print the login screen's style sheet as install adds it (tests)
 #   bash tools/login/install.sh dconf      print GDM's settings as install writes them (tests)
 #   bash tools/login/install.sh picture [--wallpaper FILE]   print which picture install would take (tests)
+#   bash tools/login/install.sh logo [--logo FILE.png|theme]   print which boot logo install would take (tests)
 # Boot: the kit's two-step theme (mbp115.plymouth, black, logo, progress bar). Logo: --logo, else the one installed
-# before, else the logo of a hand-installed "mac" theme, else the kit's neutral logo.png.
+# before, else the logo of a hand-installed "mac" theme, else your shell theme's own logo, the one the Apple menu
+# shows (MacTahoe and WhiteSur draw Apple's there; logo.js makes the white PNG), else the kit's neutral logo.png.
+# The kit's logo does not count as installed before: with it in place and a shell theme that has a logo, status says
+# "not up to date" and the next install takes the theme's. --logo theme takes the theme's again, after a change of theme.
 # Login: Yaru's GDM theme plus gdm.css: a sharp picture like macOS 14+ (--wallpaper, else the one installed before,
 # else your desktop picture) and the lock screen's avatar, name and password field; gdm.dconf drops Ubuntu's logo.
 # The avatar is as big as on the lock screen: the size your shell theme gives it there (MacTahoe 96 px, Yaru 160 px).
@@ -30,6 +34,10 @@ GDM_RES=/usr/local/share/mbp115/gdm-theme.gresource
 GDM_DCONF=/usr/share/gdm/dconf/95-mbp115-login   # compiled into GDM's defaults by /usr/share/gdm/generate-config
 PIC=/org/gnome/shell/theme/mbp115-login     # the picture inside the gresource, plus its extension
 SPINNER=/usr/share/plymouth/themes/spinner  # two-step needs its password dialog images
+LOGO_H=100   # px: how tall a logo from the shell theme is drawn (the kit's own logo.png: 79 px)
+R=${MBP115_ROOT:-}   # tests: the installed boot logos are looked up below this directory
+WATERMARK=$R$THEME_DIR/watermark.png   # the installed boot logo
+MAC_LOGO=$R/usr/share/plymouth/themes/mac/boot.png
 B=/var/lib/mbp115/login
 MON_SRC=$HOME/.config/monitors.xml   # your display settings; GDM has none and picks 200 % on this screen
 MON=$(getent passwd gdm | cut -d: -f6)/.config/monitors.xml
@@ -40,9 +48,9 @@ while [ $# -gt 0 ]; do
     case $1 in
         --logo) LOGO=${2:?}; shift ;;
         --wallpaper) PICTURE=${2:?}; shift ;;
-        install|remove|status|preview|css|dconf|picture) cmd=$1 ;;
+        install|remove|status|preview|css|dconf|picture|logo) cmd=$1 ;;
         boot|login) part=$1 ;;
-        *) echo "Usage: $0 [install [--logo FILE.png] [--wallpaper FILE]|remove [boot|login]|status|preview]"; exit 2 ;;
+        *) echo "Usage: $0 [install [--logo FILE.png|theme] [--wallpaper FILE]|remove [boot|login]|status|preview]"; exit 2 ;;
     esac
     shift
 done
@@ -63,6 +71,25 @@ shell_css() {
     for d in "$HOME/.themes" "${XDG_DATA_HOME:-$HOME/.local/share}/themes" /usr/share/themes; do
         [ -s "$d/$t/gnome-shell/gnome-shell.css" ] && { echo "$d/$t/gnome-shell/gnome-shell.css"; return; }
     done
+}
+# The shell theme's own logo: assets/activities.svg beside its style sheet, where the Apple menu takes its logo
+# from (tools/panel/.../lib/applemenu.js). Nothing when the theme has none or the file is no picture.
+theme_logo() {
+    local c f; c=$(shell_css); [ -n "$c" ] || return 0
+    f=${c%/*}/assets/activities.svg
+    [ -s "$f" ] && command -v gjs >/dev/null && gjs -m "$KIT/logo.js" --check "$f" 2>/dev/null && echo "$f"
+    return 0
+}
+kit_logo_installed() { cmp -s "$WATERMARK" "$KIT/logo.png"; }
+# The boot logo install takes, as "<kind> <file>": file (--logo or the "mac" theme's), kept (installed before),
+# theme (<file> is the theme's SVG, still to be drawn), kit, none (--logo theme without a logo in the theme)
+boot_logo() {
+    local f
+    if [ "$LOGO" = theme ]; then f=$(theme_logo); [ -n "$f" ] && echo "theme $f" || echo none; return; fi
+    [ -z "$LOGO" ] || { echo "file $LOGO"; return; }
+    [ ! -s "$WATERMARK" ] || kit_logo_installed || { echo "kept $WATERMARK"; return; }
+    [ ! -s "$MAC_LOGO" ] || { echo "file $MAC_LOGO"; return; }
+    f=$(theme_logo); [ -n "$f" ] && echo "theme $f" || echo "kit $KIT/logo.png"
 }
 # The avatar's size on the lock screen in px: the last icon-size the theme gives ".user-widget.vertical .user-icon"
 # (the avatar, not the icon inside it). No theme, no such rule or an odd number: Yaru's 160.
@@ -99,7 +126,11 @@ gdm_dconf() {
 }
 # a Yaru update, newer kit files or another avatar size on the lock screen mean: install again
 base_sum() { local b; b=$(gdm_base) && [ -n "$b" ] && { cat "$b" "$KIT/gdm.css"; lock_avatar; } | sha256sum | cut -d' ' -f1; }
-boot_ok() { [ "$(alt default.plymouth Value)" = "$THEME" ] && cmp -s "$KIT/mbp115.plymouth" "$THEME"; }
+# the kit's logo in place while the shell theme has one of its own: install again takes the theme's
+boot_ok() {
+    [ "$(alt default.plymouth Value)" = "$THEME" ] && cmp -s "$KIT/mbp115.plymouth" "$THEME" \
+        && ! { kit_logo_installed && [ -n "$(theme_logo)" ]; }
+}
 login_ok() {
     [ "$(alt gdm-theme.gresource Value)" = "$GDM_RES" ] && gdm_dconf | cmp -s - "$GDM_DCONF" \
         && [ "$(cat "$B/base.sha256" 2>/dev/null)" = "$(base_sum)" ] \
@@ -133,9 +164,22 @@ case $cmd in
   install)
     [ $boot$login$lock = nonono ] && { echo "Boot logo, login screen and lock screen are switched off in MacBook Pro Control's settings (page Changes)."; exit 0; }
     [ -z "$LOGO$PICTURE" ] && applied && { echo "Boot logo and login screen are already installed."; exit 0; }
-    for f in "$LOGO" "$PICTURE"; do [ -z "$f" ] || [ -s "$f" ] || { echo "Not found: $f"; exit 1; }; done
+    [ -z "$LOGO" ] || [ "$LOGO" = theme ] || [ -s "$LOGO" ] || { echo "Not found: $LOGO"; exit 1; }
+    [ -z "$PICTURE" ] || [ -s "$PICTURE" ] || { echo "Not found: $PICTURE"; exit 1; }
     tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
-    logo=$(first "$LOGO" "$THEME_DIR/watermark.png" /usr/share/plymouth/themes/mac/boot.png "$KIT/logo.png")
+    read -r kind logo <<<"$(boot_logo)"
+    case $kind in
+        none) echo "Your shell theme has no logo of its own (assets/activities.svg beside its style sheet). Pass a file: --logo FILE.png"; exit 1 ;;
+        kept) logo_text="the one installed before" ;;
+        kit) logo_text="the kit's own (your shell theme has none; another: --logo FILE.png)" ;;
+        theme)
+            if [ $boot = no ] || gjs -m "$KIT/logo.js" "$logo" "$tmp/theme-logo.png" $LOGO_H; then
+                logo_text="your shell theme's, the one in the Apple menu ($logo)"; logo=$tmp/theme-logo.png
+            else
+                logo_text="the kit's own (your shell theme's could not be drawn, see above)"; logo=$KIT/logo.png
+            fi ;;
+        *) logo_text=$logo ;;
+    esac
     pic=$(picture)
     [ $boot = no ] || [[ ${logo,,} == *.png ]] || { echo "The boot logo must be a PNG (Plymouth reads nothing else): $logo"; exit 1; }
     if [ $login = yes ]; then
@@ -147,7 +191,7 @@ case $cmd in
     [ $boot = yes ] && cat <<TXT
    boot splash    now $(alt default.plymouth Value)
                   new: black, logo, thin progress bar (kit theme $THEME)
-                  logo: $logo
+                  logo: $logo_text
                   rebuilds the initramfs of every installed kernel when the splash changes (a few minutes)
 TXT
     [ $login = yes ] && cat <<TXT
@@ -164,7 +208,7 @@ TXT
     [ $login = no ] && echo "   login screen   switched off in MacBook Pro Control's settings: unchanged"
     [ $lock = yes ] && echo "   lock screen    opens on the password field, also after waking up (after the next login)"
     cat <<TXT
-Shows at the next boot and the next login screen. Other files: --logo FILE.png, --wallpaper FILE
+Shows at the next boot and the next login screen. Other files: --logo FILE.png (theme: your shell theme's logo), --wallpaper FILE
 Undo: bash tools/login/install.sh remove [boot|login], or switch it off in MacBook Pro Control's settings (Changes)
 TXT
     if ! answered; then   # with --answers the user chose it in MacBook Pro Setup
@@ -266,6 +310,7 @@ TXT
     echo "Restored."
     ;;
   status) applied ;;
+  logo) boot_logo ;;
   dconf) gdm_dconf ;;
   picture)
     tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
