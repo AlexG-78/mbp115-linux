@@ -72,7 +72,9 @@ prepare() {
     mkdir -p "$WORK"; cd "$WORK"
     local pkgver src dsc
     pkgver=$(dpkg-query -W -f='${Version}' "linux-image-$KVER-generic")
-    src=$(apt-cache show "linux-headers-$KVER-generic=$pkgver" | awk '/^Source:/{print $2; exit}')
+    # awk reads to the end: with "exit", gawk (one of the tools build() installs) leaves at the match, apt-cache
+    # can die of SIGPIPE in the rest of the record, and set -e ends the build without a word
+    src=$(apt-cache show "linux-headers-$KVER-generic=$pkgver" | awk '/^Source:/ && !n++ {print $2}')
     dsc="${src}_${pkgver}.dsc"
     echo "=== Kernel $KVER-generic: source package $src $pkgver"
     if [ ! -d "$SRCDIR" ]; then

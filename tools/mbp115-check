@@ -42,6 +42,10 @@ section() { printf '\n== %s\n' "$*"; }
 have() { command -v "$1" >/dev/null 2>&1; }
 J() { sudo journalctl -b "$BOOT" -o cat "$@" 2>/dev/null | grep -v '^-- No entries --$'; }
 mod() { grep -q "^$1 " /proc/modules; }
+# For the output of a program that writes in more than one piece (a long list, or line by line): grep -q stops
+# reading at the first match, the program then dies of SIGPIPE at its next write, and pipefail turns the match into
+# a failure. found reads to the end.
+found() { grep -c "$@" >/dev/null; }
 k=$(uname -r)
 SW=/sys/kernel/debug/vgaswitcheroo/switch
 
@@ -146,7 +150,7 @@ logs() {
             [ -n "$l" ] && { info "  last mbp115/JS messages of gnome-shell:"; echo "$l" | sed 's/^/        /'; }
         fi
     fi
-    J -k | grep -q 'uncleanly shut down' && info "previous shutdown was unclean (hard power-off or hang)"
+    J -k | found 'uncleanly shut down' && info "previous shutdown was unclean (hard power-off or hang)"
     for u in $(J -k | sed -n 's/.*usb \([0-9-]*\): Failed to suspend device.*/\1/p' | sort -u); do
         id="$(cat "/sys/bus/usb/devices/$u/idVendor" 2>/dev/null):$(cat "/sys/bus/usb/devices/$u/idProduct" 2>/dev/null)"
         warn "USB device $u fails to suspend: $(cat "/sys/bus/usb/devices/$u/manufacturer" 2>/dev/null) $(cat "/sys/bus/usb/devices/$u/product" 2>/dev/null) ($id)"
@@ -188,7 +192,7 @@ t=$(cat /proc/sys/kernel/tainted); tl=""; i=0
 for c in P F S R M B U D A W C I O E L K X T N; do [ $(( (t >> i) & 1 )) = 1 ] && tl="$tl$c"; i=$((i+1)); done
 info "kernel taint flags: ${tl:-none} (expected: O E = facetimehd DKMS, S = PROCHOT watcher MSR writes, U = user)"
 grep -q '[DW]' <<<"$tl" && warn "kernel taint D/W: a kernel oops or warning happened this boot (see Logs)"
-sudo dpkg --audit 2>/dev/null | grep -q . && bad "dpkg reports broken packages (sudo dpkg --audit)" || ok "package database consistent"
+sudo dpkg --audit 2>/dev/null | found . && bad "dpkg reports broken packages (sudo dpkg --audit)" || ok "package database consistent"
 h=$(apt-mark showhold 2>/dev/null | tr '\n' ' '); [ -n "$h" ] && info "held packages: $h"
 for m in / /boot; do
     a=$(df -BM --output=avail "$m" 2>/dev/null | tail -1 | tr -dc 0-9)
@@ -347,7 +351,7 @@ if [ -n "$dif" ]; then
     else warn "internet or DNS not reachable"; fi
 else bad "no Wi-Fi interface"; fi
 if have bluetoothctl; then
-    bluetoothctl show 2>/dev/null | grep -q 'Powered: yes' && ok "Bluetooth controller on ($(bluetoothctl show | sed -n 's/^Controller //p' | cut -d' ' -f1))" \
+    bluetoothctl show 2>/dev/null | found 'Powered: yes' && ok "Bluetooth controller on ($(bluetoothctl show | sed -n 's/^Controller //p' | cut -d' ' -f1))" \
         || warn "Bluetooth controller off or missing"
     J -u mbp115-bt-check | grep -q 'USB reset' && info "Bluetooth chip missed its reset at boot; mbp115-bt-check reset it ($(J -u mbp115-bt-check | tail -1))"
 fi
@@ -374,7 +378,7 @@ fi
 # ---------------------------------------------------------------------------------------------------
 section "Camera"
 mod facetimehd && ok "facetimehd loaded" || bad "facetimehd not loaded"
-dkms status -m facetimehd 2>/dev/null | grep -q "$k" && ok "facetimehd built for $k" || bad "facetimehd not built for $k (sudo dkms autoinstall)"
+dkms status -m facetimehd 2>/dev/null | found "$k" && ok "facetimehd built for $k" || bad "facetimehd not built for $k (sudo dkms autoinstall)"
 [ -s /lib/firmware/facetimehd/firmware.bin ] && ok "camera firmware present" || bad "camera firmware missing (/lib/firmware/facetimehd/firmware.bin)"
 ls /lib/firmware/facetimehd/*.dat >/dev/null 2>&1 && ok "camera calibration files present" || warn "camera calibration files missing (colors off)"
 v=$(ls /dev/video* 2>/dev/null | head -1); [ -n "$v" ] && ok "camera device $v" || bad "no /dev/video*"
@@ -429,7 +433,7 @@ if compgen -G '/sys/class/nvme/nvme*' >/dev/null; then
     else info "nvme-cli missing (sudo apt install nvme-cli) - no SSD health check"; fi
 else
     d=$(lsblk -dno NAME,TYPE,MODEL | awk '$2=="disk" && $1 !~ /^(zram|loop)/ {$2=""; print; exit}'); info "SSD: $d"
-    have smartctl && { sudo smartctl -H "/dev/${d%% *}" 2>/dev/null | grep -q PASSED && ok "SSD SMART: PASSED" || warn "SSD SMART not passed/unknown"; }
+    have smartctl && { sudo smartctl -H "/dev/${d%% *}" 2>/dev/null | found PASSED && ok "SSD SMART: PASSED" || warn "SSD SMART not passed/unknown"; }
 fi
 
 # ---------------------------------------------------------------------------------------------------
@@ -456,7 +460,7 @@ after_wake() {   # $1: start time (epoch), $2: asleep() before, $3: suspend|hibe
     [ -z "$l" ] && ok "no critical kernel messages after resume" || { bad "critical messages after resume:"; echo "$l" | norm | sort -u | head -10 | sed 's/^/      /'; }
     have nm-online && { nm-online -q -t 30 && ok "network back after resume" || bad "network not back within 30 s"; }
     [ -z "$vid_before" ] || { [ -e "$vid_before" ] && ok "camera back after resume" || bad "camera gone after resume"; }
-    if have bluetoothctl; then bluetoothctl show 2>/dev/null | grep -q 'Powered: yes' && ok "Bluetooth back after resume" || warn "Bluetooth not powered after resume"; fi
+    if have bluetoothctl; then bluetoothctl show 2>/dev/null | found 'Powered: yes' && ok "Bluetooth back after resume" || warn "Bluetooth not powered after resume"; fi
     if [ "$igd" = yes ] && [ "$dis_off" = yes ]; then
         sudo grep -q ':DIS:.*:Off:' "$SW" && ok "Radeon off again after resume" || bad "Radeon not off again after resume"
         if grep -qs '^0004-vga_switcheroo' "/etc/mbp115/patches-$k"; then

@@ -1,5 +1,6 @@
 #!/bin/bash
 # Sandbox test for the build script's progress bar: a fake make writes "  CC" lines into a log.
+# And for the line that looks up the source package, with a stub apt-cache.
 # Runs under set -euo pipefail like the build script. Takes about 30 s.
 #   bash ubuntu/build-kernel-test.sh
 set -euo pipefail
@@ -28,4 +29,13 @@ check "first build: a bar by time"        'grep -qE "\] +0 %" <<<"$out"'
 run no
 check "incremental: files, no bar"        'grep -q "files compiled" <<<"$out" && ! grep -q "%" <<<"$out"'
 check "incremental: no progress in state" '! grep -q "^progress=" <<<"$state"'
+# prepare()'s source package line: apt-cache goes on writing the record after the Source field. A reader that leaves
+# at the match kills it with SIGPIPE, and under set -e that ended the build without a word. 200000 more lines
+# (3 MB): more than mawk reads ahead (256 KB) plus what the pipe holds, so it fails every time.
+mkdir -p "$T/bin"
+printf '%s\n' '#!/bin/bash' 'printf "Package: linux-headers-9.9.0-1-generic\nSource: linux\n"; seq -f "Field%g: x" 200000' > "$T/bin/apt-cache"
+chmod +x "$T/bin/apt-cache"
+line=$(sed -n '/^ *src=\$(apt-cache show /p' "$here/build-kernel-mbp115.sh")
+out=$(PATH="$T/bin:$PATH"; KVER=9.9.0-1 pkgver=9.9.0-1.1; eval "$line" && echo "$src") || true
+check "source package, apt-cache still writing" '[ "$out" = linux ]'
 echo "$n checks, $fails failed"; exit $fails

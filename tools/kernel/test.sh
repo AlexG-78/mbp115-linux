@@ -1,6 +1,7 @@
 #!/bin/bash
 # Sandbox test for mbp115-kernel's change check and notification: a fake /boot, changelog and state,
-# stub notify-send. Nothing on the real machine is read or changed except the kit's patches/.
+# stub notify-send, for one check stub apt-cache and dpkg-query. Nothing on the real machine is read or changed
+# except the kit's patches/.
 #   bash tools/kernel/test.sh
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -47,6 +48,23 @@ cl "drm/amdgpu: reset SI ASIC on MacBookPros with VRAM at 0" "x86/mtrr: Expedite
    "vga_switcheroo: wait for the GPU to reappear after power-up" "applesmc: battery charge limit through SMC key BCLM" \
    "ACPI: SBS: ignore an impossible remaining capacity"
 expect "every patch inside: no build needed"   "no build needed: Ubuntu's kernel contains every kit patch" k changes
+# the pocket of the newest kernel, from stub package tools: apt-cache goes on writing its version table after the
+# candidate's entry. A reader that leaves there kills it with SIGPIPE, and pipefail made the update a plain one.
+# 100000 more lines (3 MB): more than mawk reads ahead (256 KB) plus what the pipe holds, so it fails every time.
+mkdir -p "$T/apt"
+cat > "$T/apt/apt-cache" <<'EOF'
+#!/bin/bash
+case $1 in
+    policy) printf '%s\n' "$2:" "  Installed: 9.9.0-1.1" "  Candidate: 9.9.0-2.3" "  Version table:" "     9.9.0-2.3 500" \
+                "        500 http://security.example/ubuntu stonking-security/main amd64 Packages" " *** 9.9.0-1.1 500"
+            seq -f '        100 /older/entry/%g' 100000 ;;
+    show)   echo "Depends: linux-image-9.9.0-2-generic, linux-modules-extra-9.9.0-2-generic" ;;
+esac
+EOF
+printf '%s\n' '#!/bin/bash' 'case "$*" in *linux-image-generic*) echo "linux-image-generic ii " ;; *) exit 1 ;; esac' > "$T/apt/dpkg-query"
+printf '%s\n' '#!/bin/bash' 'exit 0' > "$T/apt/systemctl"
+chmod +x "$T"/apt/*
+expect "security update, apt-cache still writing" "9.9.0-2 (security)" env -u MBP115_ARCHIVE PATH="$T/apt:$PATH" bash "$here/mbp115-kernel" status
 cl "tracing: fix a histogram"
 echo skip > "$T/answer"
 k check --notify >/dev/null 2>&1

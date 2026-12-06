@@ -42,8 +42,10 @@ snap() {   # $1 title
     old=$(cat /sys/module/drm/parameters/debug); echo 0x2 > /sys/module/drm/parameters/debug   # amdgpu driver details
     echo "<6>mbp115-dgpu-debug: ON" > /dev/kmsg
     ( echo ON > "$SW"; echo "<6>mbp115-dgpu-debug: ON done" > /dev/kmsg ) &
-    for i in $(seq 40); do sleep 1; dmesg | grep -q 'mbp115-dgpu-debug: ON done' && break; done
-    echo "ON write after ${i}s: $(dmesg | grep -q 'ON done' && echo finished || echo STILL BLOCKED)"
+    # grep -c, not -q: -q stops at the match, and when the driver has logged more since, dmesg dies of SIGPIPE
+    # and pipefail turns "done" into "still blocked"
+    for i in $(seq 40); do sleep 1; dmesg | grep -c 'mbp115-dgpu-debug: ON done' >/dev/null && break; done
+    echo "ON write after ${i}s: $(dmesg | grep -c 'ON done' >/dev/null && echo finished || echo STILL BLOCKED)"
     sleep 8                                        # wait for the amdgpu IB tests
     snap "AFTER ON"
     echo "$old" > /sys/module/drm/parameters/debug
