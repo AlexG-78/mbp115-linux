@@ -31,6 +31,7 @@ This means your desktop session on this Mac, not an online account. GNOME loads 
 | Black screen after switching to Intel | In GRUB press `e`, add `mbp115.gpu=dgpu` to the `linux` line, press F10. |
 | GRUB is black too | NVRAM reset: ⌘⌥P R at power-on, then hold ⌥ and choose "EFI Boot". |
 | Bluetooth is missing after a start | The kit resets the chip by itself within about 30 s. If it stays missing: sleep and wake the Mac. Log: `journalctl -u mbp115-bt-check -b`. |
+| MacBook Air: the battery stops at 80 % and Settings › Power has no Battery Charging any more | A kernel of another series than Linux 7.0 is running. The kit's charge limit modules are not built for it, and the Mac keeps its last limit. Start the earlier kernel (GRUB menu: Esc at startup) and choose Maximize Charge, or reset the SMC: Mac off, hold ⇧⌃⌥ on the left and the power button for 10 seconds. |
 | The kernel build failed | Everything else stays set up. Until the patched kernel runs, the sleep guard allows sleep only as s2idle. |
 | No login screen | Press ⌃⌥F3, log in, run `sudo rm /etc/systemd/user/gnome-session@gnome-login.target.d/gnome-login.session.conf`, then `sudo systemctl restart gdm3`. |
 | You want a part gone | The ⋮ menu in the app, or `./setup.sh --remove STEP`. System Fixes, Patched Kernel, Fan Control and Performance Guard: ⋮ › Copy Command, then run it in a terminal. Startup GPU: settings window, page Graphics. |
@@ -44,6 +45,7 @@ macOS sets the startup graphics back to the Radeon. The menu and the app then of
 | Step | What it does | Why |
 |---|---|---|
 | System Fixes | boot parameters, GRUB menu for 3 s, Wi-Fi, USB, sleep, camera, video decoding in Brave and Chrome, ISO keyboard, kernel watcher | the hardware works and survives sleep; the menu is the way back to another kernel or the Radeon |
+| Charge Limit | MacBook Air 2013, in place of the Patched Kernel's: GNOME Settings › Power gets **Battery Charging**. Choose **Preserve Battery Health** there and charging stops at 80 % | A battery that sits at 100 % on the power adapter ages faster. The Mac itself keeps the limit (in its SMC), so it also holds under macOS and after a restart. The step swaps two kernel modules (`sbs`, `applesmc`) for patched builds, made for Linux 7.0 (Ubuntu 26.04) and rebuilt at every kernel update. Removing the step sets 100 % again |
 | Trackpad | pointer curve, scroll speed, three-finger drag | feels like macOS |
 | MacBook Pro Control | sensors, fans, Radeon and brightness in the menu bar, settings window | also brings the F3/F4 keys and "No Banners on the Lock Screen" |
 | Mac Keyboard | ⌘C, ⌘V, ⌘Q and the Mac shortcuts; with keyd in every app (⌘⌫ is the Delete key: Files moves the selection to the Trash, in text it deletes the character to the right; ⌥⌫ deletes a word), ⌃ stays Control; without keyd ⌘ is Super (or Control with the option from Tweaks) and copy stays ⌃C | Your previous shortcuts are saved. |

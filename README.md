@@ -107,11 +107,12 @@ On a MacBook Air 11" or 13" (Mid 2013 or Early 2014: MacBookAir6,1 or 6,2) with 
 |---|---|---|
 | `camera` | FaceTime HD camera: the `facetimehd` driver (DKMS) and its firmware (`upgrade/facetimehd.sh`) | – |
 | `video` | H.264 video decoding on the Intel GPU in Brave and Chrome: the patched `i965` driver (`upgrade/i965.sh`), as in the MacBook Pro's `base`. The Air's graphics decodes H.264 but neither VP9 nor AV1, so a site that sends those (YouTube, unless an extension asks for H.264) still uses the CPU | log out |
+| `charge` | Battery charge limit on Ubuntu's own kernel: the kernel modules `sbs` and `applesmc` with the kit's charge-limit patch, built through DKMS (`upgrade/charge-limit.sh`; Linux 7.0, so Ubuntu 26.04). GNOME Settings › Power then has Battery Charging; Preserve Battery Health stops charging at 80 %. The Mac's SMC keeps the limit, also under macOS. On another kernel series the step is not offered and the limit stays as it was | – |
 | `touchpad` | as on the MacBook Pro; tuned for the 11,5's trackpad and not yet tested on the Air; the pointer curve needs GNOME 51 | log out |
 | `desktop` | mbp115 Desktop, as on [other computers](#other-computers-only-the-look): Apple menu, windows reopen at login, warning for disks pulled out, menu bar size, F3/F4, no banners on the lock screen | log out |
 | `keys`, `theme`, `login`, `spotlight`, `mail` | as in the table above; `keys` for the Air's own keyboard and the Apple keyboards attached | as above |
 
-Not on this path: `base` (its camera and video decoding are the two steps above), `kernel`, `mbpfan`, `prochot`, `igpu`, `dgpu-off`, `lookfeel` and `check`. Their sleep hooks write to the 11,5's embedded controller and USB ports, the kernel patches and the graphics steps are for its Radeon, `prochot`'s power limits are for its 47 W CPU, and `mbp115-check` tests the 11,5. Wi-Fi (Broadcom BCM4360) works with Ubuntu's `broadcom-sta-dkms`. Tested on a MacBookAir6,2 with Ubuntu 26.04 (GNOME 50).
+Not on this path: `base` (its camera and video decoding are the first two steps above), `kernel` (its charge limit is the step `charge`), `mbpfan`, `prochot`, `igpu`, `dgpu-off`, `lookfeel` and `check`. Their sleep hooks write to the 11,5's embedded controller and USB ports, the kernel patches and the graphics steps are for its Radeon, `prochot`'s power limits are for its 47 W CPU, and `mbp115-check` tests the 11,5. Wi-Fi (Broadcom BCM4360) works with Ubuntu's `broadcom-sta-dkms`. Tested on a MacBookAir6,2 with Ubuntu 26.04 (GNOME 50).
 
 ## Other computers: only the look
 

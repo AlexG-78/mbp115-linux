@@ -26,6 +26,7 @@ export const _ = s => Gettext.dgettext('mbp115-panel', s);
 export const N_ = s => s;
 // setup.sh --list: why a step is n/a, the title of the Mac (tools/model.sh)
 [N_('start Thunderbird once first'), N_('no FaceTime HD camera'), N_('MacBook Pro Control has it'), N_('no Apple keyboard attached'),
+    N_("this Mac's SMC has no charge limit"), N_('for Linux 7.0 only'),
     N_('MacBook Air (11-inch, Mid 2013 / Early 2014)'), N_('MacBook Air (13-inch, Mid 2013 / Early 2014)')];
 export const fmt = (s, ...args) => args.reduce((t, a) => t.replace(/%[sd]/, a), s);
 
@@ -34,6 +35,7 @@ export const STEPS = {
     base: [N_('System Fixes'), N_('Boot parameters, GRUB menu, Wi-Fi, USB, sleep, camera, ISO keyboard, kernel watcher'), 'applications-system-symbolic'],
     camera: [N_('FaceTime Camera'), N_('Camera driver (facetimehd) and its firmware'), 'camera-web-symbolic'],
     video: [N_('Video Decoding'), N_('H.264 video on the Intel graphics in Brave and Chrome'), 'video-x-generic-symbolic'],
+    charge: [N_('Charge Limit'), N_('Battery Charging in GNOME Settings: stop at 80 %'), 'battery-level-80-symbolic'],
     touchpad: [N_('Trackpad'), N_('Pointer curve, scroll speed, three-finger drag'), 'input-touchpad-symbolic'],
     panel: [N_('MacBook Pro Control'), N_('Sensors, fans, Radeon, brightness, settings window'), 'computer-symbolic'],
     desktop: [N_('Apple Menu and Menu Bar'), N_('Apple menu, windows reopen at login, disk warning, menu bar size'), 'computer-symbolic'],

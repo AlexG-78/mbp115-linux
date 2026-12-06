@@ -1,0 +1,307 @@
+applesmc, ACPI SBS: battery charge limit through the SMC key BCLM, for Linux 7.0
+
+The kit's patches/0005 (written for the MacBook Pro's Linux 7.3 build) carried to Linux 7.0, the kernel of
+Ubuntu 26.04. The same change line for line, without the Kconfig hunk: 7.0's applesmc.c still has the older sysfs
+interface, so the hunks sit elsewhere in the file. upgrade/charge-limit.sh applies it to the three files of the
+pinned kernel release and builds the modules sbs and applesmc through DKMS. mbp115 kit, GPL-2.0 like the kernel;
+based on applesmc-next by Chris Osgood (https://github.com/c---/applesmc-next).
+
+diff --git a/drivers/acpi/sbs.c b/drivers/acpi/sbs.c
+--- a/drivers/acpi/sbs.c
++++ b/drivers/acpi/sbs.c
+@@ -23,6 +23,7 @@
+ #include <linux/power_supply.h>
+ #include <linux/platform_data/x86/apple.h>
+ #include <acpi/battery.h>
++#include <acpi/sbs.h>
+ 
+ #include "sbshc.h"
+ 
+@@ -53,6 +54,7 @@ static const struct acpi_device_id sbs_device_ids[] = {
+ MODULE_DEVICE_TABLE(acpi, sbs_device_ids);
+ 
+ struct acpi_battery {
++	struct list_head list;
+ 	struct power_supply *bat;
+ 	struct power_supply_desc bat_desc;
+ 	struct acpi_sbs *sbs;
+@@ -474,6 +476,83 @@ static struct attribute *acpi_battery_attrs[] = {
+ };
+ ATTRIBUTE_GROUPS(acpi_battery);
+ 
++/*
++ * Battery hooks, as in battery.c: other drivers (applesmc) can extend
++ * the power supply of a Smart Battery, for example with a charge limit.
++ */
++static LIST_HEAD(acpi_battery_list);
++static LIST_HEAD(battery_hook_list);
++static DEFINE_MUTEX(hook_mutex);
++
++static void sbs_hook_unregister_unlocked(struct acpi_battery_hook *hook)
++{
++	struct acpi_battery *battery;
++
++	list_for_each_entry(battery, &acpi_battery_list, list) {
++		if (!hook->remove_battery(battery->bat, hook))
++			power_supply_changed(battery->bat);
++	}
++	list_del_init(&hook->list);
++
++	pr_info("hook unregistered: %s\n", hook->name);
++}
++
++void sbs_hook_unregister(struct acpi_battery_hook *hook)
++{
++	mutex_lock(&hook_mutex);
++	/* already gone if adding a battery failed */
++	if (!list_empty(&hook->list))
++		sbs_hook_unregister_unlocked(hook);
++	mutex_unlock(&hook_mutex);
++}
++EXPORT_SYMBOL_GPL(sbs_hook_unregister);
++
++void sbs_hook_register(struct acpi_battery_hook *hook)
++{
++	struct acpi_battery *battery;
++
++	mutex_lock(&hook_mutex);
++	list_add(&hook->list, &battery_hook_list);
++	list_for_each_entry(battery, &acpi_battery_list, list) {
++		if (hook->add_battery(battery->bat, hook)) {
++			pr_err("hook failed to load: %s", hook->name);
++			sbs_hook_unregister_unlocked(hook);
++			goto end;
++		}
++		power_supply_changed(battery->bat);
++	}
++	pr_info("new hook: %s\n", hook->name);
++end:
++	mutex_unlock(&hook_mutex);
++}
++EXPORT_SYMBOL_GPL(sbs_hook_register);
++
++static void sbs_hook_add_battery(struct acpi_battery *battery)
++{
++	struct acpi_battery_hook *hook, *tmp;
++
++	mutex_lock(&hook_mutex);
++	list_add(&battery->list, &acpi_battery_list);
++	list_for_each_entry_safe(hook, tmp, &battery_hook_list, list) {
++		if (hook->add_battery(battery->bat, hook)) {
++			pr_err("error in hook, unloading: %s", hook->name);
++			sbs_hook_unregister_unlocked(hook);
++		}
++	}
++	mutex_unlock(&hook_mutex);
++}
++
++static void sbs_hook_remove_battery(struct acpi_battery *battery)
++{
++	struct acpi_battery_hook *hook;
++
++	mutex_lock(&hook_mutex);
++	list_for_each_entry(hook, &battery_hook_list, list)
++		hook->remove_battery(battery->bat, hook);
++	list_del(&battery->list);
++	mutex_unlock(&hook_mutex);
++}
++
+ /* --------------------------------------------------------------------------
+                                  Driver Interface
+    -------------------------------------------------------------------------- */
+@@ -556,6 +635,7 @@ static int acpi_battery_add(struct acpi_sbs *sbs, int id)
+ 		battery->bat = NULL;
+ 		goto end;
+ 	}
++	sbs_hook_add_battery(battery);
+ 
+       end:
+ 	pr_info("%s [%s]: Battery Slot [%s] (battery %s)\n",
+@@ -568,8 +648,10 @@ static void acpi_battery_remove(struct acpi_sbs *sbs, int id)
+ {
+ 	struct acpi_battery *battery = &sbs->battery[id];
+ 
+-	if (battery->bat)
++	if (battery->bat) {
++		sbs_hook_remove_battery(battery);
+ 		power_supply_unregister(battery->bat);
++	}
+ }
+ 
+ static int acpi_charger_add(struct acpi_sbs *sbs)
+diff --git a/drivers/hwmon/applesmc.c b/drivers/hwmon/applesmc.c
+--- a/drivers/hwmon/applesmc.c
++++ b/drivers/hwmon/applesmc.c
+@@ -33,6 +33,7 @@
+ #include <linux/workqueue.h>
+ #include <linux/err.h>
+ #include <linux/bits.h>
++#include <acpi/sbs.h>
+ 
+ /* data port used by Apple SMC */
+ #define APPLESMC_DATA_PORT	0x300
+@@ -62,6 +63,8 @@
+ #define LIGHT_SENSOR_RIGHT_KEY	"ALV1" /* r-o {alv (6-10 bytes) */
+ #define BACKLIGHT_KEY		"LKSB" /* w-o {lkb (2 bytes) */
+ 
++#define CHARGE_LIMIT_KEY	"BCLM" /* r-w ui8, percent */
++
+ #define CLAMSHELL_KEY		"MSLD" /* r-o ui8 (unused) */
+ 
+ #define MOTION_SENSOR_X_KEY	"MO_X" /* r-o sp78 (2 bytes) */
+@@ -130,6 +133,7 @@ static struct applesmc_registers {
+ 	int num_light_sensors;		/* number of light sensors */
+ 	bool has_accelerometer;		/* has motion sensor */
+ 	bool has_key_backlight;		/* has keyboard backlight */
++	bool has_charge_limit;		/* has battery charge limit */
+ 	bool init_complete;		/* true when fully initialized */
+ 	struct applesmc_entry *cache;	/* cached key entries */
+ 	const char **index;		/* temperature key index */
+@@ -619,17 +623,21 @@ static int applesmc_init_smcreg_try(void)
+ 	if (ret)
+ 		return ret;
+ 	ret = applesmc_has_key(BACKLIGHT_KEY, &s->has_key_backlight);
++	if (ret)
++		return ret;
++	ret = applesmc_has_key(CHARGE_LIMIT_KEY, &s->has_charge_limit);
+ 	if (ret)
+ 		return ret;
+ 
+ 	s->num_light_sensors = left_light_sensor + right_light_sensor;
+ 	s->init_complete = true;
+ 
+-	pr_info("key=%d fan=%d temp=%d index=%d acc=%d lux=%d kbd=%d\n",
++	pr_info("key=%d fan=%d temp=%d index=%d acc=%d lux=%d kbd=%d bclm=%d\n",
+ 	       s->key_count, s->fan_count, s->temp_count, s->index_count,
+ 	       s->has_accelerometer,
+ 	       s->num_light_sensors,
+-	       s->has_key_backlight);
++	       s->has_key_backlight,
++	       s->has_charge_limit);
+ 
+ 	return 0;
+ }
+@@ -1306,6 +1314,83 @@ static const struct dmi_system_id applesmc_whitelist[] __initconst = {
+ 	{ .ident = NULL }
+ };
+ 
++/*
++ * Charge limit: the SMC stops charging at BCLM percent. It keeps the value
++ * across reboots and operating systems until an SMC reset.
++ */
++static int applesmc_battery_get_property(struct power_supply *psy,
++					 const struct power_supply_ext *ext,
++					 void *data,
++					 enum power_supply_property psp,
++					 union power_supply_propval *val)
++{
++	u8 limit;
++	int ret;
++
++	ret = applesmc_read_key(CHARGE_LIMIT_KEY, &limit, 1);
++	if (ret)
++		return ret;
++
++	val->intval = limit;
++	return 0;
++}
++
++static int applesmc_battery_set_property(struct power_supply *psy,
++					 const struct power_supply_ext *ext,
++					 void *data,
++					 enum power_supply_property psp,
++					 const union power_supply_propval *val)
++{
++	u8 limit;
++
++	if (val->intval < 10 || val->intval > 100)
++		return -EINVAL;
++
++	limit = val->intval;
++	return applesmc_write_key(CHARGE_LIMIT_KEY, &limit, 1);
++}
++
++static int applesmc_battery_property_is_writeable(struct power_supply *psy,
++						  const struct power_supply_ext *ext,
++						  void *data,
++						  enum power_supply_property psp)
++{
++	return true;
++}
++
++static const enum power_supply_property applesmc_battery_props[] = {
++	POWER_SUPPLY_PROP_CHARGE_CONTROL_END_THRESHOLD,
++};
++
++static const struct power_supply_ext applesmc_battery_ext = {
++	.name			= "applesmc",
++	.properties		= applesmc_battery_props,
++	.num_properties		= ARRAY_SIZE(applesmc_battery_props),
++	.get_property		= applesmc_battery_get_property,
++	.set_property		= applesmc_battery_set_property,
++	.property_is_writeable	= applesmc_battery_property_is_writeable,
++};
++
++static int applesmc_battery_add(struct power_supply *battery,
++				struct acpi_battery_hook *hook)
++{
++	return power_supply_register_extension(battery, &applesmc_battery_ext,
++					       &pdev->dev, NULL);
++}
++
++static int applesmc_battery_remove(struct power_supply *battery,
++				   struct acpi_battery_hook *hook)
++{
++	power_supply_unregister_extension(battery, &applesmc_battery_ext);
++	return 0;
++}
++
++static struct acpi_battery_hook applesmc_battery_hook = {
++	.add_battery	= applesmc_battery_add,
++	.remove_battery	= applesmc_battery_remove,
++	.name		= "Apple SMC charge limit",
++};
++
+ static int __init applesmc_init(void)
+ {
+ 	int ret;
+@@ -1368,6 +1453,9 @@ static int __init applesmc_init(void)
+ 		goto out_light_ledclass;
+ 	}
+ 
++	if (smcreg.has_charge_limit)
++		sbs_hook_register(&applesmc_battery_hook);
++
+ 	return 0;
+ 
+ out_light_ledclass:
+@@ -1397,6 +1485,8 @@ out:
+ 
+ static void __exit applesmc_exit(void)
+ {
++	if (smcreg.has_charge_limit)
++		sbs_hook_unregister(&applesmc_battery_hook);
+ 	hwmon_device_unregister(hwmon_dev);
+ 	applesmc_release_key_backlight();
+ 	applesmc_release_light_sensor();
+diff --git a/include/acpi/sbs.h b/include/acpi/sbs.h
+new file mode 100644
+--- /dev/null
++++ b/include/acpi/sbs.h
+@@ -0,0 +1,16 @@
++/* SPDX-License-Identifier: GPL-2.0 */
++#ifndef __ACPI_SBS_H
++#define __ACPI_SBS_H
++
++#include <acpi/battery.h>
++
++/* Like battery_hook_register(), for batteries of the Smart Battery System driver (sbs) */
++#if IS_ENABLED(CONFIG_ACPI_SBS)
++void sbs_hook_register(struct acpi_battery_hook *hook);
++void sbs_hook_unregister(struct acpi_battery_hook *hook);
++#else
++static inline void sbs_hook_register(struct acpi_battery_hook *hook) {}
++static inline void sbs_hook_unregister(struct acpi_battery_hook *hook) {}
++#endif
++
++#endif
