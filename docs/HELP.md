@@ -4,6 +4,8 @@ The app only names things. The explanations are here. Overview and commands: [RE
 
 The kit is built and tested for the MacBookPro11,5. Other MacBooks may work, but they are untested. Monterey is the last macOS for this model; with Ubuntu it stays an up-to-date computer.
 
+On a MacBook Air 2013 (MacBookAir6,1 or 6,2) the app offers a shorter path: the look, the FaceTime camera, video decoding, the battery charge limit and the trackpad. What is written below about the kernel build, the graphics, the fans and the Radeon is for the MacBookPro11,5 and does not show there.
+
 ## Order and duration
 
 | Part | How | Contains |
@@ -17,6 +19,7 @@ The kit is built and tested for the MacBookPro11,5. Other MacBooks may work, but
 - **Stop …** ends after the current step, and the next run continues there. Closing the window, or ⌃C in the terminal, stops the current step at once and can leave it half done.
 - Connect the power adapter before part 2: the kernel build only starts with it.
 - The kernel build folder takes 10–15 GB. Deleting it afterwards means the next build takes the full time again.
+- MacBook Air 2013: only part 1, about 15 min. Logging out once at the end loads the extensions, the trackpad library and the video driver; the boot logo and the login screen show at the next restart.
 
 ## Log out of the desktop
 
@@ -45,8 +48,11 @@ macOS sets the startup graphics back to the Radeon. The menu and the app then of
 | Step | What it does | Why |
 |---|---|---|
 | System Fixes | boot parameters, GRUB menu for 3 s, Wi-Fi, USB, sleep, camera, video decoding in Brave and Chrome, ISO keyboard, kernel watcher | the hardware works and survives sleep; the menu is the way back to another kernel or the Radeon |
+| FaceTime Camera | MacBook Air 2013, in place of System Fixes: the camera's driver (facetimehd) and its firmware | Linux has no driver of its own for this camera |
+| Video Decoding | MacBook Air 2013, in place of System Fixes: Brave and Chrome decode H.264 video on the Intel graphics, from the next log-out | less CPU load and heat in video calls and many web videos. The Air's graphics decodes neither VP9 nor AV1, so YouTube stays on the CPU unless an extension asks it for H.264 |
 | Charge Limit | MacBook Air 2013, in place of the Patched Kernel's: GNOME Settings › Power gets **Battery Charging**. Choose **Preserve Battery Health** there and charging stops at 80 % | A battery that sits at 100 % on the power adapter ages faster. The Mac itself keeps the limit (in its SMC), so it also holds under macOS and after a restart. The step swaps two kernel modules (`sbs`, `applesmc`) for patched builds, made for Linux 7.0 (Ubuntu 26.04) and rebuilt at every kernel update. Removing the step sets 100 % again |
 | Trackpad | pointer curve, scroll speed, three-finger drag | feels like macOS |
+| Apple Menu and Menu Bar | MacBook Air 2013 and other computers, in place of MacBook Pro Control: Apple menu, windows reopen at login, a warning for a disk pulled out without ejecting, the size of the menu bar | also brings the F3/F4 keys and "No Banners on the Lock Screen"; it has no menu of its own, its settings window opens from the Extensions app |
 | MacBook Pro Control | sensors, fans, Radeon and brightness in the menu bar, settings window | also brings the F3/F4 keys and "No Banners on the Lock Screen" |
 | Mac Keyboard | ⌘C, ⌘V, ⌘Q and the Mac shortcuts; with keyd in every app (⌘⌫ is the Delete key: Files moves the selection to the Trash, in text it deletes the character to the right; ⌥⌫ deletes a word), ⌃ stays Control; without keyd ⌘ is Super (or Control with the option from Tweaks) and copy stays ⌃C | Your previous shortcuts are saved. |
 | macOS Look | MacTahoe windows, icons, mouse pointer, sounds; optional Inter (similar to San Francisco) and Blur my Shell | pointer style, colour and scale (100 % = GNOME's default size) are in the settings window, page Trackpad; the classic macOS pointers are downloaded when first chosen |
