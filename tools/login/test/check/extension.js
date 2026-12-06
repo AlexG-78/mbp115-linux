@@ -3,6 +3,7 @@ import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Shell from 'gi://Shell';
+import St from 'gi://St';
 import {AuthPrompt} from 'resource:///org/gnome/shell/gdm/authPrompt.js';
 import * as LoginManager from 'resource:///org/gnome/shell/misc/loginManager.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -25,37 +26,48 @@ export default class Check extends Extension {
 
     disable() {}
 
+    // LOGIN_CSS: a style sheet on top of the installed login theme, the kit's own as install.sh would add it
+    // (install.sh css); LOGIN_AVATAR: the avatar size it asks for; LOGIN_SHOTS: a prefix for the pictures
     async greeter() {
+        const css = GLib.getenv('LOGIN_CSS'), want = Number(GLib.getenv('LOGIN_AVATAR')), pre = GLib.getenv('LOGIN_SHOTS') ?? '';
+        if (css)
+            St.ThemeContext.get_for_stage(global.stage).get_theme().load_stylesheet(Gio.File.new_for_path(css));
         await later(5000);
         const d = Main.screenShield._dialog;
         const users = [...d._userList._items.values()];
         say(!d._authPrompt.visible && d._notListedButton.visible, `${users.length} user(s): the user selection comes first`);
         say(users.every(u => u._userWidget.orientation === Clutter.Orientation.VERTICAL), 'it is laid out like the login screen');
-        if (users.length !== 1)
+        if (users.length === 0)
             return;
         const shot = name => {
-            const st = Gio.File.new_for_path(`${GLib.getenv('LOGIN_OUT')}/${name}.png`).replace(null, false, 0, null);
+            const st = Gio.File.new_for_path(`${GLib.getenv('LOGIN_OUT')}/${pre}${name}.png`).replace(null, false, 0, null);
             return new Promise(r => new Shell.Screenshot().screenshot(false, st, (o, res) => (o.screenshot_finish(res), st.close(null), r())));
         };
-        const avatarY = root => {   // the first avatar under root
+        const avatar = root => {   // the first avatar under root
             for (let c = root.get_first_child(); c; c = c.get_next_sibling()) {
                 if (c.has_style_class_name?.('user-icon'))
-                    return c.get_transformed_position()[1];
-                const y = avatarY(c);
-                if (y !== null)
-                    return y;
+                    return c;
+                const a = avatar(c);
+                if (a)
+                    return a;
             }
             return null;
         };
+        const size = a => `${a.width} x ${a.height}`;
         await shot('list');
-        const list = avatarY(d._userSelectionBox);
+        const inList = avatar(d._userSelectionBox), list = inList.get_transformed_position()[1];
+        if (want)
+            say(size(inList) === `${want} x ${want}`, `avatar in the list: ${size(inList)} px, the style sheet asks for ${want}`);
         d._onUserListActivated(users[0]);
         await later(800);
         d._authPrompt.setQuestion('Password');
         await later(800);
         say(d._authPrompt.visible, 'picking the user shows the password field');
-        const page = avatarY(d._authPrompt);
-        say(Math.abs(list - page) <= 2, `avatar at the same height: list ${list}, password page ${page}`);
+        const onPage = avatar(d._authPrompt), page = onPage.get_transformed_position()[1];
+        if (want)
+            say(size(onPage) === `${want} x ${want}`, `avatar on the password page: ${size(onPage)} px`);
+        if (users.length === 1)   // several users stand one under the other: the first one sits higher
+            say(Math.abs(list - page) <= 2, `avatar at the same height: list ${list}, password page ${page}`);
         await shot('login');
         d._authPrompt.cancel();
         await later(1500);

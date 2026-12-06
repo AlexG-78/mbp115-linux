@@ -4,10 +4,12 @@
 #   bash tools/login/install.sh remove [boot|login]   restore the previous boot splash and/or login screen
 #   bash tools/login/install.sh status     exit 0 if both are installed and up to date
 #   bash tools/login/install.sh preview    show the installed boot splash for a few seconds in a window
+#   bash tools/login/install.sh css [--wallpaper FILE]   print the login screen's style sheet as install adds it (tests)
 # Boot: the kit's two-step theme (mbp115.plymouth, black, logo, progress bar). Logo: --logo, else the one installed
 # before, else the logo of a hand-installed "mac" theme, else the kit's neutral logo.png.
 # Login: Yaru's GDM theme plus gdm.css: a sharp picture like macOS 14+ (--wallpaper, else the one installed before,
 # else your desktop picture) and the lock screen's avatar, name and password field; gdm.dconf drops Ubuntu's logo.
+# The avatar is as big as on the lock screen: the size your shell theme gives it there (MacTahoe 96 px, Yaru 160 px).
 # Both themes are switched with update-alternatives, so remove falls back cleanly; the previous choices are saved
 # in /var/lib/mbp115/login/. The lock screen's sharp picture comes from the theme step (Blur my Shell).
 # greeter.sh + extension/: the user selection is laid out like the lock screen, and the lock screen opens on the
@@ -35,7 +37,7 @@ while [ $# -gt 0 ]; do
     case $1 in
         --logo) LOGO=${2:?}; shift ;;
         --wallpaper) PICTURE=${2:?}; shift ;;
-        install|remove|status|preview) cmd=$1 ;;
+        install|remove|status|preview|css) cmd=$1 ;;
         boot|login) part=$1 ;;
         *) echo "Usage: $0 [install [--logo FILE.png] [--wallpaper FILE]|remove [boot|login]|status|preview]"; exit 2 ;;
     esac
@@ -46,9 +48,43 @@ off() { grep -qx "$1 off" "${XDG_CONFIG_HOME:-$HOME/.config}/mbp115/ui-choices" 
 boot=yes login=yes lock=yes; off boot-logo && boot=no; off login-screen && login=no; off lock-prompt && lock=no
 alt() { update-alternatives --query "$1" 2>/dev/null | sed -n "s/^$2: //p"; }   # alt <group> Value|Status
 gdm_base() { ls /usr/share/gnome-shell/theme/Yaru/gnome-shell-theme.gresource /usr/share/gnome-shell/gnome-shell-theme.gresource 2>/dev/null | head -1; }
-base_sum() { local b; b=$(gdm_base) && [ -n "$b" ] && cat "$b" "$KIT/gdm.css" | sha256sum | cut -d' ' -f1; }
+# The shell theme in use: its name and its style sheet. None while User Themes is off: the lock screen then shows
+# the session's own theme. MBP115_SHELL_CSS names another file (tests).
+shell_theme() {
+    gsettings get org.gnome.shell enabled-extensions 2>/dev/null | grep -q "'user-theme@" || return 0
+    dconf read /org/gnome/shell/extensions/user-theme/name 2>/dev/null | tr -d "'"
+}
+shell_css() {
+    local t d; [ -z "${MBP115_SHELL_CSS:-}" ] || { echo "$MBP115_SHELL_CSS"; return; }
+    t=$(shell_theme); [ -n "$t" ] || return 0
+    for d in "$HOME/.themes" "${XDG_DATA_HOME:-$HOME/.local/share}/themes" /usr/share/themes; do
+        [ -s "$d/$t/gnome-shell/gnome-shell.css" ] && { echo "$d/$t/gnome-shell/gnome-shell.css"; return; }
+    done
+}
+# The avatar's size on the lock screen in px: the last icon-size the theme gives ".user-widget.vertical .user-icon"
+# (the avatar, not the icon inside it). No theme, no such rule or an odd number: Yaru's 160.
+lock_avatar() {
+    local css n=""; css=$(shell_css)
+    [ -z "$css" ] || n=$(awk '
+        /user-widget\.vertical \.user-icon[ \t]*([,{]|$)/ { sel = 1 }
+        /\{/ { inb = sel; sel = 0 }
+        inb && match($0, /icon-size:[ \t]*[0-9]+px/) { s = substr($0, RSTART, RLENGTH); gsub(/[^0-9]/, "", s); size = s }
+        /\}/ { inb = 0 }
+        END { print size }' "$css" 2>/dev/null)
+    case $n in ''|*[!0-9]*) n=160 ;; esac
+    [ "$n" -ge 48 ] && [ "$n" -le 256 ] || n=160
+    echo "$n"
+}
+css() {   # css <picture url>: gdm.css with the picture and the avatar's sizes filled in; Yaru's are 160, 24, 30, 1.818
+    local a m u=${1//\\/\\\\}; a=$(lock_avatar); m=$((1000 + 818 * a / 160))
+    u=${u//&/\\&}; u=${u//|/\\|}   # sed's own characters in a file name
+    sed -e "s|@PICTURE@|$u|" -e "s|@AVATAR@|$a|" -e "s|@AVATAR_GAP@|$((a * 3 / 20))|" -e "s|@AVATAR_PAD@|$((a * 3 / 16))|" \
+        -e "s|@NAME_EM@|$((m / 1000)).$(printf '%03d' $((m % 1000)))|" "$KIT/gdm.css"
+}
+# a Yaru update, newer kit files or another avatar size on the lock screen mean: install again
+base_sum() { local b; b=$(gdm_base) && [ -n "$b" ] && { cat "$b" "$KIT/gdm.css"; lock_avatar; } | sha256sum | cut -d' ' -f1; }
 boot_ok() { [ "$(alt default.plymouth Value)" = "$THEME" ] && cmp -s "$KIT/mbp115.plymouth" "$THEME"; }
-login_ok() {   # a Yaru update or newer kit files mean: install again
+login_ok() {
     [ "$(alt gdm-theme.gresource Value)" = "$GDM_RES" ] && cmp -s "$KIT/gdm.dconf" "$GDM_DCONF" \
         && [ "$(cat "$B/base.sha256" 2>/dev/null)" = "$(base_sum)" ] \
         && { [ ! -s "$MON_SRC" ] || cmp -s "$MON_SRC" "$MON"; } && bash "$KIT/greeter.sh" mode-ok
@@ -96,6 +132,7 @@ TXT
    login screen   now $(alt gdm-theme.gresource Value)
                   new: the same theme with a sharp picture, avatar and field as on the lock screen ($GDM_RES)
                   picture: $([[ $pic == "$tmp"/* ]] && echo "the one installed before" || echo "$pic")
+                  avatar: $(lock_avatar) px, as on the lock screen$(t=$(shell_theme); [ -z "$(shell_css)" ] || echo " (shell theme ${t:-given})")
                   no Ubuntu logo under the prompt ($GDM_DCONF)
    display scale  the login screen uses your display settings, so it is as big as the lock screen ($MON)
    user list      laid out like the lock screen, password field after a click (GDM starts in the shell mode mbp115-gdm)
@@ -135,7 +172,7 @@ TXT
         } > "$tmp/res.xml"
         cp "$pic" "$r$PIC.$ext" || exit 1
         css=$(compgen -G "$r/org/gnome/shell/theme/gdm*.css") || { echo "No gdm.css in $base"; exit 1; }
-        for c in $css; do sed "s|@PICTURE@|resource://$PIC.$ext|" "$KIT/gdm.css" >> "$c" || exit 1; done
+        for c in $css; do css "resource://$PIC.$ext" >> "$c" || exit 1; done
         glib-compile-resources --sourcedir="$r" --target="$tmp/gdm-theme.gresource" "$tmp/res.xml" || exit 1
     fi
     # the initramfs rebuild takes minutes: skip it when the boot splash stays the same
@@ -205,6 +242,10 @@ TXT
     echo "Restored."
     ;;
   status) applied ;;
+  css)   # the picture as a file, since nothing is built here
+    [ -z "$PICTURE" ] || [ -s "$PICTURE" ] || { echo "Not found: $PICTURE" >&2; exit 1; }
+    if [ -n "$PICTURE" ]; then css "file://$(realpath "$PICTURE")"; else css "" | grep -v 'url("")'; fi
+    ;;
   preview)   # plymouthd needs root; with DISPLAY set and plymouth-x11 it draws into a window, not on the screen
     [ -e "$THEME" ] || { echo "Not installed yet."; exit 1; }
     [ -t 0 ] && [ -n "${DISPLAY:-}" ] || { echo "Run it in a terminal of your desktop session."; exit 1; }

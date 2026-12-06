@@ -1,12 +1,20 @@
 /* mbp115 kit (tools/login): appended to the GDM greeter's style sheet (gdm.css) of Yaru, so it looks like the
    lock screen with a sharp picture, like macOS 14+: the same avatar, name and password field, no accent rings.
-   install.sh puts the picture's resource URL into the url() below */
+   install.sh fills in the picture's resource URL and the avatar's sizes */
 #lockDialogGroup {
   background-color: #000000;
   background-image: url("@PICTURE@");
   background-size: cover; }
 
-/* sizes: Yaru's, the same as on the lock screen (160 px avatar, 320 x 45 px field, measured in headless shells).
+/* the avatar as big as on the lock screen. That is the shell theme's size there: install.sh reads it from the theme
+   in use (User Themes) and fills it in, with the name, the gap between them and the padding of an icon without a
+   picture to match. Without such a theme these are Yaru's own numbers: 160 px, 24 px, 30 px, 1.818em */
+.login-dialog .user-widget.vertical { spacing: @AVATAR_GAP@px; }
+.login-dialog .user-widget.vertical .user-icon { icon-size: @AVATAR@px; }
+.login-dialog .user-widget.vertical .user-icon StIcon { padding: @AVATAR_PAD@px; }
+.login-dialog .user-widget.vertical .user-widget-label { font-size: @NAME_EM@em; }
+
+/* the field: Yaru's size, 320 x 45 px (measured in headless shells).
    A user row is as big as the field: 336 - 2 x 8 px wide, 6 + 32 (avatar) + 7 px tall */
 .login-dialog-user-list-view { width: 336px; }
 .login-dialog .user-widget.horizontal { spacing: 10px; }

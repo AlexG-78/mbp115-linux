@@ -114,7 +114,7 @@ Each change has a switch in **MacBook Pro Setup › Single Changes** and in the 
 | Blue Accent Color | only replaces Ubuntu's orange | GNOME setting |
 | elementary Sounds | only replaces the default sounds | GNOME setting |
 | Boot Logo | black with the logo and a thin progress bar | Plymouth |
-| Login Screen | your desktop picture, avatar and field as on the lock screen; the user selection comes first, in the same layout, the password field after a click | GDM, kit extension |
+| Login Screen | your desktop picture, avatar and field as on the lock screen, the avatar as big as your shell theme shows it there; the user selection comes first, in the same layout, the password field after a click. Another picture: `bash tools/login/install.sh --wallpaper FILE` | GDM, kit extension |
 | Password Field First | the lock screen opens on the password field, also after waking up (GNOME opens on the clock). Fingerprint check off: this Mac has no sensor. If no password question comes after waking up, the screen starts over by itself | kit extension, GNOME setting |
 | Mac Keyboard | ⌘ for app shortcuts and copy and paste, Mac shortcuts in GNOME | keyd |
 | ISO Keys | ^/° and </> where they are printed | hid_apple |
