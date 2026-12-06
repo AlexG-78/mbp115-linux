@@ -1,0 +1,2 @@
+/* stand-in for Blur my Shell: its popup style on the stage and its fallback for a popup it does not blur (_globalMenu) */
+.bms-popup-surface-dark .bms-popup-unblurred { background: #1e1e21 !important; }

@@ -26,6 +26,7 @@ import {AppleMenu} from './lib/applemenu.js';
 import {AppsPinch} from './lib/apps.js';
 import {BarSize} from './lib/bar.js';
 import {EjectWatch} from './lib/eject.js';
+import {GlobalMenuColour} from './lib/gmenu.js';
 import {Reopen} from './lib/reopen.js';
 import {discover, readBattery, readFans, readLight, readRadeon, readSmcTemps} from './lib/hw.js';
 import {BIN, INPUT_CONF, LIBEXEC, PANEL_CONF, STATE_DIR, fmt, lastLines, minutes,
@@ -77,6 +78,7 @@ class Indicator extends PanelMenu.Button {
         this._bar = new BarSize();
         this._apps = new AppsPinch();
         this._apple = new AppleMenu(_('About This Mac'));
+        this._gmenu = new GlobalMenuColour();
 
         // panel: laptop (badge when a kernel update/restart waits) + chip while the Radeon is on
         const panel = new St.BoxLayout({style_class: 'panel-status-indicators-box'});
@@ -618,6 +620,7 @@ class Indicator extends PanelMenu.Button {
         this._bar.destroy();
         this._apps.destroy();
         this._apple.destroy();
+        this._gmenu.destroy();
         this._tile?.destroy();
         this._tile = null;
         this._source?.destroy();

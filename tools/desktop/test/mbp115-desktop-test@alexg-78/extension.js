@@ -205,6 +205,53 @@ export default class TestExtension extends Extension {
         await this._shot('eject-warning');
     }
 
+    // Global Menu's popup beside Blur my Shell, both as stand-ins: a button that colours its popup as Global Menu
+    // does (clears the popup's style, takes the background in effect, 65 % opacity), the stage with Blur my Shell's
+    // dark popup style (stylesheet.css) and the popup marked as one it leaves unblurred
+    async _globalMenu() {
+        const button = new PanelMenu.Button(0.0, 'Edit');
+        button.add_child(new St.Label({text: 'Edit', y_align: Clutter.ActorAlign.CENTER}));
+        button._globalMenuButton = true;
+        button.menu.addAction('Copy', () => {});
+        button.menu.connect('open-state-changed', (menu, open) => {
+            if (!open)
+                return;
+            menu.box.set_style(null);
+            const c = menu.box.get_theme_node().get_background_color();
+            menu.box.set_style(`border-radius: 12px; background-color: rgba(${c.red}, ${c.green}, ${c.blue}, 0.65);`);
+        });
+        Main.uiGroup.add_style_class_name('bms-popup-surface-dark');
+        button.menu.box.add_style_class_name('bms-popup-unblurred');
+        Main.panel.addToStatusArea('mbp115-test-gmenu', button, 1, 'left');   // added while the extension is on
+        this._gmenu = button;
+        await wait(300);   // opened before its first allocation, the menu's pointer gets no position
+        const copy = new St.Widget({style_class: 'popup-menu-content', visible: false});   // outside uiGroup: the theme's own
+        global.stage.add_child(copy);
+        const t = copy.get_theme_node().get_background_color();
+        copy.destroy();
+        this._gmenuTheme = `background-color: rgba(${t.red}, ${t.green}, ${t.blue}, ${(t.alpha / 255).toFixed(2)});`;
+        await this._globalMenuOpen('unblurred');
+        button.menu.box.remove_style_class_name('bms-popup-unblurred');
+        const style = await this._globalMenuStyle();
+        this._check(style.endsWith(', 0.65);'), `global menu: a popup Blur my Shell blurs keeps Global Menu's own (${style})`);
+        button.menu.box.add_style_class_name('bms-popup-unblurred');
+    }
+
+    async _globalMenuStyle() {
+        this._gmenu.menu.open(false);
+        await wait(400);
+        const style = this._gmenu.menu.box.get_style() ?? '';
+        this._gmenu.menu.close(false);
+        await wait(200);
+        return style;
+    }
+
+    async _globalMenuOpen(when) {
+        const style = await this._globalMenuStyle();
+        this._check(style === `border-radius: 12px; ${this._gmenuTheme}`,
+            `global menu, ${when}: the shell theme's background, not Blur my Shell's dark fallback (${style})`);
+    }
+
     // the Apple menu in place of Activities, switchable in panel.conf, gone again with the extension
     async _appleMenu() {
         const button = () => Main.panel.statusArea['mbp115-apple-menu'];
@@ -312,10 +359,14 @@ export default class TestExtension extends Extension {
         await wait(800);
         await this._barSize();
         await this._eject();
+        await this._globalMenu();
         await this._appleMenu();
         this._appsPinch();
         await this._toggle();   // off and on, as at every lock and unlock
-        this._check(Boolean(ext()?._eject && ext()._bar && ext()._apps && ext()._apple), 'enabled again');
+        this._check(Boolean(ext()?._eject && ext()._bar && ext()._apps && ext()._apple && ext()._gmenu), 'enabled again');
+        await this._globalMenuOpen('a button that was there before the extension');
+        this._gmenu.destroy();
+        Main.uiGroup.remove_style_class_name('bms-popup-surface-dark');
         await this._prefs();
         await this._changesPage();
         console.log(`DESKTOP-TEST panel.conf: ${read(this._conf.PANEL_CONF).trim().split('\n').join(' ')}`);
