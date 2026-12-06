@@ -16,6 +16,7 @@ printf '/* my own rule */\n#folderPane { color: red; }' > "$P/chrome/userChrome.
 mkdir -p "$HOME/.themes/MacTahoe-Light/gtk-3.0/assets" "$HOME/snap/thunderbird/common"   # MacTahoe's GTK theme for the snap
 echo '/* theme */' > "$HOME/.themes/MacTahoe-Light/gtk-3.0/gtk.css"; touch "$HOME/.themes/MacTahoe-Light/index.theme"
 mkdir -p "$HOME/.themes/MacTahoe-Dark/gtk-3.0"; echo '/* dark only */' > "$HOME/.themes/MacTahoe-Dark/gtk-3.0/gtk.css"; touch "$HOME/.themes/MacTahoe-Dark/index.theme"
+export MBP115_ROOT=$tmp/root; mkdir -p "$MBP115_ROOT/snap/thunderbird"; ln -s 1 "$MBP115_ROOT/snap/thunderbird/current"   # installed: revision 1
 mkdir -p "$HOME/snap/thunderbird/1/.config" "$HOME/Downloads/thunderbird.tmp"; ln -s 1 "$HOME/snap/thunderbird/current"   # the snap's temporary folder
 printf 'XDG_DESKTOP_DIR="$HOME/Desktop"\nXDG_DOWNLOAD_DIR="$HOME/Downloads"\n' > "$XDG_CONFIG_HOME/user-dirs.dirs"
 snapdirs=$HOME/snap/thunderbird/current/.config/user-dirs.dirs; sed "s#\$HOME#$HOME#g" "$XDG_CONFIG_HOME/user-dirs.dirs" > "$snapdirs"
@@ -50,6 +51,31 @@ check "install: GTK theme copied for the snap" '[ -s "$HOME/snap/thunderbird/com
 check "install: the snap's MacTahoe-Dark has the light variant too" 'cmp -s "$HOME/snap/thunderbird/common/.themes/MacTahoe-Dark/gtk-3.0/gtk.css" "$HOME/.themes/MacTahoe-Light/gtk-3.0/gtk.css"'
 check "install: sender names formatted again" '[ "$(pref mail.displayname.version)" = 1 ]'
 check "install: the temporary folder leaves Downloads, nothing else there" 'grep -qx "XDG_DOWNLOAD_DIR=\"$HOME/snap/thunderbird/common\"" "$snapdirs" && [ ! -w "$snapdirs" ] && grep -q Desktop "$snapdirs" && [ ! -e "$HOME/Downloads/thunderbird.tmp" ] && [ -e "$HOME/Downloads/keep" ]'
+
+# Snap updates, as snapd (2.78) and the GNOME extension's desktop-launch do them: the update copies the user's folder of
+# the installed revision to the new one (cp -a); ~/snap/thunderbird/current moves at the next start, when the launcher
+# writes the real user-dirs.dirs over the snap's copy (sed >, no set -e) and bin/tmpdir takes Downloads from it.
+rev() { echo "$HOME/snap/thunderbird/$1/.config/user-dirs.dirs"; }
+upd() { [ -z "${1:-}" ] || cp -a "$HOME/snap/thunderbird/$1" "$HOME/snap/thunderbird/$2"; ln -sfn "$2" "$MBP115_ROOT/snap/thunderbird/current"; }
+start() {   # prints the folder bin/tmpdir puts thunderbird.tmp in
+    ln -sfn "$1" "$HOME/snap/thunderbird/current"; mkdir -p "${snapdirs%/*}"
+    { sed "/^#/!s#\$HOME#$HOME#g" "$XDG_CONFIG_HOME/user-dirs.dirs" > "$snapdirs"; } 2>/dev/null
+    XDG_CONFIG_HOME=${snapdirs%/*} xdg-user-dir DOWNLOAD
+}
+mine() { [ ! -w "$(rev "$1")" ] && grep -qx "XDG_DOWNLOAD_DIR=\"$HOME/snap/thunderbird/common\"" "$(rev "$1")"; }
+upd 1 2
+check "snap update: still applied, the first start keeps the temporary folder out of Downloads" 'bash "$inst" status && [ "$(start 2)" = "$HOME/snap/thunderbird/common" ] && mine 2'
+# seen on a MacBookAir6,2: Thunderbird not started since 2024, current names a removed revision, and an update had
+# carried the real file to the installed revision
+rm -rf "$HOME/snap/thunderbird/1"; ln -sfn 1 "$HOME/snap/thunderbird/current"
+rm -f "$(rev 2)"; sed "s#\$HOME#$HOME#g" "$XDG_CONFIG_HOME/user-dirs.dirs" > "$(rev 2)"; upd 2 3; mkdir -p "$HOME/Downloads/thunderbird.tmp"
+check "current names a removed revision, the installed one has the real file: not applied" '! bash "$inst" status'
+echo y | run >/dev/null
+check "install: the copy in every revision folder, the next start keeps the folder out of Downloads" 'mine 2 && mine 3 && bash "$inst" status && [ "$(start 3)" = "$HOME/snap/thunderbird/common" ] && [ ! -e "$HOME/Downloads/thunderbird.tmp" ]'
+upd "" 4   # an installed revision without a folder (snapd copies only a folder there is)
+check "installed revision without a folder: not applied" '! bash "$inst" status'
+echo y | run >/dev/null
+check "install: its folder made with the copy, its first start keeps the folder out of Downloads" 'mine 4 && bash "$inst" status && [ "$(start 4)" = "$HOME/snap/thunderbird/common" ]'
 
 # the user changes two settings in Thunderbird afterwards
 sed -i 's/"toolbar.unifiedtoolbar.buttonstyle", 2/"toolbar.unifiedtoolbar.buttonstyle", 0/' "$P/prefs.js"
@@ -97,7 +123,7 @@ check "remove: add-on gone" '[ ! -e "$P/extensions/mbp115-quick-actions@alexg-78
 check "remove: dock icon copy gone" '[ ! -e "$copy" ]'
 check "remove: GTK theme copy gone" '[ ! -e "$HOME/snap/thunderbird/common/.themes" ]'
 check "remove: backup gone" '[ ! -e "$XDG_CONFIG_HOME/mbp115/mail.backup.json" ]'
-check "remove: the snap's Downloads is the real one, writable" 'grep -qx "XDG_DOWNLOAD_DIR=\"$HOME/Downloads\"" "$snapdirs" && [ -w "$snapdirs" ]'
+check "remove: the snap's Downloads is the real one, writable, in every revision" '[ -z "$(for r in 2 3 4; do grep -qx "XDG_DOWNLOAD_DIR=\"$HOME/Downloads\"" "$(rev $r)" && [ -w "$(rev $r)" ] || echo $r; done)" ]'
 
 rm "$P/chrome/userChrome.css"; echo y | run >/dev/null; run remove >/dev/null
 check "remove without own CSS: no empty userChrome.css left" '[ ! -e "$P/chrome/userChrome.css" ]'

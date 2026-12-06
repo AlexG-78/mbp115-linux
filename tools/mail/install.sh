@@ -103,23 +103,46 @@ gtk_set() {   # gtk_set add|del
     fi
     return 0
 }
-# The snap's launcher makes <its Downloads>/thunderbird.tmp the temporary folder (opened attachments, crash reports) and
-# takes that from its own copy of user-dirs.dirs. Its Downloads now names the snap's own folder; Thunderbird itself
-# does not use it (browser.download.useDownloadDir is false: it asks where to save). Read-only: after every snap update
-# the launcher tries to copy the real file over it; that failure is harmless, a copy would bring the folder back.
-SNAPDIRS=$HOME/snap/thunderbird/current/.config/user-dirs.dirs
+# The snap's launcher (the GNOME extension's desktop-launch, then the snap's bin/tmpdir) makes <its Downloads>/
+# thunderbird.tmp the temporary folder (opened attachments, crash reports) and takes that from its own copy of
+# user-dirs.dirs, one per revision: ~/snap/thunderbird/<revision>/.config. There its Downloads now names the snap's own
+# folder; Thunderbird itself does not use it (browser.download.useDownloadDir is false: it asks where to save).
+# Read-only: at a revision's first start, and when ~/.config/user-dirs.dirs changes, the launcher writes the real file
+# over it (sed >); that fails, the launcher goes on (no set -e), and a copy would bring the folder back.
+# Snap updates: snapd copies the folder of the installed revision to the new one during the update (cp -a, the
+# read-only copy goes along); ~/snap/thunderbird/current is no guide, it names the revision started last and moves only
+# at the next start. Seen on a MacBookAir6,2 (snapd 2.78) where Thunderbird had not started since 2024: current named
+# that revision, long removed, so the kit found no file and changed nothing, and the update 1240 -> 1346 carried the
+# real file on. So every revision folder gets the copy, the installed revision's too (made here if there is none):
+# updates copy it, a revert finds it.
 SNAPDL="XDG_DOWNLOAD_DIR=\"$HOME/snap/thunderbird/common\""
-tmp_ok() { [ ! -f "$SNAPDIRS" ] || { [ ! -w "$SNAPDIRS" ] && grep -qxF "$SNAPDL" "$SNAPDIRS"; }; }
+tmp_files() {   # the snap's user-dirs.dirs of each revision folder and of the installed revision (MBP115_ROOT: tests)
+    [ -d "$HOME/snap/thunderbird/common" ] || return 0   # the snap never started
+    local r
+    { ls "$HOME/snap/thunderbird"; r=$(readlink "${MBP115_ROOT:-}/snap/thunderbird/current") && echo "${r##*/}"; } 2>/dev/null \
+        | grep -xE 'x?[0-9]+' | sort -u | while IFS= read -r r; do echo "$HOME/snap/thunderbird/$r/.config/user-dirs.dirs"; done
+}
+tmp_mine() { [ -f "$1" ] && [ ! -w "$1" ] && grep -qxF "$SNAPDL" "$1"; }
+tmp_ok() {
+    local f
+    while IFS= read -r f; do tmp_mine "$f" || return 1; done < <(tmp_files)
+}
 tmp_set() {   # tmp_set add|del
-    [ -f "$SNAPDIRS" ] || return 0
-    local old
+    local f old real=$HOME/.config/user-dirs.dirs
     if [ "$1" = add ]; then
         tmp_ok && return 0
-        { grep -v '^XDG_DOWNLOAD_DIR=' "$SNAPDIRS"; echo "$SNAPDL"; } > "$SNAPDIRS.new" && chmod a-w "$SNAPDIRS.new" && mv -f "$SNAPDIRS.new" "$SNAPDIRS"
+        while IFS= read -r f; do   # the real file as the launcher copies it, with the snap's own Downloads
+            tmp_mine "$f" && continue
+            mkdir -p -m 700 "${f%/*}" && { sed "/^#/!s#\$HOME#$HOME#g" "$real" 2>/dev/null | grep -v '^XDG_DOWNLOAD_DIR='; echo "$SNAPDL"; } \
+                > "$f.new" && chmod a-w "$f.new" && mv -f "$f.new" "$f"
+        done < <(tmp_files)
         old=$(xdg-user-dir DOWNLOAD 2>/dev/null) && [ -n "$old" ] && rm -rf "$old/thunderbird.tmp"
-    elif grep -qxF "$SNAPDL" "$SNAPDIRS"; then
-        # written back here: when the launcher does it, it also moves everything in the snap's folder to Downloads
-        sed "/^#/!s#\$HOME#$HOME#g" "$HOME/.config/user-dirs.dirs" > "$SNAPDIRS.new" && mv -f "$SNAPDIRS.new" "$SNAPDIRS"
+    else
+        while IFS= read -r f; do
+            grep -qxF "$SNAPDL" "$f" 2>/dev/null || continue
+            # written back here: when the launcher does it, it also moves everything in the snap's folder to Downloads
+            rm -f "$f" && { [ ! -r "$real" ] || sed "/^#/!s#\$HOME#$HOME#g" "$real" > "$f"; }
+        done < <(tmp_files)
     fi
     return 0
 }
