@@ -2,7 +2,7 @@
 # Headless test for mbp115 Desktop: a throwaway GNOME Shell (50 or 51) on a virtual monitor with its own home,
 # config and session bus. Checks the reopen check box and the restore at login, the eject warning, the top bar's
 # size, the Apple menu, the pinch and the colour of Global Menu's popup beside Blur my Shell (stand-ins for both),
-# opens both settings pages (screenshots to out/), and switches a change on the page Changes with the kit's
+# opens the three settings pages (screenshots to out/), and switches a change on the page Changes with the kit's
 # mbp115-ui, installed below the throwaway home. Borrows this desktop's shell theme, icons and font; changes
 # nothing outside its temporary directories.
 set -euo pipefail

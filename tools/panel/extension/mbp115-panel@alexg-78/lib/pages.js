@@ -1,11 +1,14 @@
-// Settings window parts that MacBook Pro Control and mbp115 Desktop share: the groups for logging out and the menu
-// bar, and the page Changes. _ is the caller's gettext (domain mbp115-panel). Not for the shell: it needs Adw.
+// Settings window parts that MacBook Pro Control and mbp115 Desktop share: the group for logging out, the page Menu
+// Bar and the page Changes. _ is the caller's gettext (domain mbp115-panel). Not for the shell: it needs Adw.
 import Adw from 'gi://Adw';
+import Gdk from 'gi://Gdk';
+import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Gtk from 'gi://Gtk';
+import Pango from 'gi://Pango';
 
 import {askReset, changes} from './changes.js';
-import {BAR_DEFAULTS, PANEL_CONF, readConf, writeConf} from './conf.js';
+import {BAR_DEFAULTS, BAR_KEYS, BAR_MACOS, PANEL_CONF, readConf, writeConf} from './conf.js';
 import {lastLines, openTerminal, run} from './proc.js';
 
 const UI = GLib.build_filenamev([GLib.get_home_dir(), '.local', 'bin', 'mbp115-ui']);
@@ -25,23 +28,102 @@ export function confSwitch(g, title, subtitle, path, key, defaultOn) {
     return row;
 }
 
-// page General: reopen windows (lib/reopen.js), the Apple menu (lib/applemenu.js) and the size of the top bar
-// (lib/bar.js), all in panel.conf
+// page General: reopen windows (lib/reopen.js), in panel.conf
 export function sessionGroups(_, page) {
     confSwitch(group(page, _('Log Out, Restart and Power Off')), _('Reopen Windows at Login'), null, PANEL_CONF, 'reopen', true);
-    const g = group(page, _('Menu Bar'));
-    confSwitch(g, _('Apple Menu'), _('Instead of Activities at the left end'), PANEL_CONF, 'apple_menu', true);
-    const conf = readConf(PANEL_CONF);
-    const rows = [[_('Icon Size (px)'), 'bar_icons', 14, 28], [_('Text Size (pt)'), 'bar_text', 9, 16]].map(([title, key, lower, upper]) => {
-        const row = new Adw.SpinRow({title, adjustment: new Gtk.Adjustment({lower, upper, step_increment: 1, page_increment: 2})});
-        row.value = Number(conf[key]) || BAR_DEFAULTS[key];
-        row.connect('notify::value', () => writeConf(PANEL_CONF, {[key]: row.value}));
+}
+
+// The page Menu Bar: the Apple menu (lib/applemenu.js) and the top bar's size, spacing, font and colours (lib/bar.js),
+// all in panel.conf, which the extension applies at once. Height, font and colours are the theme's own until they
+// are set here, and again after the arrow beside them.
+export function barPage(_) {
+    const page = new Adw.PreferencesPage({name: 'bar', title: _('Menu Bar'), icon_name: 'focus-top-bar-symbolic'});
+    confSwitch(group(page, null), _('Apple Menu'), _('Instead of Activities at the left end'), PANEL_CONF, 'apple_menu', true);
+    const shows = [];   // per row: show what panel.conf has
+    let quiet = false;
+    const sync = () => {
+        const conf = readConf(PANEL_CONF);
+        quiet = true;
+        shows.forEach(show => show(conf));
+        quiet = false;
+    };
+    const save = changes => {
+        if (quiet)
+            return;
+        writeConf(PANEL_CONF, changes);
+        sync();
+    };
+    const number = (conf, key) => conf[key] === undefined || isNaN(Number(conf[key])) ? BAR_DEFAULTS[key] : Number(conf[key]);
+    // changes(value): what a new value writes
+    const spin = (g, title, subtitle, key, lower, upper, step, changes = value => ({[key]: value})) => {
+        const row = new Adw.SpinRow({title, subtitle: subtitle ?? '',
+            adjustment: new Gtk.Adjustment({lower, upper, step_increment: step, page_increment: 2 * step})});
+        row.connect('notify::value', () => save(changes(row.value)));
         g.add(row);
-        return [row, key];
-    });
-    const reset = new Adw.ButtonRow({title: _('Reset')});
-    reset.connect('activated', () => rows.forEach(([row, key]) => (row.value = BAR_DEFAULTS[key])));
-    g.add(reset);
+        shows.push(conf => (row.value = number(conf, key)));
+    };
+    // a row with a button to choose (a colour, a font) and, once chosen, an arrow back to the theme's own
+    const own = (g, title, button, keys, show) => {
+        const undo = new Gtk.Button({icon_name: 'edit-undo-symbolic', tooltip_text: _('The theme’s own'),
+            valign: Gtk.Align.CENTER, css_classes: ['flat']});
+        undo.connect('clicked', () => save(Object.fromEntries(keys.map(k => [k, null]))));
+        button.valign = Gtk.Align.CENTER;
+        const row = new Adw.ActionRow({title, activatable_widget: button});
+        row.add_suffix(undo);
+        row.add_suffix(button);
+        g.add(row);
+        shows.push(conf => {
+            undo.visible = conf[keys[0]] !== undefined;
+            row.subtitle = undo.visible ? '' : _('The theme’s own');
+            show(conf);
+        });
+    };
+    const hex = rgba => `#${[rgba.red, rgba.green, rgba.blue].map(c => Math.round(c * 255).toString(16).padStart(2, '0')).join('')}`;
+    const colour = (g, title, key, keys = [key]) => {
+        const button = new Gtk.ColorDialogButton({dialog: new Gtk.ColorDialog({title, with_alpha: false})});
+        button.connect('notify::rgba', () => save({[key]: hex(button.rgba)}));
+        own(g, title, button, keys, conf => {
+            const rgba = new Gdk.RGBA();
+            if (!/^#[0-9a-f]{6}$/i.test(conf[key] ?? '') || !rgba.parse(conf[key]))
+                rgba.parse(BAR_DEFAULTS[key]);
+            button.rgba = rgba;
+        });
+        return button;
+    };
+
+    const size = group(page, _('Size and Spacing'));
+    spin(size, _('Height (px)'), _('The theme’s own: 40; macOS: 24'), 'bar_height', 22, 48, 1);
+    spin(size, _('Icon Size (px)'), null, 'bar_icons', 14, 28, 1);
+    spin(size, _('Spacing (px)'), _('Between the status icons on the right'), 'bar_gap', 8, 40, 2);
+
+    const text = group(page, _('Text'));
+    spin(text, _('Text Size (pt)'), null, 'bar_text', 9, 16, 1);
+    const font = new Gtk.FontDialogButton({dialog: new Gtk.FontDialog({title: _('Font')}), level: Gtk.FontLevel.FACE});
+    const desktopFont = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'}).get_string('font-name');
+    const face = text => {   // without the size: that is the row above
+        const d = Pango.FontDescription.from_string(text);
+        d.unset_fields(Pango.FontMask.SIZE);
+        return d;
+    };
+    font.connect('notify::font-desc', () => save({bar_font: face(font.font_desc.to_string()).to_string()}));
+    own(text, _('Font'), font, ['bar_font'], conf => (font.font_desc = face(conf.bar_font ?? desktopFont)));
+
+    const colours = group(page, _('Colors'));
+    // the background is a colour and how far one sees through it: either one sets both, the arrow takes both away
+    const bg = colour(colours, _('Background'), 'bar_bg', ['bar_bg', 'bar_transparency']);
+    spin(colours, _('Transparency (%)'), _('Of the background: 0 is solid, 100 clear'), 'bar_transparency', 0, 100, 5,
+        value => ({bar_bg: hex(bg.rgba), bar_transparency: value}));
+    colour(colours, _('Text and Icons'), 'bar_fg');
+
+    // the sizes in one write, so the bar changes once; Reset takes every key away: the kit's sizes, the theme's rest
+    const presets = group(page, null);
+    for (const [title, changes] of [[_('Like macOS'), BAR_MACOS], [_('Reset'), Object.fromEntries(BAR_KEYS.map(k => [k, null]))]]) {
+        const button = new Adw.ButtonRow({title});
+        button.connect('activated', () => save(changes));
+        presets.add(button);
+    }
+    sync();
+    return page;
 }
 
 // every change the kit made to the desktop, each one switchable (tools/ui/mbp115-ui keeps the user's values

@@ -21,6 +21,7 @@ const OUT = GLib.getenv('DESKTOP_TEST_OUT');
 const DIR = GLib.getenv('DESKTOP_TEST_DIR');
 const SD_HOOK = '/usr/lib/systemd/system-sleep/63-mbp115-sdcard';
 const TRAY = 'org.gnome.shell.extensions.appindicator';
+const COMPACT = 'compact-mode-enabled';
 
 const wait = ms => new Promise(r => GLib.timeout_add(GLib.PRIORITY_DEFAULT, ms, () => {
     r();
@@ -146,7 +147,9 @@ export default class TestExtension extends Extension {
         this._check(!GLib.file_test(snapshot, GLib.FileTest.EXISTS) && !ext()._reopen._places, 'reopen: unlock drops it and does not restore');
     }
 
-    // top bar size through panel.conf, as the settings window writes it: "<icon px> <text pt>" (+ tray key)
+    // top bar size through panel.conf, as the settings window writes it: "<icon px> <text pt>" (+ tray key), then the
+    // bar's height and the room beside a status button's highlight (spacing / 2 - 4), its colours and font, and the
+    // tray's compact mode
     async _barSize() {
         const button = new PanelMenu.Button(0.5, 'desktop-test');
         const icon = new St.Icon({icon_name: 'drive-removable-media-symbolic', style_class: 'system-status-icon'});
@@ -163,14 +166,62 @@ export default class TestExtension extends Extension {
                 this._check(tray.get_int('icon-size') === trayWant, `bar: tray icons ${tray.get_int('icon-size')}, expected ${trayWant}`);
         };
         await expect({}, '20 13', 20);
+        const compact = tray?.settings_schema.has_key(COMPACT) ? tray : null;   // Ubuntu's AppIndicator has it
+        if (compact)
+            this._check(compact.get_boolean(COMPACT) === false, 'bar: tray compact mode off while the kit spaces the bar');
+        const geo = () => `${Main.panel.height} ${button.get_theme_node().get_length('-natural-hpadding')}`;
+        const own = Main.panel.height;   // the theme's
+        const expectGeo = async (changes, want) => {
+            this._conf.writeConf(this._conf.PANEL_CONF, changes);
+            await wait(600);
+            this._check(geo() === want, `bar: ${JSON.stringify(changes)}: ${geo()}, expected ${want}`);
+        };
+        this._check(geo() === `${own} 4`, `bar: 16 px spacing by default: ${geo()}`);
+        await expectGeo({bar_height: 24, bar_gap: 24}, '24 8');
+        await expectGeo({bar_height: own === 30 ? 32 : 30, bar_gap: 8}, `${own === 30 ? 32 : 30} 0`);
+        await expectGeo({bar_height: null, bar_gap: null}, `${own} 4`);
+        // "<background r,g,b,a> <text r,g,b> <icon r,g,b> <font family weight style>"
+        const look = () => {
+            const bg = Main.panel.get_theme_node().get_background_color(), fg = button.get_theme_node().get_foreground_color();
+            const sign = icon.get_theme_node().get_foreground_color(), font = Main.panel.get_theme_node().get_font();
+            return `${bg.red},${bg.green},${bg.blue},${bg.alpha} ${fg.red},${fg.green},${fg.blue} ${sign.red},${sign.green},${sign.blue} ${font.get_family()} ${font.get_weight()} ${font.get_style()}`;
+        };
+        // as an Ubuntu session: its own stylesheet (Yaru) stays below every shell theme and colours the status icons
+        const yaru = Gio.File.new_for_path(GLib.build_filenamev([GLib.get_user_runtime_dir(), 'desktop-test-yaru.css']));
+        GLib.file_set_contents(yaru.get_path(), '#panel .system-status-icon { color: #f2f2f2 !important; }\n');
+        const theme = St.ThemeContext.get_for_stage(global.stage).get_theme();
+        theme.load_stylesheet(yaru);
+        await wait(300);
+        const theirs = look();   // the theme's
+        this._check(theirs.split(' ')[2] === '242,242,242', `bar: Ubuntu's colour on a status icon before the test: ${theirs}`);
+        const expectLook = async (changes, want) => {
+            this._conf.writeConf(this._conf.PANEL_CONF, changes);
+            await wait(600);
+            this._check(look() === want, `bar: ${JSON.stringify(changes)}: ${look()}, expected ${want}`);
+        };
+        await expectLook({bar_bg: '#ffffff', bar_transparency: 20, bar_fg: '#102030', bar_font: 'Serif Bold Italic'},
+            '255,255,255,204 16,32,48 16,32,48 Serif 700 2');
+        await expectLook({bar_transparency: 0, bar_font: 'Monospace'}, '255,255,255,255 16,32,48 16,32,48 Monospace 400 0');
+        await expectLook({bar_bg: null, bar_fg: null, bar_font: null}, theirs);   // a transparency alone does nothing
+        await expectLook({bar_transparency: null}, theirs);
+        theme.unload_stylesheet(yaru);
+        GLib.unlink(yaru.get_path());
         await expect({bar_icons: 24, bar_text: 15}, '24 15', 24);
         Main.extensionManager.disableExtension(UUID);
         await wait(300);
         const [px, size] = now().split(' ');
         this._check(px !== '24' && size !== '15' && (!tray || tray.get_int('icon-size') === 0), `bar: after disable ${now()}, tray ${tray?.get_int('icon-size')}`);
+        if (compact) {
+            this._check(compact.get_user_value(COMPACT) === null, 'bar: tray compact mode back at its default after disable');
+            compact.set_boolean(COMPACT, true);   // switched on by the user: stays
+        }
         Main.extensionManager.enableExtension(UUID);
         await wait(1000);
         this._check(now() === '24 15', `bar: enabled again ${now()}`);
+        if (compact) {
+            this._check(compact.get_boolean(COMPACT) === true, 'bar: compact mode the user switched on stays');
+            compact.reset(COMPACT);
+        }
         if (tray) {
             tray.set_int('icon-size', 18);   // set by the user in the tray extension
             await expect({bar_icons: 22}, '22 15', 18);
@@ -312,7 +363,7 @@ export default class TestExtension extends Extension {
 
     // the real settings window (the Extensions app's process), one screenshot per page
     async _prefs() {
-        for (const [page, settle] of [['general', 1500], ['changes', 6000]]) {
+        for (const [page, settle] of [['general', 1500], ['bar', 1500], ['changes', 6000]]) {
             this._conf.writeConf(this._conf.PANEL_CONF, {prefs_page: page});
             Main.extensionManager.openExtensionPrefs(UUID, '', {});
             let win = null;

@@ -5,7 +5,16 @@ import GLib from 'gi://GLib';
 export const CONF_DIR = GLib.build_filenamev([GLib.get_user_config_dir(), 'mbp115']);
 export const INPUT_CONF = GLib.build_filenamev([CONF_DIR, 'input.conf']);
 export const PANEL_CONF = GLib.build_filenamev([CONF_DIR, 'panel.conf']);
-export const BAR_DEFAULTS = {bar_icons: 20, bar_text: 13};   // top bar: icons in px, text in pt
+// top bar: height, icons and the space between two status items in px, text in pt; the background's colour and how
+// far one sees through it (%), the colour of text and icons. bar_height and the colours are what the settings window
+// shows while the key is unset: then the theme's own stays (MacTahoe with Blur my Shell: 40 px, white on dark glass)
+export const BAR_DEFAULTS = {bar_height: 40, bar_icons: 20, bar_text: 13, bar_gap: 16,
+    bar_bg: '#1e1e21', bar_transparency: 50, bar_fg: '#ffffff'};
+// every key of the top bar's look, for the settings window's Reset (bar_font: a font without its size, as Pango
+// writes it: "Inter Semi-Bold Italic")
+export const BAR_KEYS = [...Object.keys(BAR_DEFAULTS), 'bar_font'];
+// a Mac without a notch at 1440 x 900: bar 24 pt, icons about 16 pt, text 13 px (9.75 pt here), items 16 pt apart
+export const BAR_MACOS = {bar_height: 24, bar_icons: 16, bar_text: 10, bar_gap: 16};
 
 const decoder = new TextDecoder();
 

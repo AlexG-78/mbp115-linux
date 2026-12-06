@@ -59,7 +59,7 @@ Log out, restart and power off ask whether to reopen your windows at the next lo
 Pull out a disk without ejecting it and a warning says so, like macOS.
 The top bar has larger icons and text, F3 and F4 of an Apple keyboard open the overview and all apps,
 and notifications no longer turn on the locked screen.
-Settings (Apple menu, top bar size, every change the kit made, each one switchable): Extensions app, mbp115 Desktop,
+Settings (Apple menu, look of the top bar, every change the kit made, each one switchable): Extensions app, mbp115 Desktop,
 or: gnome-extensions prefs $UUID
 TXT
     ;;

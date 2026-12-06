@@ -338,9 +338,9 @@ msgstr ""
 #: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:144
 #: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:247
 #: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:287
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:103
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:130
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:161
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:185
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:212
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:243
 #: tools/setup/app.js:179 tools/setup/manage.js:44 tools/setup/manage.js:242
 #: tools/setup/manage.js:251 tools/setup/run.js:107
 msgid "That did not work."
@@ -403,7 +403,7 @@ msgid ""
 msgstr ""
 
 #: tools/panel/extension/mbp115-panel@alexg-78/prefs.js:130
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:151
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:233
 #: tools/setup/manage.js:33 tools/setup/manage.js:67 tools/setup/run.js:82
 msgid "Cancel"
 msgstr ""
@@ -625,7 +625,7 @@ msgid "Logs of the Previous Start…"
 msgstr ""
 
 #: tools/panel/extension/mbp115-panel@alexg-78/lib/applemenu.js:47
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:33
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:41
 msgid "Apple Menu"
 msgstr ""
 
@@ -737,8 +737,8 @@ msgstr ""
 
 #: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:32
 #: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:33
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:43
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:48
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:42
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:47
 #: tools/setup/wizard.js:328
 msgid "Blur my Shell"
 msgstr ""
@@ -796,145 +796,137 @@ msgid "At the end of the menu bar"
 msgstr ""
 
 #: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:40
-msgid "Status Icons Closer Together"
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:40
-msgid "16 px apart at the right of the menu bar"
-msgstr ""
-
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:41
 #: tools/setup/wizard.js:493
 msgid "Dhruva Dock"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:41
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:40
 msgid "Replaces Ubuntu Dock"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:42
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:41
 msgid "Red Badges"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:42
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:41
 msgid "Unread counts on dock icons"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:43
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:42
 msgid "Glass Dock"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:44
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:43
 msgid "Disks on the Desktop"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:44
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:43
 msgid "Memory cards and USB disks"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:45
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:44
 msgid "Banners Top Right"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:45
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:44
 msgid "Hide after 5 s (Notification Configurator)"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:46
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:45
 msgid "No Banners on the Lock Screen"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:46
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:45
 msgid "Screen stays off"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:47
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:46
 msgid "Password Field First"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:47
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:46
 msgid "Also after waking up"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:48
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:47
 msgid "Sharp Desktop Picture"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:49
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:48
 msgid "Mission Control and Launchpad Keys"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:49
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:48
 msgid "F3: overview, F4: all apps"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:50
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:49
 msgid "Four-Finger Gestures"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:50
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:49
 msgid "Spread: desktop, pinch: apps, tap: notifications"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:51
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:50
 msgid "Blue Accent Color"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:51
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:50
 msgid "Replaces Ubuntu’s orange only"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:52
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:51
 msgid "elementary Sounds"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:52
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:51
 msgid "Replaces the default sounds only"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:53
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:52
 #: tools/setup/wizard.js:353
 msgid "Boot Logo"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:53
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:52
 #: tools/setup/wizard.js:353
 msgid "Logo and progress bar"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:54
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:53
 #: tools/setup/wizard.js:355
 msgid "Login Screen"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:54
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:53
 #: tools/setup/wizard.js:355
 msgid "Same layout as the lock screen"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:55
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:54
 #: tools/setup/kit.js:42
 msgid "Mac Keyboard"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:55
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:54
 msgid "⌘ shortcuts via keyd"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:56
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:55
 msgid "ISO Keys"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:56
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:55
 msgid "Swaps ^/° and </>"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:57
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:56
 #: tools/setup/kit.js:46
 msgid "Thunderbird Like Mail"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:57
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:56
 msgid "Sidebar, message list, toolbar"
 msgstr ""
 
@@ -1035,133 +1027,187 @@ msgstr ""
 msgid "Case"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:31
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:33
 msgid "Log Out, Restart and Power Off"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:31
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:33
 msgid "Reopen Windows at Login"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:32
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:40
 msgid "Menu Bar"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:33
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:41
 msgid "Instead of Activities at the left end"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:35
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:67
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:77
+msgid "The theme’s own"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:94
+msgid "Size and Spacing"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:95
+msgid "Height (px)"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:95
+msgid "The theme’s own: 40; macOS: 24"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:96
 msgid "Icon Size (px)"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:35
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:97
+msgid "Spacing (px)"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:97
+msgid "Between the status icons on the right"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:99
+msgid "Text"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:100
 msgid "Text Size (pt)"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:42
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:101
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:109
+msgid "Font"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:111
+msgid "Colors"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:114
+msgid "Transparency (%)"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:114
+msgid "Of the background: 0 is solid, 100 clear"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:116
+msgid "Text and Icons"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:120
+msgid "Like macOS"
+msgstr ""
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:120
 msgid "Reset"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:50
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:132
 msgid "Run MacBook Pro Setup first."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:51
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:133
 msgid "Changes"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:54
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:136
 #: tools/setup/manage.js:210
 msgid "Off restores your previous setting."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:69
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:151
 msgid "Restore…"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:69
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:151
 msgid "Apply…"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:70
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:152
 #: tools/setup/manage.js:227
 msgid "Opens a terminal (quit Thunderbird first)"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:71
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:153
 #: tools/setup/manage.js:227
 msgid "Opens a terminal (sudo)"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:81
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:163
 #: tools/setup/manage.js:224
 msgid "Own settings"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:82
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:164
 #: tools/setup/manage.js:225 tools/setup/wizard.js:195
 msgid "Needs Ubuntu Dock"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:82
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:83
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:164
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:165
 #: tools/setup/manage.js:225 tools/setup/wizard.js:193
 #: tools/setup/wizard.js:194 tools/setup/wizard.js:195
 #, javascript-format
 msgid "Needs %s"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:82
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:164
 #: tools/setup/kit.js:44
 msgid "Boot Logo and Login Screen"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:82
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:164
 #: tools/setup/manage.js:225
 msgid "Needs the MacTahoe theme"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:106
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:188
 #: tools/setup/manage.js:251
 msgid "Switched on"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:106
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:188
 #: tools/setup/manage.js:251
 msgid "Previous setting restored"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:106
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:188
 msgid "Undo"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:127
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:209
 msgid "Reset…"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:130
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:212
 #: tools/setup/manage.js:242
 msgid "Reset to the kit’s values"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:140
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:222
 msgid "Restore All Previous Settings…"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:149
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:231
 msgid "Restore All Previous Settings?"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:150
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:232
 msgid "Changes with a switch go back to your previous settings."
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:152
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:234
 msgid "Restore"
 msgstr ""
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:161
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:243
 msgid "Your previous settings are back."
 msgstr ""
 
@@ -1452,6 +1498,7 @@ msgid "Logo"
 msgstr ""
 
 #: tools/setup/manage.js:85 tools/setup/wizard.js:363
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/pages.js:113
 msgid "Background"
 msgstr ""
 
