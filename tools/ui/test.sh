@@ -85,8 +85,43 @@ t "picked sounds kept"                  "$(r /org/gnome/desktop/sound/theme-name
 t "revert badges: block gone"           "$(grep -c 'mbp115-badges' "$s")" 0
 "$UI" ensure badges; t "switched off: ensure leaves it" "$(st badges)" "original/off"
 
-"$UI" revert shell-dark; t "shell theme back to the saved one" "$(r $E/user-theme/name)" "'WhiteSur-Dark'"
-"$UI" apply shell-dark; t "and on again"     "$(st shell-dark)" "kit/on"
+# --- dark menus off: MacTahoe's shell theme follows the style, the dark glass stays behind Quick Settings only;
+# the theme from before the kit (here one of 2024, not made for this shell) comes back with undo
+SK=$E/user-theme/name P=$BMS/popup IF=org.gnome.desktop.interface
+"$UI" follow; t "dark menus on: the style changes nothing" "$(r $SK)/$(r $P/blur-menus)" "'MacTahoe-Dark'/"
+"$UI" revert shell-dark
+t "dark menus off: MacTahoe's light theme"  "$(r $SK)/$(st shell-dark)" "'MacTahoe-Light'/original/off"
+t "light theme: no dark glass behind menus" "$(r $P/blur-menus)$(r $P/blur-calendar)$(r $P/blur-notifications)$(r $P/blur-dialogs)$(r $P/blur-osds)" "falsefalsefalsefalsefalse"
+t "light theme: Quick Settings keep it"     "$(r $P/blur-quick-settings)/$(r $P/style-popup)/$(st menus-glass)" "/2/kit/on"
+gsettings set $IF color-scheme prefer-dark; "$UI" follow
+t "dark style: the dark theme, still off"   "$(r $SK)/$(st shell-dark)" "'MacTahoe-Dark'/original/off"
+t "dark theme: glass behind menus again"    "$(r $P/blur-menus)$(r $P/blur-osds)" ""
+"$UI" ensure shell-dark >/dev/null; "$UI" ok shell-dark
+t "switched off: ensure has nothing to do"  "$?/$(st shell-dark)" "0/original/off"
+gsettings set $IF color-scheme default; "$UI" follow
+t "light style again"                       "$(r $SK)/$(r $P/blur-menus)" "'MacTahoe-Light'/false"
+dconf write $P/blur-osds true; gsettings set $IF color-scheme prefer-dark; "$UI" follow
+gsettings set $IF color-scheme default; "$UI" follow
+t "glass the user switched on stays"        "$(r $P/blur-osds)/$(r $P/blur-menus)" "true/false"
+dconf reset $P/blur-osds
+"$UI" revert menus-glass; t "glass off: its switches back too" "$(r $P/blur-menus)|$(r $P/style-popup)|$(r $SK)" "||'MacTahoe-Light'"
+"$UI" apply menus-glass;  t "glass on with the light theme"    "$(r $P/blur-menus)|$(r $P/style-popup)" "false|2"
+"$UI" apply shell-dark
+t "dark menus on again"                     "$(r $SK)/$(st shell-dark)/$(r $P/blur-menus)" "'MacTahoe-Dark'/kit/on/"
+"$UI" revert shell-dark; dconf write $SK "'Yaru-dark'"; "$UI" follow; "$UI" revert shell-dark
+t "off: a theme picked since stays"         "$(r $SK)/$(st shell-dark)/$(r $P/blur-menus)" "'Yaru-dark'/original/off/"
+"$UI" apply shell-dark; t "on: it still stays" "$(r $SK)/$(st shell-dark)" "'Yaru-dark'/changed/on"
+"$UI" reset shell-dark; t "reset: the kit's theme" "$(r $SK)/$(st shell-dark)" "'MacTahoe-Dark'/kit/on"
+"$UI" revert shell-dark; "$UI" undo shell-dark
+t "undo: the theme from before the kit"     "$(r $SK)/$(r $P/blur-menus)/$(st shell-dark)" "'WhiteSur-Dark'//original/on"
+"$UI" choose shell-dark off   # as an older kit left it: switched off, the old theme back, no record
+"$UI" revert shell-dark; t "switched off by an older kit: off again follows" "$(r $SK)/$(r $P/blur-menus)" "'MacTahoe-Light'/false"
+"$UI" apply shell-dark; "$UI" undo shell-dark
+t "the theme from before the kit is kept"   "$(r $SK)" "'WhiteSur-Dark'"
+mv "$HOME/.themes/MacTahoe-Light" "$HOME/.themes/away"; "$UI" apply shell-dark; "$UI" revert shell-dark
+t "no light MacTahoe theme: the saved one"  "$(r $SK)/$(st shell-dark)" "'WhiteSur-Dark'/original/off"
+mv "$HOME/.themes/away" "$HOME/.themes/MacTahoe-Light"
+"$UI" apply shell-dark; t "and on again"     "$(st shell-dark)/$(r $P/blur-menus)" "kit/on/"
 
 "$UI" revert buttons; t "buttons: saved value back" "$(r /org/gnome/desktop/wm/preferences/button-layout)" "':minimize,maximize,close'"
 "$UI" apply buttons

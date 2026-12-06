@@ -134,7 +134,8 @@ case ${1:-install} in
     cat <<TXT
 This installs a macOS look (variant: $V, follows your light/dark style) for your user:
    GTK and libadwaita apps            MacTahoe-$V (also writes ~/.config/gtk-4.0)
-   top bar, menus, Quick Settings     MacTahoe-Dark in both styles (dark glass, white text)
+   top bar, menus, Quick Settings     MacTahoe-Dark in both styles (dark glass, white text); switched off, the
+                                      menus follow the style (light menus in the light style)
    app menus                          File, Edit, View... of the active app in the menu bar (Global Menu,
                                       extensions.gnome.org; most apps get a menu of their keyboard shortcuts)
    icons / cursors                    $ICONS / MacTahoe-cursors

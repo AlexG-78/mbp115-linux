@@ -94,7 +94,7 @@ Each change has a switch in **MacBook Pro Setup › Single Changes** and in the 
 
 | Change | What it does | Through |
 |---|---|---|
-| Dark Menus and Quick Settings | white text on dark glass, in the light and the dark style | MacTahoe-Dark, User Themes |
+| Dark Menus and Quick Settings | white text on dark glass, in the light and the dark style. Off: the menus follow the style, so in the light style menus, the calendar, banners and dialogs are light and only Quick Settings keep the dark glass | MacTahoe-Dark or MacTahoe-Light, User Themes |
 | Glass Behind Menus | keeps the theme's look and uses dark glass | Blur my Shell |
 | Frosted Menu Bar | dark and blurred; no blur behind app windows | Blur my Shell |
 | App Menus in the Menu Bar | File, Edit, View… of the active app, like macOS | Global Menu |

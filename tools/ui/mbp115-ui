@@ -10,11 +10,14 @@
 #   mbp115-ui ensure <id>...        apply, unless switched off, changed by the user since, or not possible
 #   mbp115-ui ok <id>...            exit 0 if ensure has nothing to do
 #   mbp115-ui choose <id> on|off    only remember the choice (MacBook Pro Setup, before setup runs: the steps skip what is off)
+#   mbp115-ui follow                the shell theme for the light or dark style, where shell-dark is switched off (mbp115-appearance)
 # States: kit (kit values set), update (an older kit value: ensure renews it), original (never applied or
 #   reverted), changed (the user changed it after the kit set it), missing (its extension is not installed or
 #   switched off: apply installs it, GNOME asks, or turns it on; ensure leaves it, except that it installs
 #   Notification Configurator, Dhruva, Global Menu and Touchpad Gesture Customization), na (the theme it needs is missing, or Ubuntu Dock is off for Dhruva).
 # A value is never overwritten when the user changed it after the kit: revert and ensure leave it alone.
+# shell-dark switched off does not go back to the shell theme from before the kit: MacTahoe's light or dark one follows
+#   the style (see "the shell theme" below). The earlier theme comes back with undo.
 # Admin changes (boot-logo login-screen mac-keyboard iso-keys) are done by their setup steps with sudo, the step change
 #   mail (Thunderbird's profile) by its step without sudo: apply and revert run the step in this terminal; ensure and
 #   ok skip them, the steps check the user's choice themselves.
@@ -33,6 +36,7 @@ MCLOCK=moveclock@kuvaus.org TBO=top-bar-organizer-plus@shibasishpaul.github.com
 DHRUVA=dhruva@narkagni UDOCK=ubuntu-dock@ubuntu.com DING=ding@rastersoft.com LAMP=compiz-alike-magic-lamp-effect@hermes83.github.com
 TGC=touchpad-gesture-customization@coooolapps.com
 E=/org/gnome/shell/extensions BMS=$E/blur-my-shell DOCK=$E/dash-to-dock
+SK=$E/user-theme/name
 SHARP=pipeline_mbp115_sharp   # a Blur my Shell pipeline without effects
 NC_GLOBAL='{"display":{"notificationPosition":"right","verticalPosition":"top"},"timeout":{"enabled":true,"notificationTimeout":5000,"ignoreIdle":true},"rateLimiting":{"enabled":false},"colors":{"enabled":false}}'
 IDS=(shell-dark menus-glass menubar-glass global-menu clock-right quick-settings titlebars buttons dhruva dock badges dock-glass desk-disks banners lock-notify
@@ -43,7 +47,7 @@ R=${MBP115_ROOT:-}   # test prefix for the system files the admin changes read
 
 info() {   # info <id>: group|title
     case $1 in
-        shell-dark)     echo "menubar|Menu bar, menus and Quick Settings dark with white text (MacTahoe-Dark)" ;;
+        shell-dark)     echo "menubar|Menu bar, menus and Quick Settings dark with white text (MacTahoe-Dark; off: light menus in the light style)" ;;
         menus-glass)    echo "menubar|Dark glass behind menus and Quick Settings (Blur my Shell)" ;;
         menubar-glass)  echo "menubar|Frosted dark menu bar, no blur behind windows (Blur my Shell)" ;;
         global-menu)    echo "menubar|App menus in the menu bar: File, Edit, View... of the active app (Global Menu)" ;;
@@ -76,6 +80,9 @@ keys() {   # keys <id>: "dconf path|kit value" of a settings change, the value w
     case $1 in
         shell-dark)    echo "$E/user-theme/name|'MacTahoe-Dark'" ;;
         menus-glass)   printf '%s\n' "$BMS/popup/preserve-shell-theme|true" "$BMS/popup/style-popup|2" ;;
+        # not a change of its own (not in IDS): goes with MacTahoe's light shell theme, see sync_light
+        light-menus)   printf "$BMS/popup/%s|false\n" blur-menus blur-calendar blur-notifications blur-dialogs blur-candidates \
+                           blur-switchers blur-osds blur-resize-popups ;;
         global-menu)   echo "$E/global-menu/menu-font-size|0" ;;   # 0: the size of the top bar, its own default is 10 pt
         # the dark style tints anyway; brightness 0.6 (default) looked too dark
         menubar-glass) printf '%s\n' "$BMS/panel/blur|true" "$BMS/panel/static-blur|true" \
@@ -238,6 +245,30 @@ snapshot() {   # before the kit writes over a value that is not its own
     store "$ORIG" "$1" "$v"
 }
 
+# --- the shell theme while shell-dark is switched off: MacTahoe's light or dark one, as the style is. The theme from
+# before the kit only comes back with undo (the theme step's remove): one made for an older GNOME Shell does not fit
+# the running one (WhiteSur of 2024 on GNOME Shell 50: Quick Settings' tiles lie over each other).
+style_theme() {   # the theme for the style now, as dconf prints it; fails without MacTahoe's light shell theme
+    [ -f "$HOME/.themes/MacTahoe-Light/gnome-shell/gnome-shell.css" ] || return 1
+    [ "$(gsettings get org.gnome.desktop.interface color-scheme)" = "'prefer-dark'" ] && echo "'MacTahoe-Dark'" || echo "'MacTahoe-Light'"
+}
+following() {   # switched off and one of the two: the kit's own value (revert or follow), not a theme the user picked
+    off shell-dark || return 1
+    case $(cur "$SK") in "'MacTahoe-Light'"|"'MacTahoe-Dark'") ;; *) false ;; esac
+}
+# MacTahoe-Light draws menus, the calendar, banners, dialogs, switchers and OSDs light with dark text; only Quick
+# Settings keeps white text on glass. Behind the light ones the kit's dark glass (menus-glass) made the text
+# unreadable, so with that theme the glass stays behind Quick Settings alone. Values the user set are left alone.
+sync_light() {
+    local p v a
+    if [ "$(cur "$SK")" = "'MacTahoe-Light'" ] && [ "$(state menus-glass)" = kit ]; then write_keys light-menus; return; fi
+    while IFS='|' read -r p v; do   # only what the kit switched off itself
+        a=$(lookup "$APPLIED" "$p") || continue
+        [ "$(cur "$p")" = "$a" ] || continue   # set by the user since: it stays, and stays on record
+        put "$p" "$(orig "$p")"; store "$APPLIED" "$p"
+    done < <(keys light-menus)
+}
+
 # --- admin changes: read-only state here, the work is done by their steps
 admin() { case $1 in boot-logo|login-screen|mac-keyboard|iso-keys|mail) true ;; *) false ;; esac; }
 kind() { case $1 in mail) echo step ;; *) admin "$1" && echo admin || echo user ;; esac; }   # step: a terminal, no sudo
@@ -278,6 +309,7 @@ state() {
     possible "$1" || { echo na; return; }
     local p v c a kit=1 seen=0 same=1 files f u
     u=$(ext_of "$1"); [ -z "$u" ] || ext_on "$u" || { echo missing; return; }
+    if [ "$1" = shell-dark ] && following; then echo original; return; fi   # in the dark style its theme is the kit's own
     if [ "$1" = clock-right ] && tbo_on; then tbo get right-box-order | grep -q "'dateMenu'" && echo kit || echo original; return; fi
     files=$(css_files "$1")
     if [ -n "$files" ]; then
@@ -357,6 +389,7 @@ strv() {   # strv add|del <key> <sym>
 
 # --- actions
 own() {   # own <path> <kit value>: the user set this key after the kit wrote it (only reset writes over that)
+    [ "$1" = "$SK" ] && following && return 1
     local a c; [ "$cmd" != reset ] && a=$(lookup "$APPLIED" "$1") && c=$(cur "$1") && [ "$c" != "$2" ] && [ "$c" != "$a" ]
 }
 differs() {   # differs <id>: every setting that is not the kit's value: name, value now ("-" = default), kit value
@@ -404,6 +437,7 @@ apply() {
                 "${s%\}}, '$SHARP': {'name': <'Sharp'>, 'effects': <@av []>}}"
         fi
         write_keys "$id"
+        case $id in shell-dark|menus-glass) sync_light ;; esac
         if [ "$id" = dhruva ]; then   # one dock, one minimize effect
             ext_on "$UDOCK" && ext_set disable "$UDOCK"
             ext_on "$LAMP" && ext_set disable "$LAMP" && store "$APPLIED" ext:lamp 1
@@ -425,10 +459,17 @@ revert() {   # revert <id>: the user's values back, except where the user change
     elif [ "$id" = f3f4 ]; then
         strv del toggle-overview XF86LaunchA; strv del toggle-application-view XF86LaunchB
         store "$APPLIED" strv:f3f4
+    elif [ "$id" = shell-dark ] && [ "$cmd" = revert ] && o=$(style_theme); then
+        # switched off: MacTahoe's theme for the style, unless the user picked another theme since. The record stays,
+        # so switching on again keeps the theme from before the kit on file (snapshot)
+        c=$(cur "$SK")
+        case $c in "'MacTahoe-Dark'"|"'MacTahoe-Light'"|"$(lookup "$APPLIED" "$SK")"|"$(orig "$SK")"|-)
+            [ "$c" = "$o" ] || put "$SK" "$o"; store "$APPLIED" "$SK" "$o" ;; esac
+        sync_light
     else
         while IFS='|' read -r p v; do
             c=$(cur "$p")
-            if [ "$c" = "$v" ] || [ "$c" = "$(lookup "$APPLIED" "$p")" ]; then
+            if [ "$c" = "$v" ] || [ "$c" = "$(lookup "$APPLIED" "$p")" ] || { [ "$p" = "$SK" ] && following; }; then
                 o=$(orig "$p")
                 # the same as the kit's (set by hand before): the change can only be undone with the default
                 [ "$o" = "$v" ] && o=-
@@ -436,6 +477,7 @@ revert() {   # revert <id>: the user's values back, except where the user change
                 store "$APPLIED" "$p"   # a value the user set stays on record, so switching on again keeps it too
             fi
         done < <(keys "$id")
+        case $id in shell-dark|menus-glass) sync_light ;; esac
         [ "$id" = banners ] && ext_on "$NOTIF" && ext_set disable "$NOTIF"
         [ "$id" = global-menu ] && ext_on "$GMENU" && ext_set disable "$GMENU"
         [ "$id" = gestures ] && ext_on "$TGC" && ext_set disable "$TGC"   # GNOME's own swipes come back
@@ -482,6 +524,12 @@ fi
 if [ "$cmd" = diff ]; then   # no extension calls either
     info "${1:-}" >/dev/null || { echo "Usage: $0 diff <id>" >&2; exit 2; }
     differs "$1"; exit 0
+fi
+if [ "$cmd" = follow ]; then   # the style changed (mbp115-appearance): nothing to do unless shell-dark is switched off
+    following || exit 0
+    t=$(style_theme) || exit 0
+    [ "$(cur "$SK")" = "$t" ] || { put "$SK" "$t"; store "$APPLIED" "$SK" "$t"; }
+    sync_light; exit 0
 fi
 EXPLICIT=0; [[ $cmd =~ ^(apply|reset)$ ]] && EXPLICIT=1   # the user switched it on: an extension switched off is turned on too
 for u in "$UT" "$BLUR" "$NOTIF" "$GMENU" "$DHRUVA" "$UDOCK" "$LAMP" "$TBO" "$MCLOCK" "$TGC"; do ext_info "$u" >/dev/null; done   # fill the cache here: $(state) runs in subshells
