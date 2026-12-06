@@ -28,33 +28,43 @@ block() { sed -n '\|^/\* mbp115-mail begin|,\|^/\* mbp115-mail end|p' "${1:-$css
 # picture, so no icon theme reaches it; a copy in ~/.local/share/applications (marked X-Mbp115=mail) replaces it.
 APPS=${XDG_DATA_HOME:-$HOME/.local/share}/applications
 ICON=internet-mail
+R=${MBP115_ROOT:-}   # test prefix for the system's desktop files
 icon_src() {
     local f
     [ -f "${XDG_DATA_HOME:-$HOME/.local/share}/icons/MacTahoe/apps/scalable/$ICON.svg" ] || return 1
-    for f in /var/lib/snapd/desktop/applications/thunderbird_thunderbird.desktop \
-             /usr/share/applications/org.mozilla.Thunderbird.desktop /usr/share/applications/thunderbird.desktop; do
+    for f in "$R"/var/lib/snapd/desktop/applications/thunderbird_thunderbird.desktop \
+             "$R"/usr/share/applications/org.mozilla.Thunderbird.desktop "$R"/usr/share/applications/thunderbird.desktop; do
         [ -f "$f" ] && { echo "$f"; return 0; }
     done
     return 1
 }
+mimes() { sed -n 's/^MimeType=//p' "$1" 2>/dev/null | tr ';' '\n' | sed '/^$/d' | sort -u; }   # a desktop file's types
 # StartupWMClass: the window's class is "thunderbird", and Ubuntu's hidden thunderbird.desktop (transitional deb) took
-# it, so the pinned dock entry never showed Thunderbird as running
-icon_body() {
-    sed -e "s|^Icon=.*|Icon=$ICON|" -e '/^StartupWMClass=/d' \
+# it, so the pinned dock entry never showed Thunderbird as running.
+# MimeType: when Thunderbird registers as the handler of a type, GLib adds it to the copy and moves the line to the end
+# of its group (seen: Thunderbird 161, first start after a snap update, x-scheme-handler/net.thunderbird). Those types
+# stay, in the check and in a new copy.
+icon_body() {   # icon_body <system file> [<copy now>]
+    local extra= mime=()
+    [ -n "${2:-}" ] && icon_ours "$2" && extra=$(comm -13 <(mimes "$1") <(mimes "$2") | tr '\n' ';')
+    [ -n "$extra" ] && mime=(-e "/^MimeType=/ s|;*\$|;$extra|")
+    sed -e "s|^Icon=.*|Icon=$ICON|" -e '/^StartupWMClass=/d' "${mime[@]}" \
         -e '/^\[Desktop Entry\]/a X-Mbp115=mail\nStartupWMClass=thunderbird' "$1"
 }
 icon_ours() { grep -qx 'X-Mbp115=mail' "$1" 2>/dev/null; }
 icon_ok() {   # no MacTahoe or no Thunderbird entry: nothing to do; a copy of the user's own is left alone
     local s f; s=$(icon_src) || return 0; f=$APPS/${s##*/}
     [ -e "$f" ] && ! icon_ours "$f" && return 0
-    [ "$(icon_body "$s")" = "$(cat "$f" 2>/dev/null)" ]
+    # the same apart from MimeType, which may list more types than the system file (GNOME's) but none fewer
+    [ -e "$f" ] && [ "$(icon_body "$s" | grep -v '^MimeType=')" = "$(grep -v '^MimeType=' "$f")" ] \
+        && [ -z "$(comm -23 <(mimes "$s") <(mimes "$f"))" ]
 }
 icon_set() {   # icon_set add|del
     local s f; s=$(icon_src) || s=/var/lib/snapd/desktop/applications/thunderbird_thunderbird.desktop
     f=$APPS/${s##*/}
     if [ "$1" = add ]; then
         icon_ok && return 0
-        mkdir -p "$APPS" && icon_body "$s" > "$f.new" && mv "$f.new" "$f"
+        mkdir -p "$APPS" && icon_body "$s" "$f" > "$f.new" && mv "$f.new" "$f"
     else
         for f in "$APPS"/thunderbird_thunderbird.desktop "$APPS"/org.mozilla.Thunderbird.desktop "$APPS"/thunderbird.desktop; do
             icon_ours "$f" && rm -f "$f"

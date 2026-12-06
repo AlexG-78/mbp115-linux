@@ -65,6 +65,27 @@ check "kit update: status not applied" '! bash "$inst" status'
 echo y | run >/dev/null
 check "kit update: new value written, the user's changes stay" '[ "$(pref mail.threadpane.cardsview.rowcount)" = 3 ] && [ "$(pref toolbar.unifiedtoolbar.buttonstyle)" = 0 ] && [ "$(xul folderTree mode)" = all,favorite ]'
 
+# Dock icon: a copy of the system's desktop file with MacTahoe's Mail icon (MBP115_ROOT: where the system's files are)
+export MBP115_ROOT=$tmp/root
+apps=$MBP115_ROOT/var/lib/snapd/desktop/applications copy=$HOME/.local/share/applications/thunderbird_thunderbird.desktop
+mkdir -p "$apps" "$HOME/.local/share/icons/MacTahoe/apps/scalable"; touch "$HOME/.local/share/icons/MacTahoe/apps/scalable/internet-mail.svg"
+printf '[Desktop Entry]\nName=Thunderbird\nMimeType=x-scheme-handler/mailto;message/rfc822;\nExec=thunderbird %%u\nIcon=/snap/thunderbird/1/default256.png\nStartupWMClass=thunderbird-esr\n\n[Desktop Action compose]\nName=Write\nExec=thunderbird -compose\n' > "$apps/thunderbird_thunderbird.desktop"
+check "dock icon: no copy yet, status not applied" '! bash "$inst" status'
+echo y | run >/dev/null
+check "dock icon: copy with the Mail icon, status applied" 'grep -qx Icon=internet-mail "$copy" && grep -qx X-Mbp115=mail "$copy" && grep -qx StartupWMClass=thunderbird "$copy" && bash "$inst" status'
+# Thunderbird registers a scheme: GLib adds the type and moves MimeType to the end of its group
+sed -i '/^MimeType=/d; /^Icon=/a MimeType=x-scheme-handler/net.thunderbird;x-scheme-handler/mailto;message/rfc822;' "$copy"
+check "a type added to the copy (GLib): still applied" 'bash "$inst" status'
+# a snap update lists one more type: the copy is renewed and keeps the added type
+sed -i 's|^MimeType=.*|MimeType=x-scheme-handler/mailto;message/rfc822;text/calendar;|' "$apps/thunderbird_thunderbird.desktop"
+check "snap update with a new type: status not applied" '! bash "$inst" status'
+echo y | run >/dev/null
+check "snap update: copy renewed, the added type kept" 'bash "$inst" status && grep -qx "MimeType=x-scheme-handler/mailto;message/rfc822;text/calendar;x-scheme-handler/net.thunderbird;" "$copy"'
+sed -i 's|^Exec=thunderbird %u|Exec=thunderbird --new %u|' "$apps/thunderbird_thunderbird.desktop"
+check "snap update with another Exec: status not applied" '! bash "$inst" status'
+echo y | run >/dev/null
+check "snap update: new Exec in the copy" 'bash "$inst" status && grep -qx "Exec=thunderbird --new %u" "$copy"'
+
 run remove >/dev/null
 check "remove: no userContent.css left" '[ ! -e "$P/chrome/userContent.css" ]'
 check "remove: block gone, own CSS kept" '! grep -q mbp115-mail "$P/chrome/userChrome.css" && grep -q "my own rule" "$P/chrome/userChrome.css"'
@@ -73,6 +94,7 @@ check "remove: the user's later changes stay" '[ "$(pref toolbar.unifiedtoolbar.
 check "remove: layout back" '[ "$(xul spacesToolbar hidden)" = - ] && [ "$(xul messengerWindow width)" = 900 ]'
 check "remove: sender names formatted again" '[ "$(pref mail.displayname.version)" -ge 2 ]'
 check "remove: add-on gone" '[ ! -e "$P/extensions/mbp115-quick-actions@alexg-78.xpi" ]'
+check "remove: dock icon copy gone" '[ ! -e "$copy" ]'
 check "remove: GTK theme copy gone" '[ ! -e "$HOME/snap/thunderbird/common/.themes" ]'
 check "remove: backup gone" '[ ! -e "$XDG_CONFIG_HOME/mbp115/mail.backup.json" ]'
 check "remove: the snap's Downloads is the real one, writable" 'grep -qx "XDG_DOWNLOAD_DIR=\"$HOME/Downloads\"" "$snapdirs" && [ -w "$snapdirs" ]'
