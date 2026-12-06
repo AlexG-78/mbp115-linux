@@ -739,8 +739,8 @@ msgstr "Glas hinter Menüs"
 
 #: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:32
 #: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:33
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:42
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:47
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:43
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:48
 #: tools/setup/wizard.js:324
 msgid "Blur my Shell"
 msgstr "Blur my Shell"
@@ -798,137 +798,145 @@ msgid "At the end of the menu bar"
 msgstr "Am Ende der Menüleiste"
 
 #: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:40
+msgid "Status Icons Closer Together"
+msgstr "Statussymbole enger beieinander"
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:40
+msgid "16 px apart at the right of the menu bar"
+msgstr "16 px Abstand, rechts in der Menüleiste"
+
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:41
 #: tools/setup/wizard.js:488
 msgid "Dhruva Dock"
 msgstr "Dhruva-Dock"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:40
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:41
 msgid "Replaces Ubuntu Dock"
 msgstr "Ersetzt Ubuntu Dock"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:41
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:42
 msgid "Red Badges"
 msgstr "Rote Kennzeichen"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:41
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:42
 msgid "Unread counts on dock icons"
 msgstr "Zähler auf Dock-Symbolen"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:42
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:43
 msgid "Glass Dock"
 msgstr "Glas-Dock"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:43
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:44
 msgid "Disks on the Desktop"
 msgstr "Medien auf dem Schreibtisch"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:43
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:44
 msgid "Memory cards and USB disks"
 msgstr "Speicherkarten und USB-Platten"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:44
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:45
 msgid "Banners Top Right"
 msgstr "Banner oben rechts"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:44
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:45
 msgid "Hide after 5 s (Notification Configurator)"
 msgstr "Verschwinden nach 5 s (Notification Configurator)"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:45
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:46
 msgid "No Banners on the Lock Screen"
 msgstr "Keine Banner auf dem Sperrbildschirm"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:45
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:46
 msgid "Screen stays off"
 msgstr "Bildschirm bleibt aus"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:46
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:47
 msgid "Password Field First"
 msgstr "Passwortfeld zuerst"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:46
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:47
 msgid "Also after waking up"
 msgstr "Auch nach dem Aufwachen"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:47
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:48
 msgid "Sharp Desktop Picture"
 msgstr "Scharfes Hintergrundbild"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:48
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:49
 msgid "Mission Control and Launchpad Keys"
 msgstr "Tasten für Mission Control und Launchpad"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:48
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:49
 msgid "F3: overview, F4: all apps"
 msgstr "F3: Übersicht, F4: alle Apps"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:49
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:50
 msgid "Four-Finger Gestures"
 msgstr "Vier-Finger-Gesten"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:49
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:50
 msgid "Spread: desktop, pinch: apps, tap: notifications"
 msgstr "Spreizen: Schreibtisch, Zusammenziehen: Apps, Tippen: Mitteilungen"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:50
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:51
 msgid "Blue Accent Color"
 msgstr "Blaue Akzentfarbe"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:50
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:51
 msgid "Replaces Ubuntu’s orange only"
 msgstr "Ersetzt nur Ubuntus Orange"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:51
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:52
 msgid "elementary Sounds"
 msgstr "elementary-Töne"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:51
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:52
 msgid "Replaces the default sounds only"
 msgstr "Ersetzt nur die Standard-Töne"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:52
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:53
 #: tools/setup/wizard.js:349
 msgid "Boot Logo"
 msgstr "Startlogo"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:52
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:53
 #: tools/setup/wizard.js:349
 msgid "Logo and progress bar"
 msgstr "Logo und Fortschrittsbalken"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:53
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:54
 #: tools/setup/wizard.js:351
 msgid "Login Screen"
 msgstr "Anmeldebildschirm"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:53
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:54
 #: tools/setup/wizard.js:351
 msgid "Same layout as the lock screen"
 msgstr "Wie der Sperrbildschirm"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:54
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:55
 #: tools/setup/kit.js:42
 msgid "Mac Keyboard"
 msgstr "Mac-Tastatur"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:54
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:55
 msgid "⌘ shortcuts via keyd"
 msgstr "⌘-Kürzel über keyd"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:55
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:56
 msgid "ISO Keys"
 msgstr "ISO-Tasten"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:55
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:56
 msgid "Swaps ^/° and </>"
 msgstr "Tauscht ^/° und </>"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:56
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:57
 #: tools/setup/kit.js:46
 msgid "Thunderbird Like Mail"
 msgstr "Thunderbird wie Mail"
 
-#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:56
+#: tools/panel/extension/mbp115-panel@alexg-78/lib/changes.js:57
 msgid "Sidebar, message list, toolbar"
 msgstr "Seitenleiste, Nachrichtenliste, Symbolleiste"
 
