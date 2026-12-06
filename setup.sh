@@ -38,9 +38,11 @@
 #
 # Which steps: first setup.sh checks which Mac this is (tools/model.sh) and takes that Mac's path:
 #   MacBookPro11,5             every step above (Ubuntu 26.10)
-#   MacBookAir6,1 / 6,2        camera video touchpad desktop keys theme login spotlight mail (Ubuntu 26.04 or 26.10):
+#   MacBookAir6,1 / 6,2        camera video charge touchpad desktop keys theme login spotlight mail (Ubuntu 26.04 or 26.10):
 #                              camera    FaceTime HD camera (facetimehd via DKMS, firmware)
 #                              video     H.264 video decoding on the Intel GPU in Brave and Chrome (patched i965 driver)
+#                              charge    battery charge limit, GNOME's "Preserve Battery Health" (sbs and applesmc with the
+#                                        kit patch via DKMS; Linux 7.0, so Ubuntu 26.04)
 #                              desktop   mbp115 Desktop: Apple menu, windows reopen at login, disk warning, top-bar size
 #                              none of the 11,5's other system fixes (they are written for its hardware)
 #   any other computer         the look only: setup.sh hands over to desktop.sh
@@ -60,7 +62,7 @@ OS_RELEASE=${MBP115_OS_RELEASE:-/etc/os-release}   # tests: another release
 # mbpfan prochot igpu kernel dgpu-off lookfeel check
 PROFILE=$(model_profile)
 read -ra STEPS <<<"$(model_steps "$PROFILE")"
-ALL_STEPS="base camera video touchpad panel desktop keys theme login spotlight mail mbpfan prochot igpu kernel dgpu-off lookfeel check"
+ALL_STEPS="base camera video charge touchpad panel desktop keys theme login spotlight mail mbpfan prochot igpu kernel dgpu-off lookfeel check"
 
 ARGV=("$@")
 YES=no DRY=no STATUS=no ONLY="" AGAIN="" SKIP="" RESUMED=no LIST=no GUI=no STOP=no REMOVE="" ANSWERS_FILE=""
@@ -323,7 +325,7 @@ panel_state() {
 panel_run() { bash "$KIT/tools/panel/install.sh"; }
 
 # MacBook Air path: mbp115 Desktop in place of the panel (its menu is for the 11,5); the camera and video decoding
-# without the rest of base
+# without the rest of base; the charge limit as modules for Ubuntu's kernel (the 11,5 has it in its patched kernel)
 DESK=mbp115-desktop@alexg-78
 desktop_state() {   # like desktop.sh's
     [ -d "$HOME/.local/share/gnome-shell/extensions/mbp115-panel@alexg-78" ] && { echo "n/a (MacBook Pro Control has it)"; return; }
@@ -351,6 +353,23 @@ video_state() {
     [ -e "${MBP115_ROOT:-}$VA_DIR/i965_drv_video.so" ] && echo "update (video driver)" || echo todo
 }
 video_run() { sudo bash "$KIT/upgrade/i965.sh" && systemctl --user daemon-reload; }   # the reload: as in base_run
+CHARGE_LIMIT=/sys/class/power_supply/BAT0/charge_control_end_threshold   # tests: below MBP115_ROOT, like the mark
+charge_state() {
+    [ -e "${MBP115_ROOT:-}$STATE/no-charge-limit" ] && { echo "n/a (this Mac's SMC has no charge limit)"; return; }
+    if bash "$KIT/upgrade/charge-limit.sh" status; then
+        # sbs or applesmc was in use when the step ran: the kernel's own are still loaded until the next start
+        [ -e "${MBP115_ROOT:-}$CHARGE_LIMIT" ] && echo "done" || echo pending-reboot
+        return
+    fi
+    bash "$KIT/upgrade/charge-limit.sh" supported || { echo "n/a (for Linux 7.0 only)"; return; }
+    compgen -G "${MBP115_ROOT:-}/usr/src/mbp115-charge-limit-*" >/dev/null && echo "update (charge limit modules)" || echo todo
+}
+charge_run() {
+    local rc=0
+    sudo bash "$KIT/upgrade/charge-limit.sh" || rc=$?
+    [ "$rc" -ne 3 ] || { mark no-charge-limit; return 0; }   # the SMC has no such key: nothing to set up, now or later
+    return "$rc"
+}
 
 stale() { [ -e "$1" ] && echo "update ($2)" || echo "todo (optional, asks first)"; }   # stale <its backup> <why>: installed once, differs now
 # keyd changes the 11,5's internal keyboard (tools/keys/keyd.conf); on other Macs the Apple keyboards found, as in desktop.sh
@@ -449,6 +468,7 @@ describe() {
         prochot) echo "stop the SMC from pinning the CPU to 800 MHz" ;;
         camera) echo "FaceTime HD camera: facetimehd driver (DKMS) and its firmware" ;;
         video) echo "H.264 video decoding on the Intel GPU in Brave and Chrome: patched i965 driver" ;;
+        charge) echo "battery charge limit (GNOME Settings > Power, stop at 80 %): sbs and applesmc with the kit patch (DKMS)" ;;
         touchpad) echo "macOS-like pointer curve, scroll factor, 3-finger drag" ;;
         panel) echo "top-bar menu: sensors, fans, Radeon, brightness; settings window; F3/F4 as Mission Control/Launchpad, no banners on the lock screen" ;;
         desktop) echo "Apple menu, windows reopen at login, warning for disks pulled out, top-bar size; F3/F4, no banners on the lock screen" ;;
@@ -524,7 +544,7 @@ meta() {   # meta <step> -> part sudo after minutes needs (part 1 = needs you, 2
     case $1 in
         base) echo "1 yes reboot 5 -" ;;           touchpad|panel|keys) echo "1 yes logout 1 -" ;;
         camera) echo "1 yes - 3 -" ;;              desktop) echo "1 no logout 1 -" ;;
-        video) echo "1 yes logout 3 -" ;;
+        video) echo "1 yes logout 3 -" ;;         charge) echo "1 yes - 2 -" ;;
         theme) echo "1 yes - 5 -" ;;               login) echo "1 yes reboot 2 -" ;;
         spotlight) echo "1 yes logout 1 -" ;;           mail) echo "1 no - 1 -" ;;
         mbpfan) echo "2 yes - 2 -" ;;              prochot) echo "2 yes - 1 -" ;;
@@ -565,6 +585,7 @@ remove_step() {   # 0 removed, 3 not possible from here, 2 unknown
         panel|desktop|keys|theme|login|mail) bash "$KIT/tools/$1/install.sh" remove ;;
         camera) sudo bash "$KIT/upgrade/facetimehd.sh" remove ;;
         video) sudo bash "$KIT/upgrade/i965.sh" remove ;;
+        charge) sudo bash "$KIT/upgrade/charge-limit.sh" remove ;;
         dgpu-off) sudo /usr/local/sbin/mbp115-gpu auto-off off ;;
         igpu) echo "To start on the Radeon again: MacBook Pro Control > Settings > Graphics > Startup GPU (or: sudo mbp115-gpu dgpu, then restart)."
               return 3 ;;

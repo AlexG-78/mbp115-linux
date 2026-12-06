@@ -19,7 +19,8 @@ for _s in "${STEPS[@]}"; do
     eval "${_s//-/_}_run() { echo $_s >> \"\$TT/ran\"; [ ! -e \"\$TT/after-$_s\" ] || cp \"\$TT/after-$_s\" \"\$TT/state-$_s\"; [ ! -e \"\$TT/stop-in-$_s\" ] || touch \"\$STOPF\"; [ ! -e \"\$TT/decline-$_s\" ] || return 3; [ ! -e \"\$TT/fail-$_s\" ]; }"
 done
 check_run() { echo check >> "$TT/ran"; }
-sudo() { case $1 in -v|-n) return 0 ;; *) echo "sudo $*" >> "$TT/sudo"; return 0 ;; esac; }
+# TEST_SUDO_RC: what an installer run through sudo returns
+sudo() { case $1 in -v|-n) return 0 ;; *) echo "sudo $*" >> "$TT/sudo"; [ "$1" != bash ] || return "${TEST_SUDO_RC:-0}"; return 0 ;; esac; }
 [ -z "${TEST_REMOVE_OK:-}" ] || remove_step() { echo "removed $1"; return 0; }
 EOF
 export TT=$T MBP115_SETUP_TEST=$T/stubs.sh MBP115_INHIBITED=1 HOME=$T/home XDG_CONFIG_HOME=$T/home/.config \
@@ -140,21 +141,22 @@ t "remove: first step taken out" "$(sed -n 's/^steps=//p' "$CONF")" "base"
 reset; rm -f "$CONF"
 "$S" --remove camera >/dev/null 2>&1; t "11,5: the camera step is not on its path" $? 2
 "$S" --remove video >/dev/null 2>&1; t "11,5: the video step is not on its path (base has it)" $? 2
+"$S" --remove charge >/dev/null 2>&1; t "11,5: the charge step is not on its path (its kernel has the limit)" $? 2
 MBP115_OS_RELEASE=$T/os-26.04 "$S" --dry-run </dev/null >/dev/null 2>&1; t "11,5: Ubuntu 26.04 stops" $? 1
 export MBP115_MODEL=MacBookAir6,2 MBP115_OS_RELEASE=$T/os-26.04
 out=$("$S" --list)
 t "air: path" "$(sed -n 's/^#path\t//p' <<<"$out")" mba6
 t "air: title" "$(sed -n 's/^#title\t//p' <<<"$out")" "MacBook Air (13-inch, Mid 2013 / Early 2014)"
 t "air: Ubuntu 26.04 is fine" "$(sed -n 's/^#ubuntu_need\t//p;s/^#ubuntu_ok\t//p' <<<"$out" | tr '\n' '|')" "26.04, 26.10|yes|"
-t "air: step order" "$(grep -v '^#' <<<"$out" | tail -n +2 | cut -f1 | tr '\n' ' ')" "camera video touchpad desktop keys theme login spotlight mail "
+t "air: step order" "$(grep -v '^#' <<<"$out" | tail -n +2 | cut -f1 | tr '\n' ' ')" "camera video charge touchpad desktop keys theme login spotlight mail "
 "$S" --only base </dev/null >/dev/null 2>&1; t "air: --only with a step of the 11,5 stops" $? 2
 "$S" --remove kernel >/dev/null 2>&1; t "air: --remove with a step of the 11,5 stops" $? 2
 answers 'version=1' 'steps=base,mail'; "$S" --answers "$CONF" --dry-run >/dev/null 2>&1; t "air: answers with a step of the 11,5 stop" $? 2
-answers 'version=1' 'steps=camera,video,touchpad,desktop,mail'
+answers 'version=1' 'steps=camera,video,charge,touchpad,desktop,mail'
 "$S" --answers "$CONF" </dev/null >/dev/null 2>&1; t "air: run exit 0" $? 0
-t "air: the chosen steps, no system check" "$(ran)" "camera video touchpad desktop mail"
+t "air: the chosen steps, no system check" "$(ran)" "camera video charge touchpad desktop mail"
 reset; out=$("$S" --yes </dev/null 2>&1)
-t "air: --yes runs the path, nothing of the 11,5" "$(ran)" "camera video touchpad desktop keys theme login spotlight mail"
+t "air: --yes runs the path, nothing of the 11,5" "$(ran)" "camera video charge touchpad desktop keys theme login spotlight mail"
 t "air: preflight names the path" "$(grep -c 'Path: MacBook Air (13-inch' <<<"$out")" 1
 reset; MBP115_OS_RELEASE=$T/os-24.04 "$S" --answers "$CONF" </dev/null >/dev/null 2>&1; t "air: Ubuntu 24.04 stops" "$?$(ran)" 1
 TEST_REMOVE_OK=1 "$S" --remove camera >/dev/null 2>&1; t "air: remove the camera" $? 0
@@ -169,6 +171,34 @@ sed -n 's/^V=\([^ ]*\).*/\1/p' "$KIT/upgrade/i965.sh" > "$va/i965.version"; : > 
 t "air: video, installed in a session from before" "$(vid)" "pending-logout|-"
 t "air: video, the session has the driver's path" "$(LIBVA_DRIVERS_PATH=/usr/local/lib/mbp115/dri:/usr/lib/x86_64-linux-gnu/dri vid)" "done|-"
 t "air: video, another driver path in the session" "$(LIBVA_DRIVERS_PATH=/usr/lib/x86_64-linux-gnu/dri vid)" "pending-logout|-"
+t "air: charge is part 1 and needs neither log-out nor restart" "$("$S" --list | awk -F'\t' '$1=="charge"{print $2"|"$5"|"$6"|"$7}')" "1|yes|-|2"
+# the charge step's own state (upgrade/charge-limit.sh below MBP115_ROOT, as on a Linux 7.0 kernel): source and modules
+# where DKMS keeps them, UPower's rule, then the battery that has the limit
+C=$KIT/upgrade/charge-limit.sh; export MBP115_KREL=7.0.0-44-generic
+chg() { TEST_REAL=charge MBP115_ROOT=$T/root "$S" --list | awk -F'\t' '$1=="charge"{print $3"|"$4}'; }
+t "air: charge, nothing installed" "$(chg)" "todo|-"
+t "air: charge, a kernel series without the patch" "$(MBP115_KREL=7.3.0-10-generic chg)" "n/a|for Linux 7.0 only"
+mkdir -p "$T/root/usr/src/mbp115-charge-limit-0-old"
+t "air: charge, an older build" "$(chg)" "update|charge limit modules"
+cv=$(bash "$C" version); cm=$T/root/var/lib/dkms/mbp115-charge-limit/$cv/$MBP115_KREL/$(uname -m)/module
+mkdir -p "$T/root/usr/src/mbp115-charge-limit-$cv" "$cm" "$T/root/etc/udev/rules.d"; : > "$T/root/usr/src/mbp115-charge-limit-$cv/dkms.conf"
+: > "$cm/sbs.ko.zst"
+t "air: charge, one module of two" "$(chg)" "update|charge limit modules"
+: > "$cm/applesmc.ko.zst"
+t "air: charge, built but without the rule for UPower" "$(chg)" "update|charge limit modules"
+cp "$KIT/upgrade/61-mbp115-charge-limit.rules" "$T/root/etc/udev/rules.d/"
+t "air: charge, installed while the kernel's own modules are loaded" "$(chg)" "pending-reboot|-"
+mkdir -p "$T/root/sys/class/power_supply/BAT0"; : > "$T/root/sys/class/power_supply/BAT0/charge_control_end_threshold"
+t "air: charge, the battery has the limit" "$(chg)" "done|-"
+t "air: charge, built for another kernel than the running one" "$(MBP115_KREL=7.0.0-45-generic chg)" "update|charge limit modules"
+# exit 3 of the installer: this Mac's SMC has no such key. The step is not a failure, and it is marked
+reset; rm -rf "$T/root"; TEST_REAL=charge TEST_SUDO_RC=3 MBP115_ROOT=$T/root "$S" --only charge --yes </dev/null >/dev/null 2>&1
+t "air: charge, an SMC without the key: no failure, marked" "$?|$(grep -c "^sudo touch /var/lib/mbp115/setup/no-charge-limit$" "$T/sudo")" "0|1"
+mkdir -p "$T/root/var/lib/mbp115/setup"; : > "$T/root/var/lib/mbp115/setup/no-charge-limit"
+t "air: charge, marked: not offered again" "$(chg)" "n/a|this Mac's SMC has no charge limit"
+reset; rm -rf "$T/root"; TEST_REAL=charge TEST_SUDO_RC=1 MBP115_ROOT=$T/root "$S" --only charge --yes </dev/null >/dev/null 2>&1
+t "air: charge, the installer fails: the run fails, nothing marked" "$?|$(grep -c "no-charge-limit" "$T/sudo")" "1|0"
+unset MBP115_KREL
 
 # another computer: no path, setup.sh hands over to desktop.sh (only the look)
 export MBP115_MODEL=MacBookPro12,1 MBP115_OS_RELEASE=$T/os-26.10

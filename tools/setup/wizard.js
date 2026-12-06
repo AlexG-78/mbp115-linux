@@ -221,7 +221,7 @@ export class Wizard {
             ok(row(info.model || _('This Computer'), _('No setup path for this computer'), 'computer-symbolic'), false);
         else
             ok(row(path === 'mbp115' ? _('MacBook Pro (Retina, 15-inch, Mid 2015)') : _(info.title),
-                path === 'mba6' ? `${facts}\n${_('Path: appearance, camera, video decoding and trackpad')}` : facts, 'computer-symbolic'), true);
+                path === 'mba6' ? `${facts}\n${_('Path: appearance, camera, video decoding, charge limit and trackpad')}` : facts, 'computer-symbolic'), true);
         const linux = readText('/proc/sys/kernel/osrelease').trim().split('.').slice(0, 2).join('.');
         const ubuntuOk = info.ubuntu_ok ? info.ubuntu_ok === 'yes' : info.ubuntu === '26.10';
         ok(row(fmt(_('Ubuntu %s'), info.ubuntu || '?'), [info.gnome === 'yes' ? 'GNOME' : _('GNOME is missing'),
@@ -264,6 +264,7 @@ export class Wizard {
         this.stepRow(g, 'prochot');
         this.stepRow(g, 'camera');
         this.stepRow(g, 'video');
+        this.stepRow(g, 'charge');
         if (this.data.get('igpu') || this.data.get('dgpu-off')) {
             const gfx = group(page, _('Graphics'));
             this.stepRow(gfx, 'igpu');

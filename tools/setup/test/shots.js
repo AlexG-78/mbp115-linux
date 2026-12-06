@@ -188,6 +188,7 @@ async function main() {
         'MacBook Air: the camera and video decoding, none of the 11,5 system steps');
     check(!air.checks.camera.sensitive, 'MacBook Air: camera set up already, not chosen');
     check(air.checks.video.sensitive, 'MacBook Air: video decoding still to do, can be chosen');
+    check(air.checks.charge?.sensitive && rowTitled('Charge Limit'), 'MacBook Air: the charge limit still to do, can be chosen');
     check(!rowTitled('Graphics'), 'MacBook Air: no Graphics group');
     app.push(air.page('controls'));
     await sleep(800);
@@ -277,8 +278,8 @@ async function main() {
     await until(() => title() === 'MacBook Pro Setup' && app.data?.get('camera'), 'manage page of the MacBook Air');
     await sleep(300);
     await shot('14-manage-air');
-    check(rowTitled('FaceTime Camera') && rowTitled('Video Decoding') && !rowTitled('System Check'),
-        'MacBook Air manage page: camera and video decoding, no system check');
+    check(rowTitled('FaceTime Camera') && rowTitled('Video Decoding') && rowTitled('Charge Limit') && !rowTitled('System Check'),
+        'MacBook Air manage page: camera, video decoding and charge limit, no system check');
     GLib.setenv('FAKE', 'installed', true);
 
     Adw.StyleManager.get_default().color_scheme = Adw.ColorScheme.FORCE_DARK;

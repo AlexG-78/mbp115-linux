@@ -1,0 +1,5 @@
+# MacBook Pro kit (upgrade/charge-limit.sh): lets UPower offer the SMC's charge limit, which GNOME Settings > Power
+# shows as "Preserve Battery Health". UPower offers a limit only to a battery with the property CHARGE_LIMIT, and its
+# own rule (60-upower-battery.rules) sets that only where a start threshold exists. The SMC has an end threshold
+# only. "_,80": no start threshold, stop charging at 80 %.
+ACTION!="remove", SUBSYSTEM=="power_supply", KERNEL=="BAT*", TEST=="charge_control_end_threshold", TEST!="charge_control_start_threshold", ENV{CHARGE_LIMIT}="_,80"
