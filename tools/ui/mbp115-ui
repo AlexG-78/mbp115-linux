@@ -440,7 +440,7 @@ apply() {
         case $id in shell-dark|menus-glass) sync_light ;; esac
         if [ "$id" = dhruva ]; then   # one dock, one minimize effect
             ext_on "$UDOCK" && ext_set disable "$UDOCK"
-            ext_on "$LAMP" && ext_set disable "$LAMP" && store "$APPLIED" ext:lamp 1
+            ext_on "$LAMP" && lamp_off
         fi
     fi
     choose "$id" on
@@ -514,6 +514,10 @@ todo() {   # todo <id>: ensure would apply it
         *) false ;;
     esac
 }
+# Dhruva and Magic Lamp both replace the shell's _shouldAnimateActor, and each puts back what it found: from the second
+# unlock after a login on, Magic Lamp calls itself ("too much recursion"), closed windows stay on the screen and new ones never show
+lamp_clash() { ! off dhruva && ext_on "$DHRUVA" && ext_on "$LAMP"; }
+lamp_off() { ext_set disable "$LAMP" && store "$APPLIED" ext:lamp 1; }
 title() { local i; i=$(info "$1") && echo "${i#*|}"; }
 
 cmd=${1:-list}; shift
@@ -557,8 +561,13 @@ case $cmd in
                 apply|reset) apply "$id" || rc=1 ;;
                 revert) revert "$id" && choose "$id" off ;;
                 undo) revert "$id" && choose "$id" on; forget_ext "$id" ;;
-                ok) todo "$id" && rc=1 ;;
+                ok) { todo "$id" || { [ "$id" = dhruva ] && lamp_clash; }; } && rc=1 ;;
                 ensure)
+                    # switched on again since, also beside a Dock with your own settings, which ensure leaves alone
+                    if [ "$id" = dhruva ] && lamp_clash; then
+                        if lamp_off; then echo "   Magic Lamp off: it blocks all windows beside Dhruva, which has its own. Log out once before you lock the screen"
+                        else rc=1; fi
+                    fi
                     st=$(state "$id")
                     [ "$st" = changed ] && ! off "$id" && echo "   kept your setting: $(title "$id")"
                     todo "$id" || continue

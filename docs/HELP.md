@@ -128,7 +128,7 @@ Each change has a switch in **MacBook Pro Setup › Single Changes** and in the 
 | Window Buttons on the Left | close, minimize, maximize | GNOME setting |
 | Dhruva Dock | replaces Ubuntu Dock: like the macOS Dock, magnifies under the pointer, icons close together, own lamp animation; spacing, size and magnification in Dhruva's settings; hidden until the pointer reaches the bottom edge | Dhruva |
 | Dock at the Bottom, Red Badges, Glass Dock | centred, hides when a window needs the room; unread counts in red; blurs the windows behind it. Only with Ubuntu Dock | Ubuntu Dock, Blur my Shell |
-| Magic Lamp | windows shrink into the dock like the genie effect. Only with Ubuntu Dock | Magic Lamp |
+| Magic Lamp | windows shrink into the dock like the genie effect. Only with Ubuntu Dock: beside Dhruva it blocks all windows after the second unlock (closed ones stay, new ones do not show), so leave it off there | Magic Lamp |
 | Disks on the Desktop | memory cards and USB disks show up on the desktop, like in the Finder; right-click to eject | Desktop Icons |
 | Banners Top Right | gone after 5 seconds, also when you were away | Notification Configurator |
 | Four-Finger Gestures | spread thumb and three fingers: desktop, pinch them together: windows back, otherwise all apps (Spotlight's app view, without Spotlight GNOME's app grid); tap with four fingers: notifications; four fingers up: overview, again: all apps; sideways: workspaces. Three fingers drag. Its own defaults close a window or tab on a pinch: the kit sets them to the above | Touchpad Gesture Customization, MacBook Pro Control |
