@@ -4,6 +4,19 @@
  * xulstore.json next to this file. Only colours, sizes and spacing live here: no images.
  * userChrome.css is a user sheet: Thunderbird's own rules win over it unless a declaration is !important. */
 
+/* --- one size for the toolbar icons of the main window, a message's own window and the compose window. It follows
+ * Thunderbird's Font Size and Density (app menu), and with them the system font: 28px with Inter 11, 24px with
+ * Inter 10; Density Compact a step smaller, Relaxed a step bigger. Whole even pixels keep the thin strokes sharp. */
+:root {
+  --mail-tool-icon: round(down, 1.91rem, 2px);
+  &[uidensity="compact"] {
+    --mail-tool-icon: round(down, 1.6rem, 2px);
+  }
+  &[uidensity="touch"] {
+    --mail-tool-icon: round(down, 2.2rem, 2px);
+  }
+}
+
 /* --- main window: toolbar in the list's colour, a small search field at the end. With the kit's add-on (Mail
  * Quick Actions) it knows where the sidebar ends and the message starts: the sidebar's grey reaches the top under the
  * window buttons and the action buttons sit over the message, as in Mail. */
@@ -54,8 +67,8 @@
   #unifiedToolbarContent .move-to .button-icon { content: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23f2f2f7' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><path d='M3.5 6.5A1.5 1.5 0 0 1 5 5h3l1.5 1.5H15a1.5 1.5 0 0 1 1.5 1.5v6A1.5 1.5 0 0 1 15 15.5H5a1.5 1.5 0 0 1-1.5-1.5z'/><path d='M8 11h4.5'/><path d='M11 9.25l1.75 1.75L11 12.75'/></svg>") !important; }
 }
 #unifiedToolbarContent .button-icon {
-  inline-size: 28px !important;
-  block-size: 28px !important;
+  inline-size: var(--mail-tool-icon) !important;
+  block-size: var(--mail-tool-icon) !important;
 }
 /* the flag turns red while the message on screen is flagged (the add-on marks the window), as Mail's does */
 :root[mbp115QuickActions-flagged] #unifiedToolbarContent .mark-as .button-icon {
@@ -68,7 +81,7 @@ unified-toolbar {
 
 /* Mail 26 groups its buttons in capsules: New | Reply, Reply All, Forward | Archive, Delete, Junk | Move | Flag */
 #unifiedToolbarContent {
-  min-block-size: 54px !important;
+  min-block-size: calc(var(--mail-tool-icon) + 26px) !important;   /* 54px with the 28px icons */
   --mail-capsule: light-dark(#ffffff, #3a3a3c);
   --mail-capsule-line: light-dark(rgba(0, 0, 0, .1), rgba(255, 255, 255, .12));
 }
@@ -753,8 +766,8 @@ unified-toolbar {
     margin-inline: 3px !important;
   }
   & .toolbarbutton-icon {
-    inline-size: 28px !important;   /* as big as the main window's */
-    block-size: 28px !important;
+    inline-size: var(--mail-tool-icon) !important;   /* as big as the main window's */
+    block-size: var(--mail-tool-icon) !important;
   }
 }
 /* the add-on's buttons in Mail's groups: Reply, Reply All, Forward | Archive, Delete, Junk */
@@ -799,8 +812,8 @@ unified-toolbar {
     display: none !important;
   }
   & .toolbarbutton-icon {
-    inline-size: 28px !important;   /* as big as the main window's */
-    block-size: 28px !important;
+    inline-size: var(--mail-tool-icon) !important;   /* as big as the main window's */
+    block-size: var(--mail-tool-icon) !important;
   }
   & .toolbarbutton-1:not(#button-send) {
     background: var(--mail-capsule) !important;
@@ -844,8 +857,8 @@ unified-toolbar {
   & .toolbarbutton-text {
     display: flex !important;
     align-items: center;
-    min-block-size: 28px;
-    font-size: 15px;
+    min-block-size: var(--mail-tool-icon);
+    font-size: calc(var(--mail-tool-icon) * .54);   /* 15px next to 28px icons */
     padding-inline: 4px;
   }
   :root:has(#menu_showFormatToolbar[hidden]) & {
