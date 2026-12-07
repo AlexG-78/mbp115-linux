@@ -195,6 +195,12 @@ t "Ubuntu Dock's changes not available" "$(st dock-glass | cut -d/ -f1)" na
 t "Magic Lamp off: Dhruva's own effect" "$(cat "$T/ext/compiz-alike-magic-lamp-effect@hermes83.github.com")" INACTIVE
 gsettings set org.gnome.desktop.interface color-scheme prefer-dark
 t "dark glass in both styles"           "$(r $E/dhruva/dock-theme)/$(st dhruva)" "'carbon'/kit/on"
+LAMPF=$T/ext/compiz-alike-magic-lamp-effect@hermes83.github.com
+dconf write $E/dhruva/icon-size 40; "$UI" ok dhruva; t "own Dock size, Magic Lamp off: ok" "$?/$(st dhruva)" "0/changed/on"
+echo ACTIVE > "$LAMPF"; "$UI" ok dhruva; t "Magic Lamp on again beside Dhruva: not ok" "$?" 1
+"$UI" ensure dhruva >/dev/null; t "ensure: Magic Lamp off, own Dock size stays" "$?/$(cat "$LAMPF")/$(r $E/dhruva/icon-size)" "0/INACTIVE/40"
+"$UI" ok dhruva; t "then ok" "$?" 0
+dconf write $E/dhruva/icon-size 48
 "$UI" revert dhruva; t "Ubuntu Dock back, Dhruva off" "$(cat "$T/ext/ubuntu-dock@ubuntu.com" "$T/ext/dhruva@narkagni" | xargs)" "ACTIVE INACTIVE"
 t "Magic Lamp back on"                  "$(cat "$T/ext/compiz-alike-magic-lamp-effect@hermes83.github.com")" ACTIVE
 t "Dhruva's settings reset"             "$(r $E/dhruva/icon-spacing)$(r $E/dhruva/dock-theme)" ""
