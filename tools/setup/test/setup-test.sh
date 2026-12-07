@@ -144,13 +144,14 @@ reset; rm -f "$CONF"
 "$S" --remove camera >/dev/null 2>&1; t "11,5: the camera step is not on its path" $? 2
 "$S" --remove video >/dev/null 2>&1; t "11,5: the video step is not on its path (base has it)" $? 2
 "$S" --remove charge >/dev/null 2>&1; t "11,5: the charge step is not on its path (its kernel has the limit)" $? 2
+"$S" --remove wake >/dev/null 2>&1; t "11,5: the wake step is not on its path (base has its own hook)" $? 2
 MBP115_OS_RELEASE=$T/os-26.04 "$S" --dry-run </dev/null >/dev/null 2>&1; t "11,5: Ubuntu 26.04 stops" $? 1
 export MBP115_MODEL=MacBookAir6,2 MBP115_OS_RELEASE=$T/os-26.04
 out=$("$S" --list)
 t "air: path" "$(sed -n 's/^#path\t//p' <<<"$out")" mba6
 t "air: title" "$(sed -n 's/^#title\t//p' <<<"$out")" "MacBook Air (13-inch, Mid 2013 / Early 2014)"
 t "air: Ubuntu 26.04 is fine" "$(sed -n 's/^#ubuntu_need\t//p;s/^#ubuntu_ok\t//p' <<<"$out" | tr '\n' '|')" "26.04, 26.10|yes|"
-t "air: step order" "$(grep -v '^#' <<<"$out" | tail -n +2 | cut -f1 | tr '\n' ' ')" "camera video charge touchpad desktop keys theme login spotlight mail "
+t "air: step order" "$(grep -v '^#' <<<"$out" | tail -n +2 | cut -f1 | tr '\n' ' ')" "camera video charge wake touchpad desktop keys theme login spotlight mail "
 "$S" --only base </dev/null >/dev/null 2>&1; t "air: --only with a step of the 11,5 stops" $? 2
 "$S" --remove kernel >/dev/null 2>&1; t "air: --remove with a step of the 11,5 stops" $? 2
 answers 'version=1' 'steps=base,mail'; "$S" --answers "$CONF" --dry-run >/dev/null 2>&1; t "air: answers with a step of the 11,5 stop" $? 2
@@ -158,7 +159,7 @@ answers 'version=1' 'steps=camera,video,charge,touchpad,desktop,mail'
 "$S" --answers "$CONF" </dev/null >/dev/null 2>&1; t "air: run exit 0" $? 0
 t "air: the chosen steps, no system check" "$(ran)" "camera video charge touchpad desktop mail"
 reset; out=$("$S" --yes </dev/null 2>&1)
-t "air: --yes runs the path, nothing of the 11,5" "$(ran)" "camera video charge touchpad desktop keys theme login spotlight mail"
+t "air: --yes runs the path, nothing of the 11,5" "$(ran)" "camera video charge wake touchpad desktop keys theme login spotlight mail"
 t "air: preflight names the path" "$(grep -c 'Path: MacBook Air (13-inch' <<<"$out")" 1
 reset; MBP115_OS_RELEASE=$T/os-24.04 "$S" --answers "$CONF" </dev/null >/dev/null 2>&1; t "air: Ubuntu 24.04 stops" "$?$(ran)" 1
 TEST_REMOVE_OK=1 "$S" --remove camera >/dev/null 2>&1; t "air: remove the camera" $? 0
@@ -201,6 +202,16 @@ t "air: charge, marked: not offered again" "$(chg)" "n/a|this Mac's SMC has no c
 reset; rm -rf "$T/root"; TEST_REAL=charge TEST_SUDO_RC=1 MBP115_ROOT=$T/root "$S" --only charge --yes </dev/null >/dev/null 2>&1
 t "air: charge, the installer fails: the run fails, nothing marked" "$?|$(grep -c "no-charge-limit" "$T/sudo")" "1|0"
 unset MBP115_KREL
+# the wake step (upgrade/sdcard-sleep.sh below MBP115_ROOT): the 13-inch Air only, the 11-inch one has no card reader
+wk() { TEST_REAL=wake MBP115_ROOT=$T/root "$S" --list | awk -F'\t' '$1=="wake"{print $3"|"$4}'; }
+W=$KIT/upgrade/sdcard-sleep.sh h=$T/root/usr/lib/systemd/system-sleep/63-mba6-sdcard; rm -rf "$T/root"
+t "air: wake is part 1 and needs neither log-out nor restart" "$("$S" --list | awk -F'\t' '$1=="wake"{print $2"|"$5"|"$6"|"$7}')" "1|yes|-|1"
+t "air: wake, nothing installed" "$(wk)" "todo|-"
+t "air: wake, the 11-inch Air" "$(MBP115_MODEL=MacBookAir6,1 wk)" "n/a|this Mac has no SD card reader"
+MBP115_MODEL=MacBookAir6,1 MBP115_ROOT=$T/root bash "$W" >/dev/null 2>&1; t "air: wake, not installed on the 11-inch Air" "$?|$(ls "$h" 2>/dev/null)" "1|"
+MBP115_ROOT=$T/root bash "$W" >/dev/null 2>&1; t "air: wake, installed" "$?|$(wk)" "0|done|-"
+echo >> "$h"; t "air: wake, an older hook" "$(wk)" "update|sleep hook"
+MBP115_ROOT=$T/root bash "$W" remove >/dev/null 2>&1; t "air: wake, removed" "$?|$(wk)" "0|todo|-"
 
 # another computer: no path, setup.sh hands over to desktop.sh (only the look)
 export MBP115_MODEL=MacBookPro12,1 MBP115_OS_RELEASE=$T/os-26.10

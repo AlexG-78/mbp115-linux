@@ -1,0 +1,100 @@
+#!/usr/bin/python3 -I
+"""MacBookAir6,2: the SD card reader (Apple 05ac:8406, on xHCI root port 2-3) is off while the Mac sleeps.
+
+Left alone it dies during suspend and is gone after the wake. Its USB port then stays in Polling, and the firmware's
+method XHC1._PS0 can wait for it at the next wake until the kernel ends the loop after 30 s (AE_AML_LOOP_TIMEOUT,
+screen dark, seen 2026-12-07). GPIO 44 of the chipset switches the reader; the kernel has no driver for these pins on
+this Mac, so the hook sets the pin's two bytes itself, where Apple's DSDT has them too (GD44, GP44).
+A card that is in the reader is pulled before sleep and comes back after it. Other USB devices are not touched.
+The MacBookPro11,5's way (guard/63-mbp115-sdcard: bind the xHCI driver anew) must not be used here: the controller did
+not start again (error -110), and keyboard and trackpad were gone until a restart.
+  63-mba6-sdcard pre|post suspend   systemd calls it       63-mba6-sdcard status   prints the pin (root)
+"""
+import os
+import sys
+import time
+
+PIN = 44
+WAS = '/run/mba6-sdcard'                        # how the pin was while the reader was on: "input" or "output"
+LPC = '/sys/bus/pci/devices/0000:00:1f.0/config'
+READER = '/sys/bus/usb/devices/2-3'
+GPIO, INPUT = 0x01, 0x04                        # first byte of the pin's register
+HIGH = 0x80                                     # its last byte: output level
+
+
+def stop(why):
+    print(f'63-mba6-sdcard: {why}, nothing changed', file=sys.stderr)
+    sys.exit(0)                                 # never in the way of sleep
+
+
+def pin_address():
+    with open('/sys/class/dmi/id/product_name') as f:
+        if f.read().strip() != 'MacBookAir6,2':
+            stop('not a MacBookAir6,2')
+    with open(LPC, 'rb') as f:
+        c = f.read(0x4c)
+    if c[:4] != bytes.fromhex('8680439c') or len(c) < 0x4c or int.from_bytes(c[0x48:0x4c], 'little') & 0xfffc != 0x800:
+        stop('the chipset is not set up as expected')
+    return 0x800 + 0x100 + PIN * 8
+
+
+def port(address, value=None):
+    with open('/dev/port', 'r+b', buffering=0) as f:
+        if f.seek(address) != address:
+            stop('no access to the pin')
+        if value is None:
+            return f.read(1)[0]
+        f.write(bytes([value]))
+
+
+def is_off(a):
+    return not port(a) & INPUT and not port(a + 3) & HIGH
+
+
+def off(a):
+    if not port(a) & GPIO:
+        stop(f'pin {PIN} is not a GPIO')
+    if is_off(a):
+        return
+    with open(WAS, 'w') as f:
+        f.write('input' if port(a) & INPUT else 'output')
+    os.sync()                                   # a mounted card is pulled now, before the kernel's own sync
+    port(a + 3, port(a + 3) & ~HIGH)
+    port(a, port(a) & ~INPUT)
+    for _ in range(20):                         # the kernel lets go of the reader before it suspends
+        if not os.path.exists(READER):
+            break
+        time.sleep(.05)
+
+
+def on(a):
+    try:
+        with open(WAS) as f:
+            was = f.read()
+    except FileNotFoundError:
+        return
+    if was == 'input':                          # a pull-up holds the line: let go of it
+        port(a, port(a) | INPUT)
+    else:
+        port(a + 3, port(a + 3) | HIGH)
+    os.unlink(WAS)
+
+
+def main():
+    what, how = (sys.argv[1:] + ['', ''])[:2]
+    if how == 'hibernate' or what not in ('pre', 'post', 'status'):
+        return
+    a = pin_address()
+    if what == 'pre':
+        off(a)
+    elif what == 'post':
+        on(a)
+    else:
+        print(f'pin {PIN}: {port(a):#04x} {port(a + 3):#04x}, {"GPIO" if port(a) & GPIO else "native"}, '
+              f'{"input" if port(a) & INPUT else "output"}, reader {"off" if is_off(a) else "on"}')
+
+
+try:
+    main()
+except OSError as e:
+    stop(str(e))
