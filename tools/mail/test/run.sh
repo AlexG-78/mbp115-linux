@@ -1,6 +1,6 @@
 #!/bin/bash
 # Headless look test for the Mail theme: Thunderbird with a throwaway profile and made-up mails, in a throwaway
-# GNOME Shell 51 on a virtual monitor; one screenshot per style in out/ (light.png, dark.png).
+# GNOME Shell (50 or 51) on a virtual monitor; one screenshot per style in out/ (light.png, dark.png).
 #   run.sh [userChrome.css]   default: the kit's ../userChrome.css; "none" shows Thunderbird as it comes
 #   MAIL_TEST_XPI="a.xpi b.xpi"   add-ons to install too (files named <add-on id>.xpi)
 #   MAIL_TEST_SMTP=1   a mail server on 127.0.0.1:2525 that takes each message after 3 s
