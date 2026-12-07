@@ -269,6 +269,7 @@ export class Wizard {
         this.stepRow(g, 'camera');
         this.stepRow(g, 'video');
         this.stepRow(g, 'charge');
+        this.stepRow(g, 'wake');
         if (this.data.get('igpu') || this.data.get('dgpu-off')) {
             const gfx = group(page, _('Graphics'));
             this.stepRow(gfx, 'igpu');

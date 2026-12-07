@@ -192,6 +192,7 @@ async function main() {
     check(air.checks.video.sensitive && air.checks.video.active,
         'MacBook Air: video decoding still to do and chosen (a step the earlier answers were not offered)');
     check(air.checks.charge?.sensitive && air.checks.charge.active && rowTitled('Charge Limit'), 'MacBook Air: the charge limit, still to do and chosen');
+    check(air.checks.wake?.sensitive && air.checks.wake.active && rowTitled('Fast Wake-Up'), 'MacBook Air: the fast wake-up, still to do and chosen');
     check(!rowTitled('Graphics'), 'MacBook Air: no Graphics group');
     app.push(air.page('controls'));
     await sleep(800);
@@ -209,7 +210,7 @@ async function main() {
     await sleep(300);
     await shot('05-apps-air');
     check(!air.checks.check, 'MacBook Air: no system check');
-    check(air.selected().join(',') === 'video,charge,touchpad,desktop,keys,theme,login,spotlight,mail', `MacBook Air selection: ${air.selected()}`);
+    check(air.selected().join(',') === 'video,charge,wake,touchpad,desktop,keys,theme,login,spotlight,mail', `MacBook Air selection: ${air.selected()}`);
     app.push(air.summary());
     await sleep(300);
     await shot('06-summary-air');
@@ -281,8 +282,8 @@ async function main() {
     await until(() => title() === 'MacBook Pro Setup' && app.data?.get('camera'), 'manage page of the MacBook Air');
     await sleep(300);
     await shot('14-manage-air');
-    check(rowTitled('FaceTime Camera') && rowTitled('Video Decoding') && rowTitled('Charge Limit') && !rowTitled('System Check'),
-        'MacBook Air manage page: camera, video decoding and charge limit, no system check');
+    check(rowTitled('FaceTime Camera') && rowTitled('Video Decoding') && rowTitled('Charge Limit') && rowTitled('Fast Wake-Up') &&
+        !rowTitled('System Check'), 'MacBook Air manage page: camera, video decoding, charge limit and fast wake-up, no system check');
     GLib.setenv('FAKE', 'installed', true);
 
     Adw.StyleManager.get_default().color_scheme = Adw.ColorScheme.FORCE_DARK;

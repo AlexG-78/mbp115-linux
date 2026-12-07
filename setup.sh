@@ -38,11 +38,12 @@
 #
 # Which steps: first setup.sh checks which Mac this is (tools/model.sh) and takes that Mac's path:
 #   MacBookPro11,5             every step above (Ubuntu 26.10)
-#   MacBookAir6,1 / 6,2        camera video charge touchpad desktop keys theme login spotlight mail (Ubuntu 26.04 or 26.10):
+#   MacBookAir6,1 / 6,2        camera video charge wake touchpad desktop keys theme login spotlight mail (Ubuntu 26.04 or 26.10):
 #                              camera    FaceTime HD camera (facetimehd via DKMS, firmware)
 #                              video     H.264 video decoding on the Intel GPU in Brave and Chrome (patched i965 driver)
 #                              charge    battery charge limit, GNOME's "Preserve Battery Health" (sbs and applesmc with the
 #                                        kit patch via DKMS; Linux 7.0, so Ubuntu 26.04)
+#                              wake      SD card reader off during sleep: it stays usable, no 30 s wake-up (6,2 only)
 #                              desktop   mbp115 Desktop: Apple menu, windows reopen at login, disk warning, top-bar size
 #                              none of the 11,5's other system fixes (they are written for its hardware)
 #   any other computer         the look only: setup.sh hands over to desktop.sh
@@ -62,7 +63,7 @@ OS_RELEASE=${MBP115_OS_RELEASE:-/etc/os-release}   # tests: another release
 # mbpfan prochot igpu kernel dgpu-off lookfeel check
 PROFILE=$(model_profile)
 read -ra STEPS <<<"$(model_steps "$PROFILE")"
-ALL_STEPS="base camera video charge touchpad panel desktop keys theme login spotlight mail mbpfan prochot igpu kernel dgpu-off lookfeel check"
+ALL_STEPS="base camera video charge wake touchpad panel desktop keys theme login spotlight mail mbpfan prochot igpu kernel dgpu-off lookfeel check"
 
 ARGV=("$@")
 YES=no DRY=no STATUS=no ONLY="" AGAIN="" SKIP="" RESUMED=no LIST=no GUI=no STOP=no REMOVE="" ANSWERS_FILE=""
@@ -370,6 +371,12 @@ charge_run() {
     [ "$rc" -ne 3 ] || { mark no-charge-limit; return 0; }   # the SMC has no such key: nothing to set up, now or later
     return "$rc"
 }
+wake_state() {
+    [ "$(model_id)" = MacBookAir6,2 ] || { echo "n/a (this Mac has no SD card reader)"; return; }   # the 11-inch Air
+    bash "$KIT/upgrade/sdcard-sleep.sh" status && { echo "done"; return; }
+    [ -e "${MBP115_ROOT:-}/usr/lib/systemd/system-sleep/63-mba6-sdcard" ] && echo "update (sleep hook)" || echo todo
+}
+wake_run() { sudo bash "$KIT/upgrade/sdcard-sleep.sh"; }
 
 stale() { [ -e "$1" ] && echo "update ($2)" || echo "todo (optional, asks first)"; }   # stale <its backup> <why>: installed once, differs now
 # keyd changes the 11,5's internal keyboard (tools/keys/keyd.conf); on other Macs the Apple keyboards found, as in desktop.sh
@@ -469,6 +476,7 @@ describe() {
         camera) echo "FaceTime HD camera: facetimehd driver (DKMS) and its firmware" ;;
         video) echo "H.264 video decoding on the Intel GPU in Brave and Chrome: patched i965 driver" ;;
         charge) echo "battery charge limit (GNOME Settings > Power, stop at 80 %): sbs and applesmc with the kit patch (DKMS)" ;;
+        wake) echo "SD card reader off during sleep: it stays usable after a wake-up, and no wake-up takes 30 s longer" ;;
         touchpad) echo "macOS-like pointer curve, scroll factor, 3-finger drag" ;;
         panel) echo "top-bar menu: sensors, fans, Radeon, brightness; settings window; F3/F4 as Mission Control/Launchpad, no banners on the lock screen" ;;
         desktop) echo "Apple menu, windows reopen at login, warning for disks pulled out, top-bar size; F3/F4, no banners on the lock screen" ;;
@@ -546,6 +554,7 @@ meta() {   # meta <step> -> part sudo after minutes needs (part 1 = needs you, 2
         base) echo "1 yes reboot 5 -" ;;           touchpad|panel|keys) echo "1 yes logout 1 -" ;;
         camera) echo "1 yes - 3 -" ;;              desktop) echo "1 no logout 1 -" ;;
         video) echo "1 yes logout 3 -" ;;         charge) echo "1 yes - 2 -" ;;
+        wake) echo "1 yes - 1 -" ;;
         theme) echo "1 yes - 5 -" ;;               login) echo "1 yes reboot 2 -" ;;
         spotlight) echo "1 yes logout 1 -" ;;           mail) echo "1 no - 1 -" ;;
         mbpfan) echo "2 yes - 2 -" ;;              prochot) echo "2 yes - 1 -" ;;
@@ -587,6 +596,7 @@ remove_step() {   # 0 removed, 3 not possible from here, 2 unknown
         camera) sudo bash "$KIT/upgrade/facetimehd.sh" remove ;;
         video) sudo bash "$KIT/upgrade/i965.sh" remove ;;
         charge) sudo bash "$KIT/upgrade/charge-limit.sh" remove ;;
+        wake) sudo bash "$KIT/upgrade/sdcard-sleep.sh" remove ;;
         dgpu-off) sudo /usr/local/sbin/mbp115-gpu auto-off off ;;
         igpu) echo "To start on the Radeon again: MacBook Pro Control > Settings > Graphics > Startup GPU (or: sudo mbp115-gpu dgpu, then restart)."
               return 3 ;;

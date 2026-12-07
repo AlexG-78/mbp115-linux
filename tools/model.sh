@@ -5,8 +5,8 @@
 # Paths:
 #   mbp115  MacBookPro11,5 (Retina 15", Mid 2015): every step of setup.sh, tested
 #   mba6    MacBookAir6,1 / 6,2 (11" and 13", Mid 2013 and Early 2014): the look, the FaceTime camera, video decoding,
-#           the battery charge limit and the trackpad parts. None of the 11,5's other system fixes: its sleep hooks write to the 11,5's embedded
-#           controller and USB ports, the kernel, igpu and dgpu-off are for its Radeon, prochot's power limits are for
+#           the battery charge limit, the SD card reader's sleep hook and the trackpad parts. None of the 11,5's other
+#           system fixes: its sleep hooks write to the 11,5's embedded controller and USB ports, the kernel, igpu and dgpu-off are for its Radeon, prochot's power limits are for
 #           a 47 W CPU, mbp115-check tests the 11,5. Tested on a MacBookAir6,2 with Ubuntu 26.04.
 #   other   every other computer: the look only (desktop.sh)
 # MBP115_MODEL=<DMI product name> pretends to be that model (tests).
@@ -35,7 +35,7 @@ model_title() {   # model_title [profile]
 model_steps() {
     case ${1:-$(model_profile)} in
         mbp115) echo "base touchpad panel keys theme login spotlight mail mbpfan prochot igpu kernel dgpu-off lookfeel check" ;;
-        mba6) echo "camera video charge touchpad desktop keys theme login spotlight mail" ;;
+        mba6) echo "camera video charge wake touchpad desktop keys theme login spotlight mail" ;;
         *) echo "theme desktop keys mail spotlight login" ;;
     esac
 }

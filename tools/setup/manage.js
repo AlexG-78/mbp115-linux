@@ -14,10 +14,10 @@ import {button, group, label, navPage, row, stateIcon} from './widgets.js';
 const IS_ON = c => ['kit', 'update', 'changed'].includes(c?.state);   // parameters the user changed: still on
 const BIN = '/usr/local/bin';
 const BOOTGPU = '/usr/local/libexec/mbp115/mbp115-bootgpu';
-const REMOVABLE = ['camera', 'video', 'charge', 'touchpad', 'panel', 'desktop', 'keys', 'theme', 'login', 'spotlight', 'mail', 'dgpu-off'];
+const REMOVABLE = ['camera', 'video', 'charge', 'wake', 'touchpad', 'panel', 'desktop', 'keys', 'theme', 'login', 'spotlight', 'mail', 'dgpu-off'];
 const CLI_ONLY = ['base', 'kernel', 'mbpfan', 'prochot'];
 const OWN_CHANGES = ['keys', 'theme'];
-const GROUPS = [[() => _('System'), ['base', 'kernel', 'mbpfan', 'prochot', 'camera', 'video', 'charge', 'igpu', 'dgpu-off']],
+const GROUPS = [[() => _('System'), ['base', 'kernel', 'mbpfan', 'prochot', 'camera', 'video', 'charge', 'wake', 'igpu', 'dgpu-off']],
     [() => _('Controls'), ['touchpad', 'panel', 'desktop', 'keys', 'spotlight']], [() => _('Appearance'), ['theme', '*changes', 'login']],
     [() => _('Apps'), ['mail']]];
 

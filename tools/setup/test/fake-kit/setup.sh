@@ -2,7 +2,7 @@
 # Fake setup.sh for MacBook Pro Setup's tests (the interface of the real one, nothing is changed):
 #   --list      FAKE=fresh|installed|other|old|air picks the machine: the MacBookPro11,5 (old: on Ubuntu 26.04), another
 #               computer (no path, no steps) or a MacBook Air 2013 (path mba6 on 26.04, camera already set up,
-#               video decoding and the charge limit not yet)
+#               video decoding, charge limit and fast wake-up not yet)
 #   --answers F simulates a run: writes the status file step by step (FAKE_DELAY s per step, one waiting=sudo,
 #               FAKE_FAIL=<step> fails there), honours --only, --resume (part 3) and the stop file
 #   --stop, --remove STEP
@@ -30,6 +30,7 @@ check 3 - 1 -"
 [ "$FAKE" = air ] && TABLE="camera 1 - 3 -
 video 1 logout 3 -
 charge 1 - 2 -
+wake 1 - 1 -
 touchpad 1 logout 1 -
 desktop 1 logout 1 -
 keys 1 logout 1 -

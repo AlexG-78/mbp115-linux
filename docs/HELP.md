@@ -4,7 +4,7 @@ The app only names things. The explanations are here. Overview and commands: [RE
 
 The kit is built and tested for the MacBookPro11,5. Other MacBooks may work, but they are untested. Monterey is the last macOS for this model; with Ubuntu it stays an up-to-date computer.
 
-On a MacBook Air 2013 (MacBookAir6,1 or 6,2) the app offers a shorter path: the look, the FaceTime camera, video decoding, the battery charge limit and the trackpad. What is written below about the kernel build, the graphics, the fans and the Radeon is for the MacBookPro11,5 and does not show there.
+On a MacBook Air 2013 (MacBookAir6,1 or 6,2) the app offers a shorter path: the look, the FaceTime camera, video decoding, the battery charge limit, a fast wake-up and the trackpad. What is written below about the kernel build, the graphics, the fans and the Radeon is for the MacBookPro11,5 and does not show there.
 
 ## Order and duration
 
@@ -51,6 +51,7 @@ macOS sets the startup graphics back to the Radeon. The menu and the app then of
 | FaceTime Camera | MacBook Air 2013, in place of System Fixes: the camera's driver (facetimehd) and its firmware | Linux has no driver of its own for this camera |
 | Video Decoding | MacBook Air 2013, in place of System Fixes: Brave and Chrome decode H.264 video on the Intel graphics, from the next log-out | less CPU load and heat in video calls and many web videos. The Air's graphics decodes neither VP9 nor AV1, so YouTube stays on the CPU unless an extension asks it for H.264 |
 | Charge Limit | MacBook Air 2013, in place of the Patched Kernel's: GNOME Settings › Power gets **Battery Charging**. Choose **Preserve Battery Health** there and charging stops at 80 % | A battery that sits at 100 % on the power adapter ages faster. The Mac itself keeps the limit (in its SMC), so it also holds under macOS and after a restart. The step swaps two kernel modules (`sbs`, `applesmc`) for patched builds, made for Linux 7.0 (Ubuntu 26.04) and rebuilt at every kernel update. Removing the step sets 100 % again |
+| Fast Wake-Up | MacBook Air 13-inch: the SD card reader is switched off before sleep and on again after it. A card in the reader is pulled before sleep, as if you took it out, and comes back at wake-up | left on, the reader is gone after the first sleep until a restart, and a later wake-up can keep the screen dark for 30 seconds |
 | Trackpad | pointer curve, scroll speed, three-finger drag | feels like macOS |
 | Apple Menu and Menu Bar | MacBook Air 2013 and other computers, in place of MacBook Pro Control: Apple menu, windows reopen at login, a warning for a disk pulled out without ejecting, the look of the menu bar | also brings the F3/F4 keys and "No Banners on the Lock Screen"; it has no menu of its own, its settings window opens from the Extensions app |
 | MacBook Pro Control | sensors, fans, Radeon and brightness in the menu bar, settings window | also brings the F3/F4 keys and "No Banners on the Lock Screen" |
