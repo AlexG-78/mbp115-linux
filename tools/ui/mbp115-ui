@@ -79,7 +79,12 @@ info() {   # info <id>: group|title
 keys() {   # keys <id>: "dconf path|kit value" of a settings change, the value written as dconf read prints it
     case $1 in
         shell-dark)    echo "$E/user-theme/name|'MacTahoe-Dark'" ;;
-        menus-glass)   printf '%s\n' "$BMS/popup/preserve-shell-theme|true" "$BMS/popup/style-popup|2" ;;
+        # Blur my Shell's settings version 12 renumbered the popup styles (dark 2 -> 1; 2 is now automatic, light in
+        # the light style) and picks a white-veiled glass in the light style unless the effect is fixed. A missing
+        # version reads 4 and is migrated at its first start, so the old number is right then.
+        menus-glass)   printf '%s\n' "$BMS/popup/preserve-shell-theme|true" \
+                           "$BMS/popup/style-popup|$([ "$(cur "$BMS/settings-version" | tr -d -)" -ge 12 ] 2>/dev/null && echo 1 || echo 2)" \
+                           "$BMS/popup/pipeline-auto-mode|false" "$BMS/popup/pipeline|'pipeline_default'" ;;
         # not a change of its own (not in IDS): goes with MacTahoe's light shell theme, see sync_light
         light-menus)   printf "$BMS/popup/%s|false\n" blur-menus blur-calendar blur-notifications blur-dialogs blur-candidates \
                            blur-switchers blur-osds blur-resize-popups ;;

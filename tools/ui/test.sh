@@ -183,6 +183,10 @@ echo INACTIVE > "$T/ext/blur-my-shell@aunetx"
 t "extension off: shown as missing"     "$(st menus-glass)" "missing/on"
 "$UI" ensure menus-glass >/dev/null; t "setup leaves it off" "$(cat "$T/ext/blur-my-shell@aunetx")" INACTIVE
 "$UI" apply menus-glass; t "switched on: extension on" "$(cat "$T/ext/blur-my-shell@aunetx")" ACTIVE
+t "menu glass dark, Blur my Shell before settings version 12" "$(r $BMS/popup/style-popup)" 2
+dconf write $BMS/settings-version 15; t "after its renumbering: update" "$(st menus-glass)" "update/on"
+"$UI" ensure menus-glass >/dev/null; t "dark is 1 from settings version 12 on" "$(r $BMS/popup/style-popup)" 1
+dconf reset $BMS/settings-version; "$UI" apply menus-glass >/dev/null
 # --- not installed: setup never installs it, the switch does (GNOME asks; accepted here)
 rm -f "$T/ext/blur-my-shell@aunetx"
 "$UI" ensure menubar-glass >/dev/null
