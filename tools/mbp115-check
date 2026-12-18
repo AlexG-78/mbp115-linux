@@ -326,6 +326,15 @@ if systemctl is-active -q mbp115-lid-guard; then
     g=$(J -u mbp115-lid-guard | grep -E 'suspending|powering off|notification' | tail -1)
     [ -n "$g" ] && warn "the lid guard had to act: $g"
 else bad "lid guard not running: a closed Mac that stays awake is not caught (./setup.sh --only base)"; fi
+# a panic with kernel.panic=0 freezes the Mac for good, one core spinning, also with the lid closed
+kp=$(sysctl -n kernel.panic 2>/dev/null)
+if [ "${kp:-0}" -gt 0 ] && [ "$(sysctl -n kernel.softlockup_panic 2>/dev/null)" = 1 ]; then
+    ok "a kernel panic restarts the Mac after $kp s"
+else bad "a kernel panic freezes the Mac for good, also with the lid closed (./setup.sh --only base)"; fi
+dw=$(cat /proc/sys/kernel/dpm_watchdog_timeout_secs 2>/dev/null)
+[ -n "$dw" ] && ok "a driver stuck in sleep or wake-up panics after $dw s" \
+    || info "no time limit for drivers in sleep and wake-up in this kernel (in -mbp kernels built from now on)"
+[ -n "$(ls /var/lib/systemd/pstore 2>/dev/null)" ] && warn "a kernel panic was recorded: sudo ls -R /var/lib/systemd/pstore"
 grep -E '^XHC1' /proc/acpi/wakeup | grep -q disabled && ok "XHC1 does not wake the machine" || bad "XHC1 is still a wake source (spurious wake-ups)"
 info "wake sources enabled: $(awk '/\*enabled/{print $1}' /proc/acpi/wakeup | tr '\n' ' ')"
 info "suspends this boot: $(J -k | grep -c 'PM: suspend entry') entered / $(J -k | grep -c 'PM: suspend exit') resumed"

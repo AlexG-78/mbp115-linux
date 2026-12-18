@@ -81,7 +81,7 @@ First the steps that need you (questions, GNOME's extension dialogs, about 15 mi
 
 | Step | Content | Then |
 |---|---|---|
-| `base` | boot parameters, GRUB menu visible for 3 s, Wi-Fi/USB/sleep fixes, camera, video decoding in Brave/Chrome, both speaker outputs, Bluetooth after a failed start, lid guard (a closed MacBook that stays awake or gets hot goes to sleep, then powers off), ISO keyboard, NMI watchdog off (saves battery), sleep guard, kernel update watcher | – |
+| `base` | boot parameters, GRUB menu visible for 3 s, Wi-Fi/USB/sleep fixes, camera, video decoding in Brave/Chrome, both speaker outputs, Bluetooth after a failed start, lid guard (a closed MacBook that stays awake or gets hot goes to sleep, then powers off), a kernel panic restarts the Mac instead of freezing it, ISO keyboard, NMI watchdog off (saves battery), sleep guard, kernel update watcher | – |
 | `touchpad` | trackpad library, three-finger drag | log out |
 | `panel` | top-bar menu; F3/F4 as Mission Control and Launchpad; notifications no longer turn on the locked screen; a warning when a disk is pulled out without ejecting, like macOS; the Apple menu at the left end of the menu bar; keyboard light off after 10 s without input (adjustable); larger icons and text in the menu bar, its status icons closer together (size, spacing, font and colors adjustable) | log out |
 | `keys` ° | Mac keyboard via keyd (⌘⌫ deletes, in Files to the Trash), GNOME shortcuts | – |
@@ -92,7 +92,7 @@ First the steps that need you (questions, GNOME's extension dialogs, about 15 mi
 | `mbpfan` | fan control; the SMC controls the fans itself during sleep and whenever the fan daemon is not running | – |
 | `prochot` | SMC CPU-brake watcher; a notification when the brake also slows the graphics | – |
 | `igpu` ° | boot on the Intel GPU; GPU clock floor for smooth scrolling | reboot |
-| `kernel` | patched Ubuntu kernel (`…-mbp`) | reboot |
+| `kernel` | patched Ubuntu kernel (`…-mbp`); a driver stuck in sleep or wake-up for 60 s ends in a restart, not a hang | reboot |
 | `dgpu-off` ° | Radeon off at boot | – |
 | `lookfeel` ° | saved look & feel profile (skipped until `tools/lookfeel/profile/` exists) | log out |
 | `check` | system check | – |

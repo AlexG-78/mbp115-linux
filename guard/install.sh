@@ -9,6 +9,7 @@
 #   /usr/lib/systemd/system-sleep/62-mbp115-lid    sleep with the lid open: no instant wake-up, keys and the lid wake it
 #   /usr/lib/systemd/system-sleep/63-mbp115-sdcard SD card reader back after sleep (USB controller reset on wake)
 #   /etc/sysctl.d/60-mbp115-power.conf     NMI watchdog off (saves 0.5-1.6 W idle)
+#   /etc/sysctl.d/61-mbp115-panic.conf     a kernel panic restarts the Mac instead of freezing it
 #   /usr/local/sbin/mbp115-set-default     pins the GRUB default to one kernel
 #   /etc/modprobe.d/mbp115-hid-apple.conf  ISO keyboards only: ^/° and </> in the right place (hid_apple iso_layout=1)
 #   /usr/lib/firmware/mbp115-audio.fw, /etc/modprobe.d/mbp115-audio.conf   both speaker outputs (from the next start)
@@ -41,13 +42,14 @@ case ${1:-install} in
     install -Dm755 "$here/63-mbp115-sdcard"              /usr/lib/systemd/system-sleep/63-mbp115-sdcard
     install -Dm755 "$tools/mbp115-set-default"           /usr/local/sbin/mbp115-set-default
     install -Dm644 "$here/60-mbp115-power.conf"          /etc/sysctl.d/60-mbp115-power.conf
+    install -Dm644 "$here/61-mbp115-panic.conf"          /etc/sysctl.d/61-mbp115-panic.conf
     install -Dm644 "$here/mbp115-audio.fw"               /usr/lib/firmware/mbp115-audio.fw
     install -Dm644 "$here/mbp115-audio.conf"             /etc/modprobe.d/mbp115-audio.conf   # snd-hda-intel is not in the initramfs
     install -Dm755 "$here/mbp115-bt-check"               /usr/local/sbin/mbp115-bt-check
     install -Dm644 "$here/mbp115-bt-check.service"       /etc/systemd/system/mbp115-bt-check.service
     install -Dm755 "$here/mbp115-lid-guard"              /usr/local/sbin/mbp115-lid-guard
     install -Dm644 "$here/mbp115-lid-guard.service"      /etc/systemd/system/mbp115-lid-guard.service
-    sysctl -q -p /etc/sysctl.d/60-mbp115-power.conf
+    sysctl -q -p /etc/sysctl.d/60-mbp115-power.conf /etc/sysctl.d/61-mbp115-panic.conf
     mkdir -p /etc/mbp115; touch /etc/mbp115/fixed-kernels
     iso_apply
     # XanMod support was dropped: remove the old fix checker from earlier kit versions
@@ -72,13 +74,13 @@ case ${1:-install} in
     rm -f /usr/local/sbin/mbp115-sleep-guard /etc/systemd/system/mbp115-sleep-guard.service \
           /etc/udev/rules.d/90-mbp115-guard.rules /etc/kernel/postinst.d/zz-mbp115-kernel-check \
           /usr/lib/systemd/system-sleep/62-mbp115-lid /usr/lib/systemd/system-sleep/63-mbp115-sdcard \
-          /etc/sysctl.d/60-mbp115-power.conf /usr/lib/firmware/mbp115-audio.fw /etc/modprobe.d/mbp115-audio.conf \
+          /etc/sysctl.d/60-mbp115-power.conf /etc/sysctl.d/61-mbp115-panic.conf /usr/lib/firmware/mbp115-audio.fw /etc/modprobe.d/mbp115-audio.conf \
           /usr/local/sbin/mbp115-bt-check /etc/systemd/system/mbp115-bt-check.service \
           /usr/local/sbin/mbp115-lid-guard /etc/systemd/system/mbp115-lid-guard.service \
           /usr/local/sbin/mbp115-fixcheck /usr/local/sbin/mbp115-set-default /etc/modprobe.d/mbp115-hid-apple.conf \
           /etc/systemd/system/mbp115-fixcheck.service /etc/systemd/system/mbp115-fixcheck.timer
     systemctl daemon-reload; udevadm control --reload
-    sysctl -q kernel.nmi_watchdog=1
+    sysctl -q kernel.nmi_watchdog=1 kernel.panic=0 kernel.softlockup_panic=0
     [ -n "$hid" ] && update-initramfs -u >/dev/null      # drop iso_layout from the initramfs too
     echo "removed (kept: /etc/mbp115/)"
     ;;

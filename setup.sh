@@ -153,7 +153,7 @@ BASE_FILES=("tools/mbp115-check /usr/local/bin/mbp115-check" "guard/mbp115-sleep
     "guard/zz-mbp115-kernel-check /etc/kernel/postinst.d/zz-mbp115-kernel-check"
     "guard/62-mbp115-lid /usr/lib/systemd/system-sleep/62-mbp115-lid"
     "guard/63-mbp115-sdcard /usr/lib/systemd/system-sleep/63-mbp115-sdcard"
-    "guard/60-mbp115-power.conf /etc/sysctl.d/60-mbp115-power.conf"
+    "guard/60-mbp115-power.conf /etc/sysctl.d/60-mbp115-power.conf" "guard/61-mbp115-panic.conf /etc/sysctl.d/61-mbp115-panic.conf"
     "guard/mbp115-audio.fw /usr/lib/firmware/mbp115-audio.fw" "guard/mbp115-audio.conf /etc/modprobe.d/mbp115-audio.conf"
     "guard/mbp115-bt-check /usr/local/sbin/mbp115-bt-check" "guard/mbp115-bt-check.service /etc/systemd/system/mbp115-bt-check.service"
     "guard/mbp115-lid-guard /usr/local/sbin/mbp115-lid-guard" "guard/mbp115-lid-guard.service /etc/systemd/system/mbp115-lid-guard.service"

@@ -9,6 +9,8 @@
 #   0005 applesmc: battery charge limit through SMC key BCLM       -> GNOME's battery health option works
 #   0006 ACPI: SBS: ignore an impossible remaining capacity        -> no false battery percentage
 #   + CONFIG_INTEL_IOMMU_DEFAULT_ON disabled (Ubuntu enables it; it blacks out the panel under amdgpu)
+#   + CONFIG_DPM_WATCHDOG, 60 s: a driver stuck in sleep or wake-up panics (and the Mac restarts, see
+#     guard/61-mbp115-panic.conf) instead of hanging for good; a warning with the stack after 20 s
 # Patches that are already in the Ubuntu source are skipped automatically, so the script keeps
 # working while Ubuntu picks the fixes up through stable updates.
 #
@@ -132,7 +134,7 @@ build() {
     fi
     prepare
 
-    echo "=== Config: Ubuntu's /boot/config-$KVER-generic, minus Rust/debug info, IOMMU default off"
+    echo "=== Config: Ubuntu's /boot/config-$KVER-generic, minus Rust/debug info, IOMMU default off, driver timeout for sleep"
     mkdir -p "$OBJDIR"
     cp "/boot/config-$KVER-generic" "$OBJDIR/.config"
     scripts/config --file "$OBJDIR/.config" \
@@ -141,6 +143,7 @@ build() {
         --disable DEBUG_INFO_DWARF_TOOLCHAIN_DEFAULT --enable DEBUG_INFO_NONE \
         --disable DEBUG_INFO_BTF --disable DEBUG_INFO_BTF_MODULES \
         --disable INTEL_IOMMU_DEFAULT_ON \
+        --enable DPM_WATCHDOG --set-val DPM_WATCHDOG_TIMEOUT 60 --set-val DPM_WATCHDOG_WARNING_TIMEOUT 20 \
         --set-str SYSTEM_TRUSTED_KEYS "" --set-str SYSTEM_REVOCATION_KEYS "" \
         --set-str LOCALVERSION ""
     # KERNELVERSION + LOCALVERSION give Ubuntu-style naming: 7.3.0-9-mbp
@@ -152,6 +155,8 @@ build() {
         && grep -q '^# CONFIG_INTEL_IOMMU_DEFAULT_ON is not set' "$OBJDIR/.config" \
         || { echo "Config adjustments did not stick"; exit 1; }
     for o in DRM_AMDGPU_SI DRM_AMD_DC_SI; do grep -q "^CONFIG_$o=y" "$OBJDIR/.config" || echo "WARNING: CONFIG_$o is not =y"; done
+    # a warning, not an error: the kernel is fine without it, only the net under a stuck driver is missing
+    grep -q '^CONFIG_DPM_WATCHDOG_TIMEOUT=60' "$OBJDIR/.config" || echo "WARNING: no driver timeout for sleep and wake-up (CONFIG_DPM_WATCHDOG)"
 
     echo "=== Building $KREL with $(nproc) jobs (~1-1.5 h). Log: $WORK/build-$KREL.log"
     local t0=$SECONDS full=no mpid
