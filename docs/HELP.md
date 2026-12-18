@@ -35,6 +35,7 @@ This means your desktop session on this Mac, not an online account. GNOME loads 
 | GRUB is black too | NVRAM reset: ⌘⌥P R at power-on, then hold ⌥ and choose "EFI Boot". |
 | Bluetooth is missing after a start | The kit resets the chip by itself within about 30 s. If it stays missing: sleep and wake the Mac. Log: `journalctl -u mbp115-bt-check -b`. |
 | MacBook Air: the battery stops at 80 % and Settings › Power has no Battery Charging any more | A kernel of another series than Linux 7.0 is running. The kit's charge limit modules are not built for it, and the Mac keeps its last limit. Start the earlier kernel (GRUB menu: Esc at startup) and choose Maximize Charge, or reset the SMC: Mac off, hold ⇧⌃⌥ on the left and the power button for 10 seconds. |
+| The Mac was off after it had been closed | The lid guard powered it off: closed, and still awake 3 min after a sleep that did not work, or the battery at 60 °C. With an external display it only notifies. Log: `journalctl -u mbp115-lid-guard -b -1`. |
 | The kernel build failed | Everything else stays set up. Until the patched kernel runs, the sleep guard allows sleep only as s2idle. |
 | No login screen | Press ⌃⌥F3, log in, run `sudo rm /etc/systemd/user/gnome-session@gnome-login.target.d/gnome-login.session.conf`, then `sudo systemctl restart gdm3`. |
 | You want a part gone | The ⋮ menu in the app, or `./setup.sh --remove STEP`. System Fixes, Patched Kernel, Fan Control and Performance Guard: ⋮ › Copy Command, then run it in a terminal. Startup GPU: settings window, page Graphics. |

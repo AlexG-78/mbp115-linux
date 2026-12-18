@@ -320,6 +320,12 @@ grep -qs '\[deep\]' /sys/power/mem_sleep && ok "sleep mode deep (S3)" || bad "sl
 for h in 50-mbp115 60-mbp115-prochot 61-mbp115-dgpu 62-mbp115-lid 63-mbp115-sdcard; do
     [ -x "/usr/lib/systemd/system-sleep/$h" ] && ok "sleep hook $h" || warn "sleep hook $h missing"
 done
+# logind puts a closed Mac to sleep; nothing else caught a sleep that failed or never started (2026-11-18: closed, awake, hot)
+if systemctl is-active -q mbp115-lid-guard; then
+    ok "lid guard active (closed and awake or hot: sleep, then power off)"
+    g=$(J -u mbp115-lid-guard | grep -E 'suspending|powering off|notification' | tail -1)
+    [ -n "$g" ] && warn "the lid guard had to act: $g"
+else bad "lid guard not running: a closed Mac that stays awake is not caught (./setup.sh --only base)"; fi
 grep -E '^XHC1' /proc/acpi/wakeup | grep -q disabled && ok "XHC1 does not wake the machine" || bad "XHC1 is still a wake source (spurious wake-ups)"
 info "wake sources enabled: $(awk '/\*enabled/{print $1}' /proc/acpi/wakeup | tr '\n' ' ')"
 info "suspends this boot: $(J -k | grep -c 'PM: suspend entry') entered / $(J -k | grep -c 'PM: suspend exit') resumed"

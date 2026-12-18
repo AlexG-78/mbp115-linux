@@ -1,0 +1,102 @@
+#!/bin/bash
+# mbp115-lid-guard - a closed MacBook must not stay awake or get hot (bag, couch).
+#
+# logind puts a closed Mac to sleep, 30 s after a wake at the latest. This guard is the net under it, for
+# the cases where that does not happen: the sleep fails or never starts. It looks every 20 s.
+#   On the road (no external display):
+#     lid closed and awake for 90 s            -> suspend
+#     still awake 3 min after that             -> power off
+#     lid closed and battery >= 60 °C          -> suspend at once, also during a kernel build;
+#                                                  still awake 2 min later -> power off
+#   At a desk (external display connected, the way logind tells "docked"): closed and awake is wanted.
+#     battery >= 60 °C                         -> one notification, nothing else
+# "Closed and awake" is also wanted while something holds a handle-lid-switch lock (kernel build, GNOME
+# Tweaks) or logind is set not to sleep on a closed lid; only the heat rule applies then.
+# 60 °C: the battery sensor follows the CPU, 49 °C was read in ordinary use (CPU 76 °C), 46 °C after a
+# long video call. Each closed spell logs the highest reading, to tune the limit with real numbers.
+# It cannot help while user space is frozen (s2idle) or the kernel hangs: for that the fans go back to the
+# SMC before every sleep (64-mbp115-fans). Log: journalctl -u mbp115-lid-guard
+set -u
+R=${MBP115_ROOT:-}
+INTERVAL=20 HOT=60
+L1=org.freedesktop.login1
+
+lid_closed() { grep -qs closed "$R/proc/acpi/button/lid/LID0/state"; }
+docked() {   # eDP is the built-in panel, also the Radeon's muxed-away eDP-2
+    local s n
+    for s in "$R"/sys/class/drm/card*-*/status; do
+        n=${s%/status}; n=${n##*/}; n=${n#card*-}
+        case $n in eDP*) continue ;; esac
+        grep -qsx connected "$s" && return 0
+    done
+    return 1
+}
+logind() { busctl get-property $L1 /org/freedesktop/login1 $L1.Manager "$1" 2>/dev/null | sed -n 's/^s "\(.*\)"$/\1/p'; }
+wanted_awake() {   # no answer from logind counts as "not wanted": then the guard is the only one left
+    local a=""
+    [ "$(cat "$R/sys/class/power_supply/ADP1/online" 2>/dev/null)" = 1 ] && a=$(logind HandleLidSwitchExternalPower)
+    [ -n "$a" ] || a=$(logind HandleLidSwitch)
+    case $a in ignore|lock|poweroff|reboot|halt|kexec|factory-reset) return 0 ;; esac
+    busctl call $L1 /org/freedesktop/login1 $L1.Manager ListInhibitors 2>/dev/null \
+        | grep -qE '"[a-z:-]*handle-lid-switch[a-z:-]*" "[^"]*" "[^"]*" "block"'
+}
+bat_temp() {   # as mbp115-prochot: the battery's own reading, otherwise the hottest SMC sensor TB?T
+    local t f m=0
+    if t=$(cat "$R/sys/class/power_supply/BAT0/temp" 2>/dev/null) && [ -n "$t" ]; then echo $((t / 10)); return; fi
+    for f in "$R"/sys/devices/platform/applesmc.768/hwmon/hwmon*/temp*_label; do
+        [ -e "$f" ] || continue
+        case $(cat "$f" 2>/dev/null) in
+            TB?T) t=$(cat "${f%_label}_input" 2>/dev/null) || continue; [ $((t / 1000)) -gt "$m" ] && m=$((t / 1000)) ;;
+        esac
+    done
+    echo "$m"
+}
+notify() {   # $1 title, $2 body: to the session of every logged-in user
+    local d u
+    for d in "$R"/run/user/[0-9]*; do
+        [ -d "$d" ] || continue
+        u=$(id -nu "${d##*/}" 2>/dev/null) || continue
+        systemd-run --user --machine="$u@.host" --quiet --collect --no-block \
+            notify-send -a "MacBook Pro" -u critical -i dialog-warning "$1" "$2" >/dev/null 2>&1 || true
+    done
+}
+power_off() { echo "$1: powering off"; sync; systemctl poweroff -i; }
+
+# closed: seconds awake with the lid closed since the last sleep; asked, hot_asked: its value when the guard asked
+# for a suspend (0 = not yet); warned: the desk notification is out; max: highest battery reading of this closed spell
+closed=0 asked=0 hot_asked=0 warned=0 max=0 last=$(date +%s)
+echo "watching the lid (battery limit $HOT °C)"
+for ((n = 0; ; n++)); do
+    [ "$n" = "${MBP115_LID_TICKS:-}" ] && exit 0      # tests
+    sleep "$INTERVAL"
+    now=$(date +%s)
+    # this loop is frozen while the Mac sleeps: a jump of the clock means it slept, the counting starts again
+    [ $((now - last)) -gt $((INTERVAL + 30)) ] && closed=0 asked=0 hot_asked=0
+    last=$now
+    if ! lid_closed; then
+        [ "$max" -gt 0 ] && echo "lid open again: battery reached $max °C while it was closed and awake"
+        closed=0 asked=0 hot_asked=0 warned=0 max=0
+        continue
+    fi
+    b=$(bat_temp); [ "$b" -gt "$max" ] && max=$b
+    if docked; then
+        closed=0 asked=0 hot_asked=0
+        if [ "$b" -ge $HOT ] && [ $warned = 0 ]; then
+            warned=1; echo "lid closed at a desk, battery $b °C: notification"
+            notify "Battery hot: $b °C" "Open the lid."
+        fi
+        [ "$b" -lt $((HOT - 5)) ] && warned=0
+        continue
+    fi
+    closed=$((closed + INTERVAL))
+    if [ "$b" -ge $HOT ]; then
+        if [ $hot_asked = 0 ]; then
+            hot_asked=$closed; echo "lid closed, battery $b °C: suspending"; systemctl suspend -i
+        elif [ $((closed - hot_asked)) -ge 120 ]; then power_off "lid closed, battery $b °C, still awake 2 min after the suspend request"; fi
+        continue
+    fi
+    if wanted_awake; then asked=0; continue; fi
+    if [ $asked = 0 ]; then
+        [ $closed -ge 90 ] && { asked=$closed; echo "lid closed and awake for $closed s: suspending"; systemctl suspend -i; }
+    elif [ $((closed - asked)) -ge 180 ]; then power_off "lid closed, still awake 3 min after the suspend request"; fi
+done

@@ -1,0 +1,11 @@
+[Unit]
+Description=MBP11,5: a closed MacBook must not stay awake or get hot
+After=systemd-logind.service
+
+[Service]
+ExecStart=/usr/local/sbin/mbp115-lid-guard
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
